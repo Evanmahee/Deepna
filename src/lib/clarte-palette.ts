@@ -21,7 +21,7 @@ export type ClarteHabitCategory = {
 
 /** Fin de gradient carte habitudes — rgba(21, 24, 32, 0.9) */
 export const CLARTE_CARD_DARK_END = "rgba(21, 24, 32, 0.9)" as const;
-export const CLARTE_CARD_LIGHT_END = "rgba(255, 255, 255, 0.96)" as const;
+export const CLARTE_CARD_LIGHT_END = "rgba(255, 255, 255, 0.62)" as const;
 export const CLARTE_CARD_GRADIENT_ANGLE = "120deg" as const;
 
 export function clarteCardGradientEnd(): string {

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { AppChrome } from "@/components/AppChrome";
 import { PushRegister } from "@/components/PushRegister";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -7,9 +7,10 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 import { COLOR_SCHEME_BOOTSTRAP_SCRIPT } from "@/lib/color-scheme-prefs";
 import "./globals.css";
 
-const geistSans = Geist({
+const geistSans = Plus_Jakarta_Sans({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const geistMono = Geist_Mono({
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0d12",
+  themeColor: "#fbfbfa",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

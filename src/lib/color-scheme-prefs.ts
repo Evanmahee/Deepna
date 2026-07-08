@@ -4,11 +4,11 @@ export type ResolvedColorScheme = "light" | "dark";
 export const COLOR_SCHEME_PREF_KEY = "deepna-color-scheme";
 export const COLOR_SCHEME_PREF_EVENT = "deepna-color-scheme-changed";
 
-export const DEFAULT_COLOR_SCHEME_PREFERENCE: ColorSchemePreference = "dark";
+export const DEFAULT_COLOR_SCHEME_PREFERENCE: ColorSchemePreference = "light";
 
 const THEME_COLORS: Record<ResolvedColorScheme, string> = {
   dark: "#0b0d12",
-  light: "#f2f4f8",
+  light: "#fbfbfa",
 };
 
 export function colorSchemePreferenceLabel(pref: ColorSchemePreference): string {
@@ -69,4 +69,4 @@ export function applyColorSchemePreference(pref: ColorSchemePreference): void {
 }
 
 /** Script inline (layout) pour éviter le flash au chargement. */
-export const COLOR_SCHEME_BOOTSTRAP_SCRIPT = `(function(){try{var p=localStorage.getItem("${COLOR_SCHEME_PREF_KEY}");var s=p==="light"?"light":p==="dark"?"dark":window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",s);document.documentElement.style.colorScheme=s;}catch(e){document.documentElement.setAttribute("data-theme","dark");document.documentElement.style.colorScheme="dark";}})();`;
+export const COLOR_SCHEME_BOOTSTRAP_SCRIPT = `(function(){try{var p=localStorage.getItem("${COLOR_SCHEME_PREF_KEY}");var s=p==="light"?"light":p==="dark"?"dark":window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",s);document.documentElement.style.colorScheme=s;}catch(e){document.documentElement.setAttribute("data-theme","light");document.documentElement.style.colorScheme="light";}})();`;

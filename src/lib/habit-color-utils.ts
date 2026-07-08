@@ -136,17 +136,19 @@ export function habitCardPastelGradientStyle(hex: string): CSSProperties {
     borderColor: clarteHabitCardBorder(cat),
     boxShadow: light
       ? `
-      0 8px 24px rgba(15, 20, 25, 0.08),
-      0 2px 10px rgba(${r}, ${g}, ${b}, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.9)
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(${r}, ${g}, ${b}, 0.06),
+      0 1px 1px rgba(15, 20, 25, 0.03),
+      0 4px 10px rgba(${r}, ${g}, ${b}, 0.1),
+      0 16px 32px rgba(15, 20, 25, 0.07)
     `
       : `
       0 8px 26px rgba(0, 0, 0, 0.28),
       0 2px 10px rgba(${r}, ${g}, ${b}, 0.1),
       inset 0 1px 0 rgba(255, 255, 255, 0.06)
     `,
-    backdropFilter: "blur(20px) saturate(118%)",
-    WebkitBackdropFilter: "blur(20px) saturate(118%)",
+    backdropFilter: light ? "blur(30px) saturate(200%)" : "blur(20px) saturate(118%)",
+    WebkitBackdropFilter: light ? "blur(30px) saturate(200%)" : "blur(20px) saturate(118%)",
     ["--habit-accent" as string]: vivid,
     ["--habit-accent-pastel" as string]: cat.accentLabel,
   };
