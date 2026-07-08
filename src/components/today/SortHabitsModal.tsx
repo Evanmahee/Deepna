@@ -1,11 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, GripHorizontal, Minus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { HabitRowData, TimeBlockRow } from "@/types/today";
+import { confirmDestructiveAction } from "@/lib/confirm-destructive";
+import { useMounted } from "@/lib/use-mounted";
 
 type SortGroup = {
   timeBlockId: string | null;
@@ -83,85 +85,88 @@ function DragHandle() {
 }
 
 export function SortHabitsModal({ open, onClose }: SortHabitsModalProps) {
+  const mounted = useMounted();
+  if (!open || !mounted) return null;
+  return createPortal(<SortHabitsModalContent onClose={onClose} />, document.body);
+}
+
+function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [groups, setGroups] = useState<SortGroup[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("habits");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragTarget | null>(null);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [open]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setErr(null);
-    try {
-      const supabase = createClient();
-      const [tbRes, habitsRes] = await Promise.all([
-        supabase
-          .from("time_blocks")
-          .select("*")
-          .order("sort_order", { ascending: true }),
-        supabase
-          .from("habits")
-          .select("*")
-          .eq("archived", false)
-          .order("name", { ascending: true }),
-      ]);
-
-      const blocks = (tbRes.data ?? []) as TimeBlockRow[];
-      const habits = ((habitsRes.data ?? []) as HabitRowData[]).sort(
-        (a, b) =>
-          (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
-          a.name.localeCompare(b.name, "fr"),
-      );
-
-      const byBlock = new Map<string | null, HabitRowData[]>();
-      for (const h of habits) {
-        const key = h.time_block_id;
-        const arr = byBlock.get(key) ?? [];
-        arr.push(h);
-        byBlock.set(key, arr);
-      }
-
-      const next: SortGroup[] = blocks.map((block) => ({
-        timeBlockId: block.id,
-        block,
-        habits: byBlock.get(block.id) ?? [],
-      }));
-
-      const unassigned = byBlock.get(null) ?? [];
-      if (unassigned.length > 0) {
-        next.push({ timeBlockId: null, block: null, habits: unassigned });
-      }
-
-      setGroups(next);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setLoading(false);
-    }
   }, []);
 
   useEffect(() => {
-    if (open) {
-      setViewMode("habits");
-      void load();
-    }
-  }, [open, load]);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const supabase = createClient();
+        const [tbRes, habitsRes] = await Promise.all([
+          supabase
+            .from("time_blocks")
+            .select("*")
+            .order("sort_order", { ascending: true }),
+          supabase
+            .from("habits")
+            .select("*")
+            .eq("archived", false)
+            .order("name", { ascending: true }),
+        ]);
+
+        const blocks = (tbRes.data ?? []) as TimeBlockRow[];
+        const habits = ((habitsRes.data ?? []) as HabitRowData[]).sort(
+          (a, b) =>
+            (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
+            a.name.localeCompare(b.name, "fr"),
+        );
+
+        const byBlock = new Map<string | null, HabitRowData[]>();
+        for (const h of habits) {
+          const key = h.time_block_id;
+          const arr = byBlock.get(key) ?? [];
+          arr.push(h);
+          byBlock.set(key, arr);
+        }
+
+        const next: SortGroup[] = blocks.map((block) => ({
+          timeBlockId: block.id,
+          block,
+          habits: byBlock.get(block.id) ?? [],
+        }));
+
+        const unassigned = byBlock.get(null) ?? [];
+        if (unassigned.length > 0) {
+          next.push({ timeBlockId: null, block: null, habits: unassigned });
+        }
+
+        if (!cancelled) {
+          setGroups(next);
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setErr(e instanceof Error ? e.message : "Erreur");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function moveHabit(
     fromGroup: number,
@@ -194,6 +199,7 @@ export function SortHabitsModal({ open, onClose }: SortHabitsModalProps) {
   async function deleteHabit(groupIdx: number, habitIdx: number) {
     const habit = groups[groupIdx]?.habits[habitIdx];
     if (!habit) return;
+    if (!confirmDestructiveAction("supprimer", `« ${habit.name} »`)) return;
 
     setErr(null);
     try {
@@ -217,6 +223,7 @@ export function SortHabitsModal({ open, onClose }: SortHabitsModalProps) {
   async function deleteBlock(groupIdx: number) {
     const block = groups[groupIdx]?.block;
     if (!block) return;
+    if (!confirmDestructiveAction("supprimer", "ce groupe horaire")) return;
 
     setErr(null);
     try {
@@ -285,8 +292,6 @@ export function SortHabitsModal({ open, onClose }: SortHabitsModalProps) {
       setSaving(false);
     }
   }
-
-  if (!open || !mounted) return null;
 
   const blockGroups = groups.filter((g) => g.block);
   const totalHabits = groups.reduce((n, g) => n + g.habits.length, 0);
@@ -363,7 +368,7 @@ export function SortHabitsModal({ open, onClose }: SortHabitsModalProps) {
     return rows;
   });
 
-  return createPortal(
+  return (
     <div className="glass-sheet-dark fixed inset-0 z-[200] flex flex-col">
       <header className="grid shrink-0 grid-cols-[2.5rem_1fr_auto] items-center gap-2 px-4 pb-3 pt-4">
         <button
@@ -479,7 +484,6 @@ export function SortHabitsModal({ open, onClose }: SortHabitsModalProps) {
           <p className="mt-4 text-center text-sm text-rose-400">{err}</p>
         ) : null}
       </div>
-    </div>,
-    document.body,
+    </div>
   );
 }

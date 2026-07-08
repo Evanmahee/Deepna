@@ -7,8 +7,6 @@ import {
 } from "./habit-stats";
 import type { HabitLogRow } from "@/types/today";
 
-const habits = [{ id: "h1", name: "Sport", missed_days_count: 0 }];
-
 function log(day: string, completed: boolean): HabitLogRow {
   return {
     id: `l-${day}`,

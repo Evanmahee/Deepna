@@ -1,4 +1,10 @@
 import type { HabitLogRow } from "@/types/today";
+import {
+  isDurationHabit,
+  isMeasurableHabit,
+  normalizeNumericField,
+} from "@/lib/habit-measurable";
+import type { HabitTrackingMode } from "@/types/today";
 
 export type HabitLite = {
   id: string;
@@ -7,7 +13,24 @@ export type HabitLite = {
   icon_emoji?: string | null;
   icon_color?: string | null;
   duration_minutes?: number | null;
+  tracking_mode?: HabitTrackingMode | null;
+  target_value?: number | null;
+  time_block_id?: string | null;
 };
+
+export function habitDayProgressRatio(
+  habit: HabitLite,
+  log: HabitLogRow | undefined,
+): number {
+  if (!log) return 0;
+  if (log.completed) return 1;
+  if (isMeasurableHabit(habit) || isDurationHabit(habit)) {
+    const target = normalizeNumericField(habit.target_value) ?? 1;
+    if (target <= 0) return 0;
+    return Math.min(1, Number(log.value ?? 0) / target);
+  }
+  return 0;
+}
 
 /** Jours consécutifs avec completed=true en remontant depuis `endDay` (YYYY-MM-DD). */
 export function currentStreak(
@@ -68,14 +91,53 @@ export function dayCompletionRatio(
   if (habits.length === 0) {
     return 0;
   }
-  let ok = 0;
+  let sum = 0;
   for (const h of habits) {
     const row = logs.find((l) => l.habit_id === h.id && l.logged_on === day);
-    if (row?.completed) {
-      ok += 1;
-    }
+    sum += habitDayProgressRatio(h, row);
   }
-  return ok / habits.length;
+  return sum / habits.length;
+}
+
+/** Série consécutive de jours où toutes les habitudes du lot sont à 100 %. */
+export function aggregateCurrentStreak(
+  logs: HabitLogRow[],
+  habits: HabitLite[],
+  endDay: string,
+): number {
+  if (habits.length === 0) return 0;
+  let d = new Date(`${endDay}T12:00:00Z`);
+  let n = 0;
+  for (;;) {
+    const key = d.toISOString().slice(0, 10);
+    if (dayCompletionRatio(logs, habits, key) < 1) break;
+    n += 1;
+    d = new Date(d.getTime() - 86400000);
+  }
+  return n;
+}
+
+/** Moyenne des ratios journaliers sur la période (0–100). */
+export function aggregateCompletionRateInRange(
+  logs: HabitLogRow[],
+  habits: HabitLite[],
+  fromDay: string,
+  toDay: string,
+): number {
+  if (habits.length === 0) return 0;
+  const days: string[] = [];
+  let t = Date.parse(`${fromDay}T12:00:00Z`);
+  const end = Date.parse(`${toDay}T12:00:00Z`);
+  while (t <= end) {
+    days.push(new Date(t).toISOString().slice(0, 10));
+    t += 86400000;
+  }
+  if (days.length === 0) return 0;
+  let sum = 0;
+  for (const day of days) {
+    sum += dayCompletionRatio(logs, habits, day);
+  }
+  return Math.round((sum / days.length) * 100);
 }
 
 export function globalCompletion30d(

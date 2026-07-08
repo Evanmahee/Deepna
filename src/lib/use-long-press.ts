@@ -1,3 +1,4 @@
+import { micro, triggerHaptic } from "@/lib/haptics";
 import { useCallback, useRef } from "react";
 
 type LongPressOptions = {
@@ -35,7 +36,7 @@ export function useLongPress({
       clear();
       timerRef.current = setTimeout(() => {
         firedRef.current = true;
-        navigator.vibrate?.(12);
+        triggerHaptic(micro);
         onLongPress();
       }, delay);
     },

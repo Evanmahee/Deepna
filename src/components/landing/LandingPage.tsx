@@ -51,7 +51,7 @@ export function LandingPage() {
         </p>
         <Link
           href="/login"
-          className="landing-fade landing-fade-delay-2 mt-8 inline-block rounded-xl bg-[#6366f1] px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-900/30 transition hover:bg-indigo-400"
+          className="landing-fade landing-fade-delay-2 mt-8 inline-block rounded-xl bg-primary px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/30 transition hover:bg-primary-deep"
         >
           Commencer gratuitement
         </Link>
@@ -68,7 +68,7 @@ export function LandingPage() {
               className="landing-scroll-fade glass rounded-2xl p-5 shadow-sm"
               style={{ animationDelay: `${i * 80}ms` }}
             >
-              <Icon className="mb-3 h-8 w-8 text-indigo-400" strokeWidth={1.8} />
+              <Icon className="mb-3 h-8 w-8 text-focus" strokeWidth={1.8} />
               <h3 className="font-semibold text-white">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-neutral-400">
                 {description}
@@ -89,7 +89,7 @@ export function LandingPage() {
               className="landing-scroll-fade flex items-start gap-4"
               style={{ animationDelay: `${i * 100}ms` }}
             >
-              <span className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-indigo-300">
+              <span className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-muted">
                 {i + 1}
               </span>
               <p className="pt-2 text-lg text-neutral-300">{step}</p>

@@ -1,31 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
-import { HeaderActions } from "@/components/nav/HeaderActions";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Clock, Search, X } from "lucide-react";
 import { HeaderOrganizeButton } from "@/components/nav/HeaderOrganizeButton";
-import { formatTodaySubtitle } from "@/lib/today-display";
+import { TodayAddMenu } from "@/components/today/TodayAddMenu";
 
 const DURATION_MS = 320;
+
+/** Boutons header Today — tailles explicites (Tailwind) pour garantir le rendu. */
+const HEADER_ICON_BTN =
+  "today-screen-icon-btn !size-[3.25rem] !min-h-[3.25rem] !min-w-[3.25rem] shrink-0 rounded-full [&_svg]:!size-6";
+const HEADER_ICON_BTN_PRIMARY =
+  "today-screen-icon-btn today-screen-icon-btn--primary !size-[3.25rem] !min-h-[3.25rem] !min-w-[3.25rem] shrink-0 rounded-full !text-[1.75rem] leading-none";
 
 type TodayPageHeaderProps = {
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
   subtitle: string;
+  onOpenCheckin?: () => void;
 };
 
 export function TodayPageHeader({
   searchQuery,
   onSearchQueryChange,
   subtitle,
+  onOpenCheckin,
 }: TodayPageHeaderProps) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  function closeSearch() {
+  const closeSearch = useCallback(() => {
     setSearchOpen(false);
     window.setTimeout(() => onSearchQueryChange(""), DURATION_MS);
-  }
+  }, [onSearchQueryChange]);
 
   function openSearch() {
     setSearchOpen(true);
@@ -42,71 +50,61 @@ export function TodayPageHeader({
       window.clearTimeout(t);
       window.removeEventListener("keydown", onKey);
     };
-  }, [searchOpen]);
+  }, [searchOpen, closeSearch]);
 
   return (
-    <header className="px-3 pt-3 pb-1">
-      <div className="relative mx-auto min-h-[3.25rem] w-full max-w-md">
+    <header className="today-screen-header">
+      <div className="relative mx-auto w-full max-w-md">
         <div
           className={[
-            "absolute inset-0 flex items-center justify-between transition-all ease-out",
-            searchOpen
-              ? "pointer-events-none scale-[0.97] opacity-0"
-              : "scale-100 opacity-100",
+            "today-screen-header__toolbar transition-all ease-out",
+            searchOpen ? "pointer-events-none scale-[0.97] opacity-0" : "opacity-100",
           ].join(" ")}
           style={{ transitionDuration: `${DURATION_MS}ms` }}
         >
-          <div
-            className="relative z-10 shrink-0 transition-all ease-out"
-            style={{
-              transitionDuration: `${DURATION_MS}ms`,
-              transitionDelay: searchOpen ? "0ms" : "80ms",
-              opacity: searchOpen ? 0 : 1,
-              transform: searchOpen ? "translateX(-8px)" : "translateX(0)",
-            }}
-          >
-            <HeaderOrganizeButton />
+          <div className="today-screen-header__side today-screen-header__side--start">
+            {onOpenCheckin ? (
+              <button
+                type="button"
+                onClick={onOpenCheckin}
+                className={HEADER_ICON_BTN}
+                aria-label="Check-in horaire"
+              >
+                <Clock strokeWidth={1.9} />
+              </button>
+            ) : null}
+            <HeaderOrganizeButton className={HEADER_ICON_BTN} />
           </div>
 
-          <h1
-            className="pointer-events-none absolute inset-x-2 flex flex-col items-center justify-center text-center transition-all ease-out"
-            style={{
-              transitionDuration: `${DURATION_MS}ms`,
-              transitionDelay: searchOpen ? "40ms" : "60ms",
-              opacity: searchOpen ? 0 : 1,
-              transform: searchOpen ? "translateY(-4px) scale-95" : "translateY(0) scale-100",
-            }}
-          >
-            <span className="text-xl font-semibold text-white">Aujourd&apos;hui</span>
-            <span className="mt-0.5 truncate text-[11px] font-normal text-neutral-400">
-              {subtitle}
-            </span>
-          </h1>
+          <h1 className="today-screen-header__title">Aujourd&apos;hui</h1>
 
-          <div
-            className="relative z-10 flex shrink-0 items-center gap-2 transition-all ease-out"
-            style={{
-              transitionDuration: `${DURATION_MS}ms`,
-              transitionDelay: searchOpen ? "60ms" : "0ms",
-              opacity: searchOpen ? 0 : 1,
-              transform: searchOpen ? "translateX(8px)" : "translateX(0)",
-            }}
-          >
-            <HeaderActions showSearch={false} habitInitialView="custom" />
+          <div className="today-screen-header__side today-screen-header__side--end">
             <button
               type="button"
               onClick={openSearch}
-              className="glass-pill flex h-11 w-11 items-center justify-center rounded-full text-neutral-300 transition-colors hover:text-white active:scale-95"
+              className={HEADER_ICON_BTN}
               aria-label="Rechercher"
             >
-              <Search className="h-[18px] w-[18px]" strokeWidth={2.2} />
+              <Search strokeWidth={1.9} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className={HEADER_ICON_BTN_PRIMARY}
+              aria-label="Ajouter"
+            >
+              +
             </button>
           </div>
         </div>
 
+        {!searchOpen ? (
+          <p className="today-screen-header__meta">{subtitle}</p>
+        ) : null}
+
         <div
           className={[
-            "absolute inset-0 flex items-center gap-2 transition-all ease-out",
+            "absolute inset-x-0 top-0 flex items-center gap-2 transition-all ease-out",
             searchOpen
               ? "translate-x-0 opacity-100"
               : "pointer-events-none translate-x-6 opacity-0",
@@ -142,20 +140,15 @@ export function TodayPageHeader({
             type="button"
             onClick={closeSearch}
             tabIndex={searchOpen ? 0 : -1}
-            className={[
-              "glass-pill flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-300 transition-all ease-out hover:text-white active:scale-95",
-              searchOpen ? "scale-100 opacity-100" : "scale-90 opacity-0",
-            ].join(" ")}
-            style={{
-              transitionDuration: `${DURATION_MS}ms`,
-              transitionDelay: searchOpen ? "180ms" : "0ms",
-            }}
+            className={HEADER_ICON_BTN}
             aria-label="Fermer la recherche"
           >
-            <X className="h-[18px] w-[18px]" strokeWidth={2.2} />
+            <X strokeWidth={1.9} />
           </button>
         </div>
       </div>
+
+      <TodayAddMenu open={addOpen} onClose={() => setAddOpen(false)} />
     </header>
   );
 }

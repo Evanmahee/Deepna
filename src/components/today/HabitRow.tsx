@@ -1,12 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Plus, Timer } from "lucide-react";
+import { Timer } from "lucide-react";
 import { EditHabitModal } from "@/components/today/EditHabitModal";
+import { HabitActionSheet } from "@/components/today/HabitActionSheet";
+import { QuickEditHabitSheet } from "@/components/today/QuickEditHabitSheet";
 import { HabitContextMenu } from "@/components/today/HabitContextMenu";
+import { HabitDetailSheet } from "@/components/today/HabitDetailSheet";
+import { TodayHabitPlusButton } from "@/components/today/TodayHabitPlusButton";
 import { HabitTimerOverlay } from "@/components/today/HabitTimerOverlay";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useResolvedColorScheme } from "@/components/ThemeProvider";
+import {
+  formatIncrementToast,
+  isMeasurableHabit,
+  isOnceHabit,
+  measurableProgressLabel,
+  onceCardLabel,
+  onceProgressLabel,
+  resolveOnceHabit,
+} from "@/lib/habit-measurable";
+import { findDurationTemplateMatch } from "@/lib/habit-templates";
+import { resolveVividHabitColor } from "@/lib/habit-colors";
+import { celebrateHabitCompletion } from "@/lib/habit-confetti";
+import { confirmDestructiveAction } from "@/lib/confirm-destructive";
+import { confirm, micro, success, triggerHaptic, warning } from "@/lib/haptics";
+import { clearHabitDayMarker, setHabitDayMarker } from "@/lib/habit-day-markers";
+import { habitCardSurfaceStyle, habitEmojiRingPastelStyle, habitPastelAccentHex } from "@/lib/habit-color-utils";
 import { useLongPress } from "@/lib/use-long-press";
 import type { HabitRowData } from "@/types/today";
 
@@ -14,8 +35,12 @@ type HabitRowProps = {
   habit: HabitRowData;
   logDate: string;
   completedToday: boolean;
+  currentValue?: number;
+  streak?: number;
+  accentColor?: string;
   dimmed?: boolean;
   onCompletedChange?: (completed: boolean) => void;
+  onLogChange?: (value: number, completed: boolean) => void;
   draggable?: boolean;
   onDragStart?: (e: React.DragEvent) => void;
   onDragOver?: (e: React.DragEvent) => void;
@@ -25,18 +50,30 @@ type HabitRowProps = {
 
 const SWIPE_THRESHOLD = 72;
 
+type LogAction =
+  | "toggle"
+  | "complete"
+  | "fail"
+  | "skip"
+  | "increment"
+  | "decrement"
+  | "set_value"
+  | "finish";
+
 async function logAction(
   habitId: string,
   loggedOn: string,
-  action: "toggle" | "complete" | "fail" | "skip",
+  action: LogAction,
+  value?: number,
 ) {
   const res = await fetch("/api/habits/log", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ habitId, loggedOn, action }),
+    body: JSON.stringify({ habitId, loggedOn, action, value }),
   });
   const json = (await res.json()) as {
     completed?: boolean;
+    value?: number;
     error?: string;
   };
   if (!res.ok) {
@@ -49,8 +86,11 @@ export function HabitRow({
   habit,
   logDate,
   completedToday,
+  currentValue = 0,
+  accentColor: accentColorProp,
   dimmed = false,
   onCompletedChange,
+  onLogChange,
   draggable = false,
   onDragStart,
   onDragOver,
@@ -59,19 +99,43 @@ export function HabitRow({
 }: HabitRowProps) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [completed, setCompleted] = useState(completedToday);
+  const colorScheme = useResolvedColorScheme();
   const [pending, setPending] = useState(false);
   const [sweep, setSweep] = useState<"in" | "out" | null>(null);
+  const [incrementFlash, setIncrementFlash] = useState(false);
   const [checkPop, setCheckPop] = useState(false);
+  const [plusCompleteFlash, setPlusCompleteFlash] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [timerOpen, setTimerOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [actionSheetOpen, setActionSheetOpen] = useState(false);
+  const [quickEditOpen, setQuickEditOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const touchStartX = useRef(0);
-
-  useEffect(() => {
-    setCompleted(completedToday);
-  }, [completedToday, habit.id, logDate]);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const accentColor = accentColorProp ?? resolveVividHabitColor(habit.icon_color);
+  const cardSurfaceStyle = useMemo(
+    () => ({
+      ...habitCardSurfaceStyle(accentColor, true),
+      ["--habit-accent" as string]: accentColor,
+      ["--habit-accent-pastel" as string]: habitPastelAccentHex(accentColor),
+    }),
+    [accentColor, colorScheme],
+  );
+  const emojiRingStyle = useMemo(
+    () => habitEmojiRingPastelStyle(accentColor),
+    [accentColor, colorScheme],
+  );
+  const completed = completedToday;
+  const durationTemplate = findDurationTemplateMatch(habit);
+  const isMeasurable = isMeasurableHabit(habit);
+  const isOnce = isOnceHabit(habit);
+  const onceConfig = resolveOnceHabit(habit, durationTemplate);
+  const opensDetailSheet = isMeasurable || isOnce;
+  const target = onceConfig.target;
+  const unit = onceConfig.unit;
+  const incrementStep = onceConfig.incrementStep;
 
   useEffect(() => {
     if (!sweep) {
@@ -87,21 +151,61 @@ export function HabitRow({
     return () => window.clearTimeout(t);
   }, [checkPop]);
 
+  useEffect(() => {
+    if (!incrementFlash) return;
+    const t = window.setTimeout(() => setIncrementFlash(false), 380);
+    return () => window.clearTimeout(t);
+  }, [incrementFlash]);
+
+  useEffect(() => {
+    if (!plusCompleteFlash) return;
+    const t = window.setTimeout(() => setPlusCompleteFlash(false), 550);
+    return () => window.clearTimeout(t);
+  }, [plusCompleteFlash]);
+
+  function triggerIncrementFlash() {
+    setIncrementFlash(false);
+    requestAnimationFrame(() => setIncrementFlash(true));
+  }
+
   function triggerSweep(mode: "in" | "out") {
     setSweep(null);
     requestAnimationFrame(() => setSweep(mode));
   }
 
-  const openMenu = useCallback(() => {
-    setMenuOpen(true);
+  const openEdit = useCallback(() => {
+    setEditing(true);
   }, []);
 
   const { longPressProps, didLongPress, resetLongPress } = useLongPress({
-    onLongPress: openMenu,
+    onLongPress: openEdit,
+    delay: 500,
   });
 
+  const applyLogResult = useCallback(
+    (value: number, nextCompleted: boolean) => {
+      if (nextCompleted) clearHabitDayMarker(habit.id, logDate);
+      onLogChange?.(value, nextCompleted);
+      onCompletedChange?.(nextCompleted);
+    },
+    [habit.id, logDate, onCompletedChange, onLogChange],
+  );
+
+  const fireConfettiIfCompleted = useCallback(
+    (confirmed: boolean, wasCompleted: boolean) => {
+      if (confirmed && !wasCompleted) {
+        celebrateHabitCompletion({
+          accentColor,
+          anchor: rowRef.current,
+        });
+      }
+    },
+    [accentColor],
+  );
+
   const toggle = useCallback(async () => {
-    const prevC = completed;
+    const prevC = completedToday;
+    const prevV = currentValue;
     const nextC = !prevC;
     if (nextC && !prevC) {
       triggerSweep("in");
@@ -109,25 +213,254 @@ export function HabitRow({
     } else if (!nextC && prevC) {
       triggerSweep("out");
     }
-    setCompleted(nextC);
-    onCompletedChange?.(nextC);
+    applyLogResult(
+      isMeasurable || isOnce ? (nextC ? target : 0) : nextC ? 1 : 0,
+      nextC,
+    );
+    if (nextC && !prevC) {
+      fireConfettiIfCompleted(true, false);
+    }
     setPending(true);
     try {
       const json = await logAction(habit.id, logDate, "toggle");
-      if (typeof json.completed === "boolean") {
-        setCompleted(json.completed);
-        onCompletedChange?.(json.completed);
-      }
-      showToast(nextC ? "Habitude cochée ✓" : "Habitude décochée");
-      router.refresh();
+      const confirmed =
+        typeof json.completed === "boolean" ? json.completed : nextC;
+      const confirmedValue =
+        typeof json.value === "number"
+          ? json.value
+          : isMeasurable || isOnce
+            ? confirmed
+              ? target
+              : 0
+            : confirmed
+              ? 1
+              : 0;
+      applyLogResult(confirmedValue, confirmed);
+      showToast(confirmed ? "Habitude cochée ✓" : "Habitude décochée");
     } catch {
-      setCompleted(prevC);
-      onCompletedChange?.(prevC);
+      applyLogResult(prevV, prevC);
       setSweep(null);
     } finally {
       setPending(false);
     }
-  }, [completed, habit.id, logDate, onCompletedChange, router, showToast]);
+  }, [
+    applyLogResult,
+    completedToday,
+    currentValue,
+    habit.id,
+    logDate,
+    isMeasurable,
+    isOnce,
+    showToast,
+    target,
+    fireConfettiIfCompleted,
+  ]);
+
+  const increment = useCallback(async () => {
+    const prevC = completedToday;
+    const prevV = currentValue;
+    const step = incrementStep;
+    const optimistic = prevV + step;
+    const optimisticDone = optimistic >= target;
+
+    setCheckPop(true);
+    if (optimisticDone && !prevC) {
+      triggerSweep("in");
+      setPlusCompleteFlash(true);
+    } else {
+      triggerIncrementFlash();
+    }
+
+    applyLogResult(optimistic, optimisticDone);
+    triggerHaptic(confirm);
+    if (optimisticDone && !prevC) {
+      fireConfettiIfCompleted(true, false);
+    }
+    setPending(true);
+    try {
+      const json = await logAction(habit.id, logDate, "increment");
+      const confirmedValue = typeof json.value === "number" ? json.value : optimistic;
+      const confirmed =
+        typeof json.completed === "boolean" ? json.completed : optimisticDone;
+      applyLogResult(confirmedValue, confirmed);
+      if (confirmed && !prevC) {
+        showToast("Objectif atteint ✓");
+      } else {
+        showToast(formatIncrementToast(step, unit));
+      }
+    } catch {
+      applyLogResult(prevV, prevC);
+      setSweep(null);
+      setIncrementFlash(false);
+      setPlusCompleteFlash(false);
+    } finally {
+      setPending(false);
+    }
+  }, [
+    applyLogResult,
+    completedToday,
+    currentValue,
+    habit.id,
+    incrementStep,
+    logDate,
+    showToast,
+    target,
+    unit,
+    fireConfettiIfCompleted,
+  ]);
+
+  const setQuantity = useCallback(
+    async (value: number, done: boolean) => {
+      const prevC = completedToday;
+      const prevV = currentValue;
+      applyLogResult(value, done);
+      if (done && !prevC) {
+        fireConfettiIfCompleted(true, false);
+      } else if (done && prevC) {
+        triggerHaptic(success);
+      }
+      try {
+        const json = await logAction(habit.id, logDate, "set_value", value);
+        const confirmedValue = typeof json.value === "number" ? json.value : value;
+        const confirmed =
+          typeof json.completed === "boolean" ? json.completed : done;
+        applyLogResult(confirmedValue, confirmed);
+        if (confirmed && !prevC) {
+          triggerSweep("in");
+          setCheckPop(true);
+          showToast("Objectif atteint ✓");
+        } else if (!confirmed && prevC) {
+          triggerSweep("out");
+        }
+      } catch {
+        applyLogResult(prevV, prevC);
+      }
+    },
+    [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, fireConfettiIfCompleted],
+  );
+
+  const finishOnce = useCallback(
+    async (value: number) => {
+      const prevC = completedToday;
+      const prevV = currentValue;
+      applyLogResult(value, true);
+      if (!prevC) {
+        fireConfettiIfCompleted(true, false);
+      } else {
+        triggerHaptic(success);
+      }
+      setPending(true);
+      try {
+        const json = await logAction(habit.id, logDate, "finish", value);
+        const confirmedValue = typeof json.value === "number" ? json.value : value;
+        const confirmed =
+          typeof json.completed === "boolean" ? json.completed : true;
+        applyLogResult(confirmedValue, confirmed);
+        if (confirmed && !prevC) {
+          triggerSweep("in");
+          setCheckPop(true);
+        }
+        showToast("Habitude terminée ✓");
+        setDetailOpen(false);
+      } catch {
+        applyLogResult(prevV, prevC);
+      } finally {
+        setPending(false);
+      }
+    },
+    [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, fireConfettiIfCompleted],
+  );
+
+  const skipDay = useCallback(async () => {
+    const prevC = completedToday;
+    const prevV = currentValue;
+    applyLogResult(0, false);
+    triggerHaptic(micro);
+    try {
+      const json = await logAction(habit.id, logDate, "skip");
+      const confirmed =
+        typeof json.completed === "boolean" ? json.completed : false;
+      const confirmedValue = typeof json.value === "number" ? json.value : 0;
+      applyLogResult(confirmedValue, confirmed);
+      setHabitDayMarker(habit.id, logDate, "skipped");
+      showToast("Journée sautée");
+      setActionSheetOpen(false);
+    } catch {
+      applyLogResult(prevV, prevC);
+    }
+  }, [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast]);
+
+  const resetDay = useCallback(async () => {
+    await setQuantity(0, false);
+    showToast("Valeur réinitialisée");
+  }, [setQuantity, showToast]);
+
+  const completeDay = useCallback(async () => {
+    await setQuantity(target, true);
+    showToast("Objectif atteint ✓");
+  }, [setQuantity, showToast, target]);
+
+  const failDay = useCallback(async () => {
+    const prevC = completedToday;
+    const prevV = currentValue;
+    applyLogResult(0, false);
+    triggerHaptic(warning);
+    try {
+      const json = await logAction(habit.id, logDate, "fail");
+      const confirmedValue = typeof json.value === "number" ? json.value : 0;
+      const confirmed =
+        typeof json.completed === "boolean" ? json.completed : false;
+      applyLogResult(confirmedValue, confirmed);
+      setHabitDayMarker(habit.id, logDate, "failed");
+      showToast("Progression annulée");
+      setActionSheetOpen(false);
+    } catch {
+      applyLogResult(prevV, prevC);
+    }
+  }, [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast]);
+
+  async function duplicateHabit() {
+    triggerHaptic(confirm);
+    const res = await fetch("/api/habits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: habit.name,
+        icon_emoji: habit.icon_emoji,
+        habit_type: habit.habit_type,
+        description: habit.description,
+        time_block_id: habit.time_block_id,
+        duration_minutes: habit.duration_minutes,
+        tracking_mode: habit.tracking_mode ?? "boolean",
+        ...(habit.tracking_mode === "measurable" || habit.tracking_mode === "duration"
+          ? {
+              target_value: habit.target_value,
+              unit: habit.unit,
+              increment_step: habit.increment_step,
+            }
+          : {}),
+      }),
+    });
+    const j = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      throw new Error(j.error ?? "Duplication impossible");
+    }
+    showToast("Habitude dupliquée");
+    router.refresh();
+  }
+
+  async function resetHistory() {
+    triggerHaptic(warning);
+    const res = await fetch(`/api/habits/${habit.id}/history`, {
+      method: "DELETE",
+    });
+    const j = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      throw new Error(j.error ?? "Réinitialisation impossible");
+    }
+    showToast("Historique réinitialisé");
+    router.refresh();
+  }
 
   async function archiveHabit() {
     setBusy(true);
@@ -151,6 +484,8 @@ export function HabitRow({
   }
 
   async function deleteHabit() {
+    if (!confirmDestructiveAction("supprimer", `« ${habit.name} »`)) return;
+    triggerHaptic(warning);
     setBusy(true);
     try {
       const res = await fetch(`/api/habits/${habit.id}`, { method: "DELETE" });
@@ -176,138 +511,238 @@ export function HabitRow({
     const endX = e.changedTouches[0]?.clientX ?? 0;
     const deltaX = endX - touchStartX.current;
     if (deltaX < -SWIPE_THRESHOLD && !didLongPress()) {
-      openMenu();
+      triggerHaptic(micro);
+      setMenuOpen(true);
     }
     longPressProps.onTouchEnd?.(e);
   }
 
+  async function ensureDurationModeSaved() {
+    if (habit.tracking_mode === "duration" || !durationTemplate || busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/habits/${habit.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tracking_mode: "duration",
+          target_value: target,
+          unit,
+          increment_step: incrementStep,
+        }),
+      });
+      if (res.ok) {
+        router.refresh();
+      }
+    } catch {
+      /* ouvre le sheet quand même avec les valeurs résolues */
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openDetailSheet() {
+    if (pending || busy) return;
+    if (isOnce) {
+      await ensureDurationModeSaved();
+    }
+    setDetailOpen(true);
+  }
+
+  function handleBodyClick() {
+    if (didLongPress()) {
+      resetLongPress();
+      return;
+    }
+    if (pending || busy) {
+      return;
+    }
+    if (isOnce || isMeasurable) {
+      void openDetailSheet();
+    }
+  }
+
+  function handleOnceQuickComplete(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (didLongPress()) {
+      e.preventDefault();
+      resetLongPress();
+      return;
+    }
+    if (pending || busy) {
+      return;
+    }
+    void toggle();
+  }
+
+  function handlePlusClick(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (didLongPress()) {
+      e.preventDefault();
+      resetLongPress();
+      return;
+    }
+    if (pending || busy) {
+      return;
+    }
+    void increment();
+  }
+
+  const progressPct =
+    target > 0 ? Math.min(100, Math.max(0, (currentValue / target) * 100)) : 0;
+
+  const cardClassName = `today-surface-card today-surface-card--habit relative select-none text-white ${dimmed ? "opacity-55 saturate-[0.4]" : ""} ${busy ? "pointer-events-none opacity-40" : ""} ${isDragOver ? "ring-2 ring-primary" : ""}`;
+
+  const displayProgressPct = isMeasurable
+    ? progressPct
+    : completed
+      ? 100
+      : currentValue > 0 && target > 0
+        ? Math.min(100, (currentValue / target) * 100)
+        : 0;
+
+  const sweepOverlay = sweep ? (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 z-[1] bg-white/10 ${
+        sweep === "in" ? "habit-complete-sweep" : "habit-uncheck-sweep"
+      }`}
+    />
+  ) : incrementFlash ? (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 z-[1] habit-increment-flash"
+    />
+  ) : null;
+
+  const iconBlock = (
+    <span
+      className="relative z-10 today-habit-icon"
+      style={emojiRingStyle}
+      aria-hidden
+    >
+      {habit.icon_emoji || "•"}
+    </span>
+  );
+
+  const subtitleText = isMeasurable
+    ? measurableProgressLabel(currentValue, target, unit)
+    : isOnce
+      ? onceConfig.simpleCheck
+        ? "Chaque jour"
+        : completed || currentValue > 0
+          ? onceProgressLabel(currentValue, completed, onceConfig)
+          : onceCardLabel(onceConfig)
+      : "Chaque jour";
+
+  const textBlock = (
+    <div className="relative z-10 min-w-0 flex-1">
+      <p className="truncate text-[0.9375rem] font-semibold leading-tight tracking-tight text-white">
+        {habit.name}
+      </p>
+      <p className="today-habit-subtitle today-habit-subtitle--accent truncate">
+        {subtitleText}
+      </p>
+      <div className="today-habit-card__progress" aria-hidden>
+        <span
+          className="today-habit-card__progress-fill"
+          style={{
+            width: `${displayProgressPct}%`,
+            backgroundColor:
+              displayProgressPct >= 100
+                ? "rgba(255, 255, 255, 0.72)"
+                : accentColor,
+            boxShadow:
+              displayProgressPct > 0
+                ? `0 0 8px color-mix(in srgb, ${accentColor} 45%, transparent)`
+                : undefined,
+          }}
+        />
+      </div>
+    </div>
+  );
+
+  const timerButton =
+    habit.duration_minutes != null ? (
+      <button
+        type="button"
+        data-no-long-press
+        onClick={(e) => {
+          e.stopPropagation();
+          setTimerOpen(true);
+        }}
+        className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/15"
+        aria-label="Lancer le timer"
+        data-habit-action
+      >
+        <Timer className="h-4 w-4" strokeWidth={2} />
+      </button>
+    ) : null;
+
+  const actionButton = isMeasurable ? (
+    <TodayHabitPlusButton
+      disabled={pending}
+      variant="plus"
+      onClick={handlePlusClick}
+      ariaLabel="Ajouter une portion"
+    />
+  ) : isOnce ? (
+    onceConfig.simpleCheck ? (
+      <TodayHabitPlusButton
+        disabled={pending}
+        variant={completed ? "check" : "plus"}
+        completed={completed}
+        onClick={handleOnceQuickComplete}
+        ariaLabel={completed ? "Marquer non fait" : "Valider l'habitude"}
+        ariaPressed={completed}
+      />
+    ) : (
+      <TodayHabitPlusButton
+        disabled={pending}
+        variant={completed ? "check" : "plus"}
+        completed={completed}
+        onClick={handlePlusClick}
+        ariaLabel={
+          completed
+            ? "Marquer non fait"
+            : `Avancer (+1/${target})`
+        }
+        ariaPressed={completed}
+      />
+    )
+  ) : null;
+
   return (
     <>
-      <div
-        {...longPressProps}
-        draggable={draggable}
-        onDragStart={onDragStart}
-        onDragOver={onDragOver}
-        onDrop={onDrop}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className={`relative flex select-none items-center gap-2 overflow-hidden border px-4 py-3 shadow-sm transition-all duration-300 active:scale-[0.99] sm:gap-3 ${
-          completed ? "glass-habit-done text-white/50" : "glass-habit text-white"
-        } ${dimmed ? "opacity-55 saturate-[0.4]" : ""} ${busy ? "pointer-events-none opacity-40" : ""} ${isDragOver ? "ring-2 ring-indigo-400" : ""}`}
-        role="button"
-        tabIndex={0}
-        aria-label={`${habit.name}. Appui court pour cocher. Appui long ou glisser à gauche pour les options.`}
-        onClick={() => {
-          if (didLongPress()) {
-            resetLongPress();
-            return;
-          }
-          if (pending || busy) {
-            return;
-          }
-          void toggle();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            if (!pending && !busy) {
-              void toggle();
-            }
-          }
-        }}
-      >
-        {sweep ? (
-          <span
-            aria-hidden
-            className={`pointer-events-none absolute inset-0 z-[1] bg-indigo-500/30 ${
-              sweep === "in" ? "habit-complete-sweep" : "habit-uncheck-sweep"
-            }`}
-          />
-        ) : null}
-        <span className="relative z-10 shrink-0 text-lg sm:text-xl" aria-hidden>
-          {habit.icon_emoji || "•"}
-        </span>
-        <div className="relative z-10 min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold sm:text-base">{habit.name}</p>
-        </div>
-        {habit.duration_minutes != null ? (
+      {opensDetailSheet ? (
+        <div
+          ref={rowRef}
+          {...longPressProps}
+          draggable={draggable}
+          onDragStart={onDragStart}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className={cardClassName}
+          style={cardSurfaceStyle}
+        >
+          {sweepOverlay}
           <button
             type="button"
-            data-no-long-press
-            onClick={(e) => {
-              e.stopPropagation();
-              setTimerOpen(true);
-            }}
-            className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/15"
-            aria-label="Lancer le timer"
+            className="relative z-10 flex min-w-0 flex-1 items-center gap-[0.75rem] text-left"
+            aria-label={`${habit.name}. Clic pour ouvrir le détail, appui long pour modifier.`}
+            onClick={handleBodyClick}
           >
-            <Timer className="h-4 w-4" strokeWidth={2} />
+            {iconBlock}
+            {textBlock}
           </button>
-        ) : null}
-        <button
-          type="button"
-          data-no-long-press
-          disabled={pending}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (didLongPress()) {
-              e.preventDefault();
-              resetLongPress();
-              return;
-            }
-            void toggle();
-          }}
-          aria-pressed={completed}
-          aria-label={completed ? "Marquer non fait" : "Marquer fait"}
-          className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 transition-[border-color] duration-300 disabled:opacity-50 sm:h-9 sm:w-9 ${
-            completed
-              ? "border-indigo-400/60 text-indigo-300"
-              : "border-white/35 text-white"
-          }`}
-        >
-          {(completed || sweep === "in" || sweep === "out") && (
-            <svg
-              className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
-              viewBox="0 0 36 36"
-              aria-hidden
-            >
-              <circle
-                cx="18"
-                cy="18"
-                r="14"
-                fill="none"
-                stroke="#6366f1"
-                strokeWidth="28"
-                strokeDasharray="88"
-                strokeLinecap="butt"
-                className={
-                  sweep === "in"
-                    ? "habit-check-stroke-in"
-                    : sweep === "out"
-                      ? "habit-check-stroke-out"
-                      : ""
-                }
-                style={completed && !sweep ? { strokeDashoffset: 0 } : undefined}
-              />
-            </svg>
-          )}
-          <span className={`relative z-10 flex items-center justify-center ${checkPop ? "habit-check-pop" : ""}`}>
-            {completed ? (
-              <Check
-                className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
-                strokeWidth={3}
-                aria-hidden
-              />
-            ) : (
-              <Plus
-                className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
-                strokeWidth={2.5}
-                aria-hidden
-              />
-            )}
-          </span>
-        </button>
-      </div>
+          {timerButton}
+          {actionButton}
+        </div>
+      ) : null}
 
       <HabitContextMenu
         habit={menuOpen ? habit : null}
@@ -322,13 +757,82 @@ export function HabitRow({
         onClose={() => setEditing(false)}
       />
 
+      <HabitDetailSheet
+        key={detailOpen ? habit.id : "closed"}
+        habit={detailOpen ? habit : null}
+        currentValue={currentValue}
+        logDate={logDate}
+        accentColor={accentColor}
+        onClose={() => setDetailOpen(false)}
+        onChange={setQuantity}
+        onFinish={finishOnce}
+        onSkip={skipDay}
+        onReset={resetDay}
+        onEdit={() => {
+          setDetailOpen(false);
+          setActionSheetOpen(false);
+          setEditing(true);
+        }}
+        onOpenActions={() => {
+          if (habit.habit_type === "neutral") {
+            setQuickEditOpen(true);
+          } else {
+            setActionSheetOpen(true);
+          }
+        }}
+      />
+
+      <QuickEditHabitSheet
+        habit={quickEditOpen && detailOpen ? habit : null}
+        onClose={() => setQuickEditOpen(false)}
+        onSaved={() => setQuickEditOpen(false)}
+      />
+
+      <HabitActionSheet
+        habit={actionSheetOpen && detailOpen ? habit : null}
+        logDate={logDate}
+        completed={completed}
+        onClose={() => {
+          setActionSheetOpen(false);
+          setDetailOpen(false);
+        }}
+        onBack={() => setActionSheetOpen(false)}
+        onComplete={completeDay}
+        onFail={failDay}
+        onSkip={skipDay}
+        onResetToday={resetDay}
+        onEdit={() => {
+          setActionSheetOpen(false);
+          setDetailOpen(false);
+          setEditing(true);
+        }}
+        onEditValue={() => setActionSheetOpen(false)}
+        onAddNote={() => {
+          setActionSheetOpen(false);
+          setDetailOpen(false);
+          setEditing(true);
+        }}
+        onInspect={() => {
+          setActionSheetOpen(false);
+          setDetailOpen(false);
+          setEditing(true);
+        }}
+        onDuplicate={duplicateHabit}
+        onResetHistory={resetHistory}
+        onArchive={archiveHabit}
+        onDelete={deleteHabit}
+      />
+
       {timerOpen ? (
         <HabitTimerOverlay
           habitName={habit.name}
           defaultMinutes={habit.duration_minutes}
           onClose={() => setTimerOpen(false)}
           onComplete={() => {
-            if (!completed && !pending) void toggle();
+            if (!completed && !pending) {
+              if (isMeasurable) void increment();
+              else void toggle();
+            }
           }}
         />
       ) : null}

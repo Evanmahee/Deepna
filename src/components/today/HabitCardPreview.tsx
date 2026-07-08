@@ -1,31 +1,30 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
-import {
-  habitColorForeground,
-  normalizeHabitColor,
-} from "@/lib/habit-colors";
+import { Check, ChevronRight, Plus } from "lucide-react";
+import { habitColorForeground, resolveVividHabitColor } from "@/lib/habit-colors";
+import { habitCardGradientStyle } from "@/lib/habit-color-utils";
 
 type HabitCardPreviewProps = {
   emoji: string;
   name?: string;
+  subtitle?: string;
   color: string;
   className?: string;
   completed?: boolean;
+  showRing?: boolean;
 };
 
 export function habitCardSurfaceStyle(color: string | null | undefined) {
-  const bg = normalizeHabitColor(color);
+  const bg = resolveVividHabitColor(color);
   const fg = habitColorForeground(bg);
-  const isLight = fg === "#000000";
+  const gradient = habitCardGradientStyle(bg);
 
   return {
     style: {
-      backgroundColor: bg,
+      ...gradient,
       color: fg,
-      borderColor: isLight ? "rgba(0, 0, 0, 0.1)" : "rgba(255, 255, 255, 0.14)",
     } as const,
-    isLight,
+    isLight: fg === "#000000",
     fg,
     bg,
   };
@@ -34,15 +33,50 @@ export function habitCardSurfaceStyle(color: string | null | undefined) {
 export function HabitCardPreview({
   emoji,
   name = "Nom de l'habitude",
+  subtitle,
   color,
   className = "",
   completed = false,
+  showRing = false,
 }: HabitCardPreviewProps) {
   const { style, isLight, fg } = habitCardSurfaceStyle(color);
 
   const checkBorderIdle = isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.55)";
   const checkBorderDone = isLight ? "rgba(0,0,0,0.9)" : "rgba(255,255,255,0.9)";
   const checkBgDone = isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.18)";
+
+  if (showRing) {
+    const ringColor = isLight ? "rgba(0,0,0,0.25)" : "rgba(255,255,255,0.35)";
+    return (
+      <div
+        className={`flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-3 py-3 ${className}`}
+      >
+        <span className="shrink-0 text-2xl leading-none" aria-hidden>
+          {emoji || "⭐"}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-white">{name}</p>
+          {subtitle ? (
+            <p className="truncate text-xs text-neutral-500">{subtitle}</p>
+          ) : null}
+        </div>
+        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center" aria-hidden>
+          <svg viewBox="0 0 48 48" className="h-11 w-11 -rotate-90">
+            <circle
+              cx="24"
+              cy="24"
+              r="20"
+              fill="none"
+              stroke={ringColor}
+              strokeWidth="3"
+            />
+          </svg>
+          <span className="absolute text-[10px] font-semibold text-neutral-500">0%</span>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-neutral-600" strokeWidth={2} />
+      </div>
+    );
+  }
 
   return (
     <div

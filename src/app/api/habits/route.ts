@@ -2,13 +2,21 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { isValidHabitColor, normalizeHabitColor } from "@/lib/habit-colors";
+import { isValidHabitColor } from "@/lib/habit-colors";
+import { pickDefaultHabitColorForInsert } from "@/lib/habit-color-placement";
+import {
+  applyOptionalHabitPillar,
+  resolvePillarValue,
+} from "@/lib/habit-pillar-persist";
 import { toScheduledTimeOnly } from "@/lib/notification-time";
 
 type Body = {
   name?: string;
   icon_emoji?: string | null;
   icon_color?: string | null;
+  auto_color?: boolean;
+  pillar?: string | null;
+  frequency?: string;
   habit_type?: "good" | "bad" | "neutral";
   description?: string | null;
   time_block_id?: string | null;
@@ -19,12 +27,33 @@ type Body = {
     message?: string;
   };
   duration_minutes?: number | null;
+  tracking_mode?: "boolean" | "measurable" | "duration";
+  target_value?: number | null;
+  unit?: string | null;
+  increment_step?: number | null;
 };
 
 import {
-  ALL_NOTIFICATION_DAYS,
   normalizeNotificationDays,
 } from "@/lib/notification-days";
+
+type HabitInsertRow = Record<string, unknown>;
+
+async function insertHabitRow(
+  supabase: Awaited<ReturnType<typeof supabaseRoute>>,
+  row: HabitInsertRow,
+) {
+  const first = await supabase.from("habits").insert(row).select("id").single();
+  if (
+    first.error &&
+    /frequency/i.test(first.error.message) &&
+    "frequency" in row
+  ) {
+    const { frequency: _omit, ...withoutFrequency } = row;
+    return supabase.from("habits").insert(withoutFrequency).select("id").single();
+  }
+  return first;
+}
 
 async function supabaseRoute() {
   const cookieStore = await cookies();
@@ -46,6 +75,29 @@ async function supabaseRoute() {
   );
 }
 
+export async function GET() {
+  const supabase = await supabaseRoute();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  }
+
+  const { data: habits, error } = await supabase
+    .from("habits")
+    .select("id, name, icon_color, time_block_id, sort_order")
+    .eq("user_id", user.id)
+    .eq("archived", false)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ habits: habits ?? [] });
+}
+
 export async function POST(request: Request) {
   const body = (await request.json()) as Body;
   const name = body.name?.trim();
@@ -59,11 +111,18 @@ export async function POST(request: Request) {
   }
 
   const description = body.description?.trim() || null;
-  const icon_color = body.icon_color
+  let icon_color = body.icon_color
     ? isValidHabitColor(body.icon_color)
       ? body.icon_color.toUpperCase()
       : null
     : null;
+
+  const pillar = resolvePillarValue(body.pillar);
+
+  const frequency =
+    body.frequency === "weekdays" || body.frequency === "custom"
+      ? body.frequency
+      : "daily";
 
   const supabase = await supabaseRoute();
 
@@ -72,6 +131,22 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+  }
+
+  if (!icon_color || body.auto_color) {
+    const [{ data: existingHabits }, { data: timeBlocks }] = await Promise.all([
+      supabase
+        .from("habits")
+        .select("id, name, icon_color, time_block_id, sort_order")
+        .eq("user_id", user.id)
+        .eq("archived", false),
+      supabase.from("time_blocks").select("id").eq("user_id", user.id),
+    ]);
+    icon_color = pickDefaultHabitColorForInsert(
+      timeBlocks ?? [],
+      existingHabits ?? [],
+      body.time_block_id ?? null,
+    );
   }
 
   if (body.time_block_id) {
@@ -96,26 +171,65 @@ export async function POST(request: Request) {
 
   const nextSort = ((maxRow?.sort_order as number | undefined) ?? -1) + 1;
 
-  const { data: row, error } = await supabase
-    .from("habits")
-    .insert({
+  const tracking_mode = body.tracking_mode ?? "boolean";
+  if (!["boolean", "measurable", "duration"].includes(tracking_mode)) {
+    return NextResponse.json({ error: "Mode de suivi invalide" }, { status: 400 });
+  }
+
+  const quantifiedFields =
+    tracking_mode === "measurable" || tracking_mode === "duration"
+      ? {
+          tracking_mode,
+          target_value: body.target_value ?? (tracking_mode === "duration" ? 5 : 1),
+          unit: body.unit?.trim() || (tracking_mode === "duration" ? "minutes" : "fois"),
+          increment_step: body.increment_step ?? (tracking_mode === "duration" ? 1 : 1),
+        }
+      : tracking_mode === "boolean" &&
+          typeof body.target_value === "number" &&
+          body.target_value > 1
+        ? {
+            tracking_mode: "boolean" as const,
+            target_value: body.target_value,
+            unit: body.unit?.trim() || "fois",
+            increment_step: body.increment_step ?? 1,
+          }
+        : {
+            tracking_mode: "boolean" as const,
+            target_value: null,
+            unit: null,
+            increment_step: null,
+          };
+
+  const { data: row, error } = await insertHabitRow(supabase, {
       user_id: user.id,
       name,
       icon_emoji: body.icon_emoji?.trim() || "⭐",
       habit_type,
       description,
       icon_color,
+      frequency,
       sort_order: nextSort,
+      ...quantifiedFields,
       ...(body.time_block_id ? { time_block_id: body.time_block_id } : {}),
       ...(body.duration_minutes != null
         ? { duration_minutes: body.duration_minutes }
         : {}),
-    })
-    .select("id")
-    .single();
+    });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (pillar) {
+    const pillarResult = await applyOptionalHabitPillar(
+      supabase,
+      row.id,
+      user.id,
+      pillar,
+    );
+    if (pillarResult.error) {
+      return NextResponse.json({ error: pillarResult.error }, { status: 500 });
+    }
   }
 
   if (body.notification?.enabled) {

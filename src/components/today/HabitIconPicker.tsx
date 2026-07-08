@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import {
   filterEmojiSections,
   HABIT_EMOJI_SECTIONS,
@@ -16,9 +16,21 @@ type Props = {
   name?: string;
   onSelect: (emoji: string) => void;
   onBack: () => void;
+  onSave?: () => void;
+  saveDisabled?: boolean;
+  saveLoading?: boolean;
 };
 
-export function HabitIconPicker({ emoji, color, name, onSelect, onBack }: Props) {
+export function HabitIconPicker({
+  emoji,
+  color,
+  name,
+  onSelect,
+  onBack,
+  onSave,
+  saveDisabled,
+  saveLoading,
+}: Props) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"emoji" | "text">("emoji");
   const [textValue, setTextValue] = useState(emoji.length <= 3 ? emoji : "");
@@ -45,7 +57,14 @@ export function HabitIconPicker({ emoji, color, name, onSelect, onBack }: Props)
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <SheetHeader title="Icône" onLeft={onBack} leftLabel="Retour" />
+      <SheetHeader
+        title="Icône"
+        onLeft={onBack}
+        leftLabel="Retour"
+        onRight={onSave}
+        rightDisabled={saveDisabled}
+        rightLoading={saveLoading}
+      />
 
       <div className="shrink-0 px-4 pb-4">
         <div className="glass-dark-subtle flex rounded-full p-1">
@@ -69,7 +88,32 @@ export function HabitIconPicker({ emoji, color, name, onSelect, onBack }: Props)
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24">
+      {tab === "emoji" ? (
+        <div className="shrink-0 px-4 pb-4">
+          <div className="flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 transition-colors focus-within:border-primary/40">
+            <Search className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher un emoji..."
+              className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-neutral-500 focus:outline-none"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+                aria-label="Effacer la recherche"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
         <div className="mb-6">
           <HabitCardPreview
             emoji={preview}
@@ -101,12 +145,19 @@ export function HabitIconPicker({ emoji, color, name, onSelect, onBack }: Props)
           ) : null}
         </div>
 
-        {tab === "emoji"
-          ? sections.map((section) => (
+        {tab === "emoji" ? (
+          sections.length === 0 ? (
+            <p className="py-8 text-center text-sm text-neutral-500">
+              Aucun emoji trouvé
+            </p>
+          ) : (
+            sections.map((section) => (
               <section key={section.title} className="mb-6">
-                <h3 className="mb-3 text-sm font-medium text-neutral-500">
-                  {section.title}
-                </h3>
+                {!query.trim() ? (
+                  <h3 className="mb-3 text-sm font-medium text-neutral-500">
+                    {section.title}
+                  </h3>
+                ) : null}
                 <div className="grid grid-cols-7 gap-2">
                   {section.emojis.map((e, i) => (
                     <button
@@ -123,23 +174,9 @@ export function HabitIconPicker({ emoji, color, name, onSelect, onBack }: Props)
                 </div>
               </section>
             ))
-          : null}
+          )
+        ) : null}
       </div>
-
-      {tab === "emoji" ? (
-        <div className="absolute inset-x-0 bottom-0 z-10 px-4 pb-6 pt-2">
-          <label className="glass-dark flex h-11 items-center gap-2 rounded-full px-4">
-            <Search className="h-4 w-4 shrink-0 text-neutral-400" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Recherche"
-              className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-neutral-500 focus:outline-none"
-            />
-          </label>
-        </div>
-      ) : null}
     </div>
   );
 }

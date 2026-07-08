@@ -1,9 +1,8 @@
-/** Sous-titre header : « Jeudi 18 juin · 3/7 · 43% » */
+/** Sous-titre header : « Mardi 7 juillet • 3 sur 11 habitudes » */
 export function formatTodaySubtitle(
   isoDay: string,
   completed: number,
   total: number,
-  pct: number,
 ): string {
   const d = new Date(`${isoDay}T12:00:00.000Z`);
   const weekday = d.toLocaleDateString("fr-FR", {
@@ -19,7 +18,8 @@ export function formatTodaySubtitle(
   if (total === 0) {
     return `${cap} ${dayMonth}`;
   }
-  return `${cap} ${dayMonth} · ${completed}/${total} · ${pct}%`;
+  const habitLabel = total === 1 ? "habitude" : "habitudes";
+  return `${cap} ${dayMonth} · ${completed} sur ${total} ${habitLabel}`;
 }
 
 export function dayCompletionStats(

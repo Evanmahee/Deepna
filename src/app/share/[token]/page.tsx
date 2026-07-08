@@ -8,8 +8,8 @@ import type { HabitLogRow } from "@/types/today";
 
 type PageProps = { params: Promise<{ token: string }> };
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { token } = await params;
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const { token } = await props.params;
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function PublicSharePage({ params }: PageProps) {
-  const { token } = await params;
+export default async function PublicSharePage(props: PageProps) {
+  const { token } = await props.params;
   const admin = createAdminClient();
 
   const { data: profile } = await admin
@@ -61,7 +61,7 @@ export default async function PublicSharePage({ params }: PageProps) {
   return (
     <div className="min-h-full flex-1">
       <header className="border-b border-white/10 px-4 py-8 text-center">
-        <p className="text-xs font-medium uppercase tracking-widest text-indigo-400">
+        <p className="text-xs font-medium uppercase tracking-widest text-focus">
           Deepna
         </p>
         <h1 className="mt-2 text-2xl font-semibold text-white">{displayName}</h1>
@@ -81,7 +81,7 @@ export default async function PublicSharePage({ params }: PageProps) {
               return (
                 <li
                   key={h.id}
-                  className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#1a1a24] px-4 py-3"
+                  className="flex items-center gap-3 rounded-2xl border border-white/10 bg-surface px-4 py-3"
                 >
                   <span
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl"
@@ -99,7 +99,7 @@ export default async function PublicSharePage({ params }: PageProps) {
                     </p>
                   </div>
                   {streak > 0 ? (
-                    <span className="shrink-0 rounded-full bg-indigo-500/20 px-2.5 py-1 text-xs font-semibold text-indigo-300">
+                    <span className="shrink-0 rounded-full bg-primary/20 px-2.5 py-1 text-xs font-semibold text-muted">
                       🔥 {streak}
                     </span>
                   ) : null}

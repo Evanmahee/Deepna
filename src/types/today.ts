@@ -13,6 +13,15 @@ export type TimeBlockRow = {
   icon_emoji: string | null;
 };
 
+export type HabitPillar =
+  | "corps"
+  | "mental"
+  | "nutrition"
+  | "sommeil"
+  | "productivite";
+
+export type HabitTrackingMode = "boolean" | "measurable" | "duration";
+
 export type HabitRowData = {
   id: string;
   user_id: string;
@@ -22,6 +31,11 @@ export type HabitRowData = {
   habit_type: "good" | "bad" | "neutral";
   description: string | null;
   icon_color: string | null;
+  pillar?: HabitPillar | null;
+  tracking_mode?: HabitTrackingMode;
+  target_value?: number | null;
+  unit?: string | null;
+  increment_step?: number | null;
   missed_days_count: number;
   archived: boolean;
   sort_order: number;
@@ -35,4 +49,5 @@ export type HabitLogRow = {
   logged_on: string;
   completed: boolean;
   completed_at: string | null;
+  value?: number;
 };

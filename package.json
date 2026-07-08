@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:mobile": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,9 +12,12 @@
     "test:watch": "vitest",
     "gen-icons": "node scripts/gen-icons.js",
     "gen-vapid": "node scripts/gen-vapid.js",
-    "gen:vapid": "node scripts/gen-vapid.js"
+    "gen:vapid": "node scripts/gen-vapid.js",
+    "db:apply": "node scripts/apply-sql.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "^8.4.1",
+    "@capacitor/haptics": "^8.0.2",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
     "@types/web-push": "^3.6.4",
@@ -33,6 +37,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
+    "pg": "^8.22.0",
     "sharp": "^0.34.1",
     "tailwindcss": "^4",
     "typescript": "^5",

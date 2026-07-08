@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 pb-28 text-neutral-300">
-      <Link href="/" className="text-sm text-indigo-400 hover:underline">
+      <Link href="/" className="text-sm text-focus hover:underline">
         ← Retour
       </Link>
       <h1 className="mt-6 text-2xl font-semibold text-white">
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
           Conformément au RGPD, vous disposez des droits d&apos;accès, de
           rectification, d&apos;effacement, de limitation, de portabilité et
           d&apos;opposition. Pour les exercer :{" "}
-          <a href="mailto:contact@deepna.app" className="text-indigo-400">
+          <a href="mailto:contact@deepna.app" className="text-focus">
             contact@deepna.app
           </a>
           .

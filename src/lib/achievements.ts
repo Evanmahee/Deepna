@@ -81,10 +81,8 @@ function consecutiveRun(
 ): string | null {
   if (days.length === 0) return null;
   let run = 0;
-  let runStart = days[0];
   for (const day of days) {
     if (predicate(day)) {
-      if (run === 0) runStart = day;
       run += 1;
       if (run >= target) return day;
     } else {
@@ -107,7 +105,6 @@ export function computeAchievements(
   today: string,
 ): AchievementStatus[] {
   const completedLogs = logs.filter((l) => l.completed);
-  const allDays = sortedUniqueDays(logs, true);
 
   const firstStepAt =
     completedLogs.length > 0

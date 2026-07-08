@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import {
   bestStreakAllTimeAmongHabits,
   bestStreakAmongHabits,
-  earliestLogDay,
   globalCompletionInRange,
   totalCompletedInRange,
   type HabitLite,
@@ -17,11 +16,15 @@ import { StatsMetricsRow } from "@/components/stats/StatsMetricsRow";
 import { MonthCalendar } from "@/components/stats/MonthCalendar";
 import { WeeklyGrid } from "@/components/stats/WeeklyGrid";
 import { HabitStatsTable } from "@/components/stats/HabitStatsTable";
+import type { StatsTeamRow } from "@/components/stats/HabitStatsTable";
 import { AchievementsGrid } from "@/components/stats/AchievementsGrid";
+import type { TimeBlockRow } from "@/types/today";
 
 type StatsPageClientProps = {
   habits: HabitLite[];
   allLogs: HabitLogRow[];
+  timeBlocks: Pick<TimeBlockRow, "id" | "title" | "icon_emoji" | "sort_order">[];
+  teams: StatsTeamRow[];
   today: string;
   calYear: number;
   calMonth: number;
@@ -38,14 +41,15 @@ function logsInRange(
 export function StatsPageClient({
   habits,
   allLogs,
+  timeBlocks,
+  teams,
   today,
   calYear,
   calMonth,
 }: StatsPageClientProps) {
-  const [period, setPeriod] = useState<StatsPeriod>("30");
+  const [period, setPeriod] = useState<StatsPeriod>("7");
 
-  const earliest = earliestLogDay(allLogs);
-  const { fromDay, toDay } = periodBounds(period, today, earliest);
+  const { fromDay, toDay } = periodBounds(period, today);
   const periodLogs = useMemo(
     () => logsInRange(allLogs, fromDay, toDay),
     [allLogs, fromDay, toDay],
@@ -57,7 +61,7 @@ export function StatsPageClient({
   const totalCompleted = totalCompletedInRange(allLogs, fromDay, toDay);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 pb-28">
+    <div className="stats-page mx-auto max-w-lg px-4 py-4 pb-28">
       <PeriodSelector value={period} onChange={setPeriod} />
       <GlobalScoreRing pct={globalPct} subtitle={periodLabel(period)} />
       <StatsMetricsRow
@@ -65,19 +69,22 @@ export function StatsPageClient({
         bestStreak={bestStreak}
         totalCompleted={totalCompleted}
       />
+      <WeeklyGrid habits={habits} logs={allLogs} endDay={today} today={today} />
       <MonthCalendar
         logs={allLogs}
         habits={habits}
         initialYear={calYear}
         initialMonth={calMonth}
       />
-      <WeeklyGrid habits={habits} logs={periodLogs} endDay={toDay} />
       <HabitStatsTable
         habits={habits}
+        timeBlocks={timeBlocks}
+        teams={teams}
         logs={periodLogs}
         allLogs={allLogs}
         fromDay={fromDay}
         toDay={toDay}
+        today={today}
       />
       <AchievementsGrid logs={allLogs} habits={habits} today={today} />
     </div>

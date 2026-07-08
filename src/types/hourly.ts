@@ -7,6 +7,7 @@ export type HourlyCheckinRow = {
   slot_hour: number;
   note: string | null;
   mood: HourlyMood;
+  productive: boolean;
   created_at: string;
 };
 

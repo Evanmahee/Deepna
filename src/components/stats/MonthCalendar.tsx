@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { addDaysUtc, todayUtcString } from "@/lib/dates";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { todayUtcString } from "@/lib/dates";
+import { dayCompletionRatio, type HabitLite } from "@/lib/habit-stats";
 import {
-  dayCompletionRatio,
-  type HabitLite,
-} from "@/lib/habit-stats";
+  COMPLETION_TIER_LEGEND,
+  completionTier,
+  completionTierClass,
+} from "@/lib/stats-completion";
 import type { HabitLogRow } from "@/types/today";
 
 type MonthCalendarProps = {
@@ -16,20 +18,21 @@ type MonthCalendarProps = {
   initialMonth: number;
 };
 
-function cellClass(ratio: number, hasHabits: boolean, isFuture: boolean): string {
-  if (isFuture) return "bg-transparent text-neutral-600";
-  if (!hasHabits) return "bg-white/10 text-neutral-500";
-  if (ratio >= 1) return "bg-emerald-700 text-white";
-  if (ratio > 0.5) return "bg-emerald-500/80 text-white";
-  if (ratio > 0) return "bg-orange-500 text-white";
-  return "bg-neutral-700 text-neutral-400";
-}
-
 function monthBounds(year: number, month: number) {
   const start = `${year}-${String(month).padStart(2, "0")}-01`;
   const last = new Date(Date.UTC(year, month, 0));
   const end = last.toISOString().slice(0, 10);
   return { start, end };
+}
+
+function cellClass(
+  ratio: number,
+  hasHabits: boolean,
+  isFuture: boolean,
+): string {
+  if (isFuture) return "stats-month-cell--future";
+  if (!hasHabits) return "stats-month-cell--empty";
+  return completionTierClass("stats-month-cell", completionTier(ratio));
 }
 
 export function MonthCalendar({
@@ -40,6 +43,7 @@ export function MonthCalendar({
 }: MonthCalendarProps) {
   const [year, setYear] = useState(initialYear);
   const [month, setMonth] = useState(initialMonth);
+  const [open, setOpen] = useState(false);
   const today = todayUtcString();
 
   const monthLogs = useMemo(() => {
@@ -90,68 +94,85 @@ export function MonthCalendar({
   }
 
   return (
-    <div className="glass rounded-xl p-3 shadow-sm">
-      <div className="mb-2 flex items-center justify-between gap-2">
+    <section className="stats-section-card">
+      <div className="stats-month-header">
         <button
           type="button"
-          onClick={() => shiftMonth(-1)}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
+          onClick={(e) => {
+            e.stopPropagation();
+            shiftMonth(-1);
+          }}
+          className="stats-month-nav-btn"
           aria-label="Mois précédent"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <p className="text-sm font-medium capitalize text-white">{monthLabel}</p>
         <button
           type="button"
-          onClick={() => shiftMonth(1)}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
+          className="stats-month-toggle"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+        >
+          <span className="stats-section-title capitalize">{monthLabel}</span>
+          <ChevronDown
+            className={[
+              "stats-month-toggle-chevron h-4 w-4 shrink-0 text-neutral-500 transition-transform",
+              open ? "rotate-180" : "",
+            ].join(" ")}
+            strokeWidth={2.2}
+          />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            shiftMonth(1);
+          }}
+          className="stats-month-nav-btn"
           aria-label="Mois suivant"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-neutral-500">
-        {wdays.map((w, i) => (
-          <span key={i}>{w}</span>
-        ))}
-      </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
-        {cells.map((c, i) =>
-          c.day === null ? (
-            <div key={`e-${i}`} className="aspect-square rounded" />
-          ) : (
-            <div
-              key={c.iso}
-              title={`${Math.round(c.ratio * 100)}%`}
-              className={`flex aspect-square items-center justify-center rounded text-xs font-medium ${cellClass(
-                c.ratio,
-                hasHabits,
-                Boolean(c.iso && c.iso > today),
-              )}`}
-            >
-              {c.day}
-            </div>
-          ),
-        )}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-3 text-[10px] text-neutral-500">
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-700" />
-          100 %
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500/80" />
-          &gt;50 %
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-orange-500" />
-          &lt;50 %
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-neutral-700" />
-          0 %
-        </span>
-      </div>
-    </div>
+
+      {open ? (
+        <div className="stats-month-body">
+          <div className="stats-month-wdays">
+            {wdays.map((w, i) => (
+              <span key={i}>{w}</span>
+            ))}
+          </div>
+          <div className="stats-month-grid">
+            {cells.map((c, i) =>
+              c.day === null ? (
+                <div key={`e-${i}`} className="stats-month-cell stats-month-cell--pad" />
+              ) : (
+                <div
+                  key={c.iso}
+                  title={`${Math.round(c.ratio * 100)} %`}
+                  className={`stats-month-cell ${cellClass(
+                    c.ratio,
+                    hasHabits,
+                    Boolean(c.iso && c.iso > today),
+                  )}`}
+                >
+                  {c.day}
+                </div>
+              ),
+            )}
+          </div>
+          <div className="stats-week-legend" aria-hidden>
+            {COMPLETION_TIER_LEGEND.map((item) => (
+              <span key={item.label} className="stats-week-legend-item">
+                <span
+                  className={`stats-week-legend-swatch ${completionTierClass("stats-week-pill", item.tier)}`}
+                />
+                {item.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }

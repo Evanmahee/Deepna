@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { todayUtcString } from "@/lib/dates";
-import { IdentityClient } from "@/components/identity/IdentityClient";
-import { GoalColumn } from "@/components/goals/GoalColumn";
-import { PageHeader } from "@/components/nav/PageHeader";
+import { bestStreakAmongHabits, type HabitLite } from "@/lib/habit-stats";
+import { ProfilePageClient } from "@/components/profile/ProfilePageClient";
 import type { IdentityCheckinRow } from "@/types/identity";
 import type { GoalRow, GoalTerm } from "@/types/goals";
+import type { HabitLogRow } from "@/types/today";
 
 export const metadata: Metadata = {
   title: "Profil — Deepna",
@@ -33,28 +34,41 @@ export default async function ProfilePage() {
 
   const today = todayUtcString();
 
-  const [profileRes, checkinsRes, goalsRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("identity_statement, display_name")
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("identity_checkins")
-      .select("*")
-      .eq("user_id", user.id)
-      .eq("logged_on", today),
-    supabase
-      .from("goals")
-      .select(
-        "id, user_id, title, description, target_date, status, created_at, updated_at, term",
-      )
-      .eq("user_id", user.id),
-  ]);
+  const [profileRes, checkinsRes, goalsRes, habitsRes, logsRes, countersRes] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("identity_statement, display_name, avatar_url")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("identity_checkins")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("logged_on", today),
+      supabase
+        .from("goals")
+        .select(
+          "id, user_id, title, description, target_date, status, created_at, updated_at, term",
+        )
+        .eq("user_id", user.id),
+      supabase
+        .from("habits")
+        .select("id, name, missed_days_count")
+        .eq("user_id", user.id)
+        .eq("archived", false),
+      supabase.from("habit_logs").select("*").eq("user_id", user.id),
+      supabase
+        .from("quit_counters")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("archived", false),
+    ]);
 
   const initialStatement = profileRes.data?.identity_statement ?? null;
   const checkins = (checkinsRes.data ?? []) as IdentityCheckinRow[];
-  const firstName = profileRes.data?.display_name?.trim() ?? null;
+  const displayName = profileRes.data?.display_name ?? "";
+  const firstName = displayName.trim() || null;
   const greeting = firstName ? `Bonjour ${firstName} 👋` : null;
 
   const goals = (goalsRes.data ?? []) as GoalRow[];
@@ -65,31 +79,29 @@ export default async function ProfilePage() {
     return (a.target_date ?? "").localeCompare(b.target_date ?? "");
   });
 
+  const habits = (habitsRes.data ?? []) as HabitLite[];
+  const allLogs = (logsRes.data ?? []) as HabitLogRow[];
+  const streak = bestStreakAmongHabits(allLogs, habits, today);
+
   return (
     <div className="min-h-full flex-1">
-      <PageHeader title="Profil" greeting={greeting} showAdd />
-      <div className="pb-28">
-        <section id="identity" className="scroll-mt-2">
-          <IdentityClient
-            embedded
-            initialStatement={initialStatement}
-            checkins={checkins}
-          />
-        </section>
-
-        <section id="goals" className="scroll-mt-2 border-t border-white/10">
-          <div className="px-4 py-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
-              Mes objectifs
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 gap-4 px-3 pb-4 sm:grid-cols-3">
-            <GoalColumn term="short" goals={byTerm(goals, "short")} />
-            <GoalColumn term="mid" goals={byTerm(goals, "mid")} />
-            <GoalColumn term="long" goals={byTerm(goals, "long")} />
-          </div>
-        </section>
-      </div>
+      <Suspense fallback={null}>
+        <ProfilePageClient
+        greeting={greeting}
+        displayName={displayName}
+        avatarUrl={profileRes.data?.avatar_url ?? null}
+        email={user.email ?? ""}
+        emailVerified={Boolean(user.email_confirmed_at)}
+        streak={streak}
+        habitsCount={habits.length}
+        countersCount={countersRes.count ?? 0}
+        initialStatement={initialStatement}
+        checkins={checkins}
+        goalsShort={byTerm(goals, "short")}
+        goalsMid={byTerm(goals, "mid")}
+        goalsLong={byTerm(goals, "long")}
+        />
+      </Suspense>
     </div>
   );
 }

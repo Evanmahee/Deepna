@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { glassSectionClass } from "@/lib/glass";
 import { useToast } from "@/components/ui/ToastProvider";
+import { PageErrorState } from "@/components/ui/PageErrorState";
+import { PageLoadingState } from "@/components/ui/PageLoadingState";
 
 type ShareState = {
   share_token: string | null;
@@ -45,6 +47,7 @@ export function ShareClient() {
   const [generating, setGenerating] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   const load = useCallback(async () => {
     setErr(null);
@@ -118,12 +121,41 @@ export function ShareClient() {
     }
   }
 
+  async function handleRetry() {
+    setRetrying(true);
+    setErr(null);
+    setLoading(true);
+    try {
+      await load();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Erreur");
+    } finally {
+      setLoading(false);
+      setRetrying(false);
+    }
+  }
+
   if (loading) {
-    return <p className="text-sm text-neutral-500">Chargement…</p>;
+    return <PageLoadingState variant="list" label="Chargement du partage…" />;
+  }
+
+  if (err && !data) {
+    return (
+      <PageErrorState
+        message="Impossible de charger tes options de partage pour le moment."
+        onRetry={() => void handleRetry()}
+        retrying={retrying}
+      />
+    );
   }
 
   return (
     <div className="space-y-6">
+      {err ? (
+        <p className="glass rounded-xl px-4 py-3 text-sm text-red-300/90" role="alert">
+          {err}
+        </p>
+      ) : null}
       <section className={glassSectionClass}>
         <h2 className="text-sm font-semibold text-white">Lien de partage</h2>
         <p className="mt-1 text-xs text-neutral-500">
@@ -134,7 +166,7 @@ export function ShareClient() {
         {data?.share_url ? (
           <div className="mt-4 space-y-3">
             <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-              <p className="break-all text-sm text-indigo-300">{data.share_url}</p>
+              <p className="break-all text-sm text-muted">{data.share_url}</p>
             </div>
             <button
               type="button"
@@ -179,8 +211,6 @@ export function ShareClient() {
           </p>
         ) : null}
       </section>
-
-      {err ? <p className="text-sm text-red-400">{err}</p> : null}
     </div>
   );
 }

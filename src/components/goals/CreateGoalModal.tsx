@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { GoalTerm } from "@/types/goals";
 
 import { glassInputClass } from "@/lib/glass";
@@ -14,11 +14,13 @@ type CreateGoalModalProps = {
   initialTerm?: GoalTerm;
 };
 
-export function CreateGoalModal({
-  open,
+function CreateGoalModalForm({
+  initialTerm,
   onClose,
-  initialTerm = "short",
-}: CreateGoalModalProps) {
+}: {
+  initialTerm: GoalTerm;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -26,16 +28,6 @@ export function CreateGoalModal({
   const [targetDate, setTargetDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setTerm(initialTerm);
-    }
-  }, [open, initialTerm]);
-
-  if (!open) {
-    return null;
-  }
 
   async function submit() {
     setErr(null);
@@ -100,7 +92,7 @@ export function CreateGoalModal({
                 onClick={() => setTerm(t)}
                 className={`flex-1 rounded-xl border py-2 text-xs font-semibold ${
                   term === t
-                    ? "border-indigo-400/60 bg-indigo-500/20 text-white"
+                    ? "border-primary/40 bg-primary/20 text-white"
                     : "glass-pill text-neutral-400"
                 }`}
               >
@@ -127,4 +119,13 @@ export function CreateGoalModal({
       </div>
     </div>
   );
+}
+
+export function CreateGoalModal({
+  open,
+  onClose,
+  initialTerm = "short",
+}: CreateGoalModalProps) {
+  if (!open) return null;
+  return <CreateGoalModalForm key={initialTerm} initialTerm={initialTerm} onClose={onClose} />;
 }

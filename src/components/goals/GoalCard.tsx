@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { GoalRow, GoalStatus, GoalTerm } from "@/types/goals";
+import type { GoalRow, GoalStatus } from "@/types/goals";
 
 const ORDER: GoalStatus[] = ["active", "completed", "abandoned"];
 
@@ -13,7 +13,7 @@ const LABELS: Record<GoalStatus, string> = {
 };
 
 const STATUS_COLORS: Record<GoalStatus, string> = {
-  active: "text-indigo-300",
+  active: "text-muted",
   completed: "text-emerald-400",
   abandoned: "text-neutral-500",
 };

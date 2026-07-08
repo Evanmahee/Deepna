@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { isValidHabitColor } from "@/lib/habit-colors";
+import { isHabitPillar } from "@/lib/habit-pillars";
+import { applyOptionalHabitPillar } from "@/lib/habit-pillar-persist";
 
 type PatchBody = {
   name?: string;
@@ -13,6 +15,11 @@ type PatchBody = {
   archived?: boolean;
   time_block_id?: string | null;
   duration_minutes?: number | null;
+  tracking_mode?: "boolean" | "measurable" | "duration";
+  target_value?: number | null;
+  unit?: string | null;
+  increment_step?: number | null;
+  pillar?: string | null;
 };
 
 async function supabaseRoute() {
@@ -25,7 +32,7 @@ async function supabaseRoute() {
         getAll() {
           return cookieStore.getAll();
         },
-        setAll(cookiesToSet, _headers) {
+        setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value, options }) => {
             cookieStore.set(name, value, options);
           });
@@ -109,8 +116,38 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (body.duration_minutes !== undefined) {
     updates.duration_minutes = body.duration_minutes;
   }
+  if (body.tracking_mode !== undefined) {
+    if (!["boolean", "measurable", "duration"].includes(body.tracking_mode)) {
+      return NextResponse.json({ error: "Mode de suivi invalide" }, { status: 400 });
+    }
+    updates.tracking_mode = body.tracking_mode;
+    if (body.tracking_mode === "boolean") {
+      updates.target_value = null;
+      updates.unit = null;
+      updates.increment_step = null;
+    }
+  }
+  if (body.target_value !== undefined) {
+    updates.target_value = body.target_value;
+  }
+  if (body.unit !== undefined) {
+    updates.unit = body.unit?.trim() || null;
+  }
+  if (body.increment_step !== undefined) {
+    updates.increment_step = body.increment_step;
+  }
+  if (body.pillar !== undefined) {
+    if (body.pillar !== null && !isHabitPillar(body.pillar)) {
+      return NextResponse.json({ error: "Catégorie invalide" }, { status: 400 });
+    }
+  }
 
-  if (Object.keys(updates).length === 0) {
+  const pillarValue = body.pillar !== undefined ? body.pillar : undefined;
+  if (pillarValue !== undefined) {
+    delete updates.pillar;
+  }
+
+  if (Object.keys(updates).length === 0 && pillarValue === undefined) {
     return NextResponse.json({ error: "Aucun champ à mettre à jour" }, { status: 400 });
   }
 
@@ -122,14 +159,28 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
 
-  const { error } = await supabase
-    .from("habits")
-    .update(updates)
-    .eq("id", id)
-    .eq("user_id", user.id);
+  if (Object.keys(updates).length > 0) {
+    const { error } = await supabase
+      .from("habits")
+      .update(updates)
+      .eq("id", id)
+      .eq("user_id", user.id);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+  }
+
+  if (pillarValue !== undefined) {
+    const pillarResult = await applyOptionalHabitPillar(
+      supabase,
+      id,
+      user.id,
+      pillarValue,
+    );
+    if (pillarResult.error) {
+      return NextResponse.json({ error: pillarResult.error }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ ok: true });

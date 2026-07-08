@@ -10,22 +10,22 @@ type PeriodSelectorProps = {
 
 export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1">
-      {PERIOD_OPTIONS.map((opt) => (
-        <button
-          key={opt.id}
-          type="button"
-          onClick={() => onChange(opt.id)}
-          className={[
-            "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors",
-            value === opt.id
-              ? "bg-[#6366f1] text-white"
-              : "bg-white/10 text-neutral-400 hover:text-white",
-          ].join(" ")}
-        >
-          {opt.label}
-        </button>
-      ))}
+    <div className="stats-period-track" role="tablist" aria-label="Période">
+      {PERIOD_OPTIONS.map((opt) => {
+        const active = value === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(opt.id)}
+            className={`stats-period-option ${active ? "stats-period-option--active" : ""}`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

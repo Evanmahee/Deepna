@@ -1,5 +1,7 @@
 "use client";
 
+import { triggerCelebrationHaptic } from "@/lib/haptics";
+import { theme } from "@/lib/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, X } from "lucide-react";
 
@@ -30,9 +32,7 @@ export function HabitTimerOverlay({
   const finish = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
-    if (typeof navigator !== "undefined" && navigator.vibrate) {
-      navigator.vibrate([200, 100, 200]);
-    }
+    triggerCelebrationHaptic();
     onComplete();
     onClose();
   }, [onComplete, onClose]);
@@ -111,7 +111,7 @@ export function HabitTimerOverlay({
                 type="button"
                 disabled={!customMin || Number(customMin) < 1}
                 onClick={() => startMinutes(Number(customMin))}
-                className="rounded-xl bg-indigo-500 px-4 py-2 text-sm text-white disabled:opacity-40"
+                className="rounded-xl bg-primary px-4 py-2 text-sm text-white disabled:opacity-40"
               >
                 Go
               </button>
@@ -134,7 +134,7 @@ export function HabitTimerOverlay({
                   cy="60"
                   r="52"
                   fill="none"
-                  stroke="#6366f1"
+                  stroke={theme.primary}
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={2 * Math.PI * 52}

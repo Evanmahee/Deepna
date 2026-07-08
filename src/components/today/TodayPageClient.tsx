@@ -1,22 +1,52 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DateStrip } from "@/components/today/DateStrip";
+import { PremiumUnlockCard } from "@/components/today/PremiumUnlockCard";
 import { TimeBlockSection } from "@/components/today/TimeBlockSection";
+import { MotivationTeamSection } from "@/components/today/MotivationTeamSection";
+import { TodoPinnedSection } from "@/components/today/TodoPinnedSection";
+import {
+  assignUnmappedNeutralHabits,
+  getHabitTodoSectionId,
+  migrateTodoSectionGroupsIfNeeded,
+  readTodoSectionGroups,
+  showTodoSection,
+  TODO_SECTIONS_PREF_EVENT,
+  type TodoSectionGroup,
+} from "@/lib/todo-section-groups";
+import { EditMotivationTeamSheet } from "@/components/today/EditMotivationTeamSheet";
 import { FloatingAddButton } from "@/components/today/FloatingAddButton";
 import { TodayPageHeader } from "@/components/today/TodayPageHeader";
-import { TodayDayProgress } from "@/components/today/TodayDayProgress";
+import { TodayHeaderProgressBar } from "@/components/today/TodayHeaderProgressBar";
+import { TodayScreen } from "@/components/today/TodayScreen";
 import { CreateGroupModal } from "@/components/today/CreateGroupModal";
+import { CreateHabitModal } from "@/components/today/CreateHabitModal";
+import { EditGroupModal, type EditGroupModalMode } from "@/components/today/EditGroupModal";
+import { CheckinHourlySheet } from "@/components/checkin/CheckinHourlySheet";
+import { useToast } from "@/components/ui/ToastProvider";
+import type { EditGroupContext } from "@/components/today/TimeBlockSection";
 import { formatTodaySubtitle, dayCompletionStats } from "@/lib/today-display";
 import type { DayCompletionStatus } from "@/lib/day-completion";
+import { buildHabitDisplayColorMap } from "@/lib/habit-color-placement";
+import { normalizeHourlyCheckinRows } from "@/lib/hourly-checkins";
+import { readTeamsDefaultExpanded } from "@/lib/today-teams-prefs";
+import type { MotivationGroupActivity, MotivationGroupWithMembers, QuitCounterShareLive, ShareDayStats } from "@/lib/motivation-groups";
+import { patchGroupAfterViewerShareToggle, patchShareDayStats } from "@/lib/motivation-groups";
 import type { HabitLogRow, HabitRowData, TimeBlockRow } from "@/types/today";
+import type { HourlyCheckinRow } from "@/types/hourly";
 
 type TodayPageClientProps = {
   logDate: string;
   timeBlocks: TimeBlockRow[];
   habits: HabitRowData[];
   logsByHabitId: Record<string, HabitLogRow>;
+  streakByHabitId: Record<string, number>;
   completionByDay: Record<string, DayCompletionStatus>;
+  initialCheckinOpen?: boolean;
+  initialCheckinRows?: HourlyCheckinRow[];
+  initialFocusGroupId?: string;
+  initialFocusTeamId?: string;
 };
 
 function groupByBlock(habits: HabitRowData[]) {
@@ -41,11 +71,237 @@ export function TodayPageClient({
   logDate,
   timeBlocks,
   habits,
-  logsByHabitId,
+  logsByHabitId: initialLogsByHabitId,
+  streakByHabitId,
   completionByDay,
+  initialCheckinOpen = false,
+  initialCheckinRows = [],
+  initialFocusGroupId,
+  initialFocusTeamId,
 }: TodayPageClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [checkinOpen, setCheckinOpen] = useState(initialCheckinOpen);
+  const [checkinRows, setCheckinRows] = useState(initialCheckinRows);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [addHabitBlockId, setAddHabitBlockId] = useState<string | null>(null);
+  const [addTodoOpen, setAddTodoOpen] = useState(false);
+  const [addTodoSectionId, setAddTodoSectionId] = useState<string | null>(null);
+  const [todoSectionGroups, setTodoSectionGroups] = useState<TodoSectionGroup[]>([]);
+  const [sectionsVersion, setSectionsVersion] = useState(0);
+  const [editGroupMode, setEditGroupMode] = useState<EditGroupModalMode | null>(null);
+  const [motivationGroups, setMotivationGroups] = useState<MotivationGroupWithMembers[]>([]);
+  const [flamesByGroup, setFlamesByGroup] = useState<Record<string, boolean>>({});
+  const [completedSharesByGroup, setCompletedSharesByGroup] = useState<
+    Record<string, Set<string>>
+  >({});
+  const [shareStatsByGroup, setShareStatsByGroup] = useState<
+    Record<string, Record<string, ShareDayStats>>
+  >({});
+  const [quitCounterLiveByGroup, setQuitCounterLiveByGroup] = useState<
+    Record<string, Record<string, QuitCounterShareLive>>
+  >({});
+  const [teamsDefaultOpen, setTeamsDefaultOpen] = useState(() => readTeamsDefaultExpanded());
+  const [editTeamGroup, setEditTeamGroup] = useState<MotivationGroupWithMembers | null>(null);
+  const seenActivityIds = useRef<Set<string>>(new Set());
+  const activitiesReady = useRef(false);
+  const { showToast } = useToast();
+  const [logsByHabitId, setLogsByHabitId] = useState(initialLogsByHabitId);
+  const [prevLogDate, setPrevLogDate] = useState(logDate);
+  const [prevInitialLogs, setPrevInitialLogs] = useState(initialLogsByHabitId);
+
+  useEffect(() => {
+    migrateTodoSectionGroupsIfNeeded();
+    const syncSections = () => {
+      setTodoSectionGroups(readTodoSectionGroups());
+      setSectionsVersion((v) => v + 1);
+    };
+    syncSections();
+    window.addEventListener(TODO_SECTIONS_PREF_EVENT, syncSections);
+    window.addEventListener("deepna-todo-section-pref", syncSections);
+    return () => {
+      window.removeEventListener(TODO_SECTIONS_PREF_EVENT, syncSections);
+      window.removeEventListener("deepna-todo-section-pref", syncSections);
+    };
+  }, []);
+
+  if (logDate !== prevLogDate || initialLogsByHabitId !== prevInitialLogs) {
+    setPrevLogDate(logDate);
+    setPrevInitialLogs(initialLogsByHabitId);
+    setLogsByHabitId(initialLogsByHabitId);
+  }
+
+  const handleAddHabitToGroup = useCallback((blockId: string) => {
+    setAddHabitBlockId(blockId);
+  }, []);
+
+  const handleEditGroup = useCallback((context: EditGroupContext) => {
+    if (context.type === "block") {
+      const count = habits.filter((h) => h.time_block_id === context.block.id).length;
+      setEditGroupMode({ kind: "edit", block: context.block, habitCount: count });
+      return;
+    }
+    setEditGroupMode({ kind: "convert", habitIds: context.habitIds });
+  }, [habits]);
+
+  const loadMotivationGroups = useCallback(async () => {
+    try {
+      const [groupsRes, actRes] = await Promise.all([
+        fetch("/api/groups"),
+        fetch(`/api/groups/activities?date=${encodeURIComponent(logDate)}`),
+      ]);
+      const groupsJson = (await groupsRes.json()) as {
+        groups?: MotivationGroupWithMembers[];
+      };
+      const actJson = (await actRes.json()) as {
+        activities?: MotivationGroupActivity[];
+        flames_by_group?: Record<string, boolean>;
+      };
+
+      if (groupsRes.ok) {
+        const groups = groupsJson.groups ?? [];
+        setMotivationGroups(groups);
+
+        const completionEntries = (
+          await Promise.allSettled(
+            groups.map(async (g) => {
+              const res = await fetch(
+                `/api/groups/${g.id}/share-completions?date=${encodeURIComponent(logDate)}`,
+              );
+              const json = (await res.json()) as {
+                completed_share_ids?: string[];
+                share_stats?: Record<string, ShareDayStats>;
+                quit_counters?: Record<string, QuitCounterShareLive>;
+              };
+              if (!res.ok) {
+                throw new Error("share-completions");
+              }
+              return {
+                id: g.id,
+                completed: new Set(json.completed_share_ids ?? []),
+                stats: json.share_stats ?? {},
+                counters: json.quit_counters ?? {},
+              };
+            }),
+          )
+        )
+          .filter(
+            (
+              entry,
+            ): entry is PromiseFulfilledResult<{
+              id: string;
+              completed: Set<string>;
+              stats: Record<string, ShareDayStats>;
+              counters: Record<string, QuitCounterShareLive>;
+            }> => entry.status === "fulfilled",
+          )
+          .map((entry) => entry.value);
+        setCompletedSharesByGroup(
+          Object.fromEntries(completionEntries.map((e) => [e.id, e.completed])),
+        );
+        setShareStatsByGroup(
+          Object.fromEntries(completionEntries.map((e) => [e.id, e.stats])),
+        );
+        setQuitCounterLiveByGroup(
+          Object.fromEntries(completionEntries.map((e) => [e.id, e.counters])),
+        );
+      }
+
+      if (actRes.ok) {
+        setFlamesByGroup(actJson.flames_by_group ?? {});
+        for (const act of actJson.activities ?? []) {
+          if (seenActivityIds.current.has(act.id)) continue;
+          seenActivityIds.current.add(act.id);
+          if (activitiesReady.current) {
+            showToast(`🔥 ${act.message}`);
+          }
+        }
+        activitiesReady.current = true;
+      }
+    } catch {
+      // non bloquant
+    }
+  }, [logDate, showToast]);
+
+  const handleShareValidated = useCallback(
+    (
+      groupId: string,
+      shareId: string,
+      completed: boolean,
+      wasCompleted: boolean,
+    ) => {
+      setCompletedSharesByGroup((prev) => {
+        const next = new Set(prev[groupId] ?? []);
+        if (completed) next.add(shareId);
+        else next.delete(shareId);
+
+        setShareStatsByGroup((statsPrev) => ({
+          ...statsPrev,
+          [groupId]: patchShareDayStats(
+            statsPrev[groupId] ?? {},
+            shareId,
+            wasCompleted,
+            completed,
+          ),
+        }));
+
+        setMotivationGroups((groupsPrev) =>
+          groupsPrev.map((group) => {
+            if (group.id !== groupId) return group;
+            const viewer = group.members.find((m) => m.is_you);
+            if (!viewer) return group;
+            return patchGroupAfterViewerShareToggle(group, viewer.user_id, next);
+          }),
+        );
+
+        return { ...prev, [groupId]: next };
+      });
+    },
+    [],
+  );
+
+  const handleHabitCompletedChange = useCallback(
+    (habitId: string, completed: boolean) => {
+      setLogsByHabitId((prev) => {
+        const existing = prev[habitId];
+        return {
+          ...prev,
+          [habitId]: {
+            id: existing?.id ?? `optimistic-${habitId}`,
+            habit_id: habitId,
+            user_id: existing?.user_id ?? "",
+            logged_on: logDate,
+            completed,
+            completed_at: completed ? new Date().toISOString() : null,
+            value: existing?.value ?? (completed ? 1 : 0),
+          },
+        };
+      });
+      void loadMotivationGroups();
+    },
+    [logDate, loadMotivationGroups],
+  );
+
+  const handleHabitLogChange = useCallback(
+    (habitId: string, value: number, completed: boolean) => {
+      setLogsByHabitId((prev) => {
+        const existing = prev[habitId];
+        return {
+          ...prev,
+          [habitId]: {
+            id: existing?.id ?? `optimistic-${habitId}`,
+            habit_id: habitId,
+            user_id: existing?.user_id ?? "",
+            logged_on: logDate,
+            completed,
+            completed_at: completed ? new Date().toISOString() : null,
+            value,
+          },
+        };
+      });
+      void loadMotivationGroups();
+    },
+    [logDate, loadMotivationGroups],
+  );
 
   const filteredHabits = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -53,9 +309,48 @@ export function TodayPageClient({
     return habits.filter((h) => h.name.toLowerCase().includes(q));
   }, [habits, searchQuery]);
 
-  const byBlock = useMemo(
-    () => groupByBlock(filteredHabits),
+  const todoHabits = useMemo(
+    () => filteredHabits.filter((h) => h.habit_type === "neutral"),
     [filteredHabits],
+  );
+
+  useEffect(() => {
+    assignUnmappedNeutralHabits(todoHabits.map((h) => h.id));
+  }, [todoHabits]);
+
+  const todoHabitsBySection = useMemo(() => {
+    void sectionsVersion;
+    const map = new Map<string, HabitRowData[]>();
+    for (const group of todoSectionGroups) {
+      if (!group.hidden) map.set(group.id, []);
+    }
+    for (const habit of todoHabits) {
+      const sectionId = getHabitTodoSectionId(habit.id);
+      const list = map.get(sectionId) ?? [];
+      list.push(habit);
+      map.set(sectionId, list);
+    }
+    return map;
+  }, [todoHabits, todoSectionGroups, sectionsVersion]);
+
+  const visibleTodoSections = useMemo(
+    () => todoSectionGroups.filter((g) => !g.hidden),
+    [todoSectionGroups],
+  );
+
+  const regularHabits = useMemo(
+    () => filteredHabits.filter((h) => h.habit_type !== "neutral"),
+    [filteredHabits],
+  );
+
+  const byBlock = useMemo(
+    () => groupByBlock(regularHabits),
+    [regularHabits],
+  );
+
+  const accentByHabitId = useMemo(
+    () => buildHabitDisplayColorMap(timeBlocks, filteredHabits),
+    [timeBlocks, filteredHabits],
   );
 
   const unassigned = byBlock.get(null) ?? [];
@@ -76,23 +371,99 @@ export function TodayPageClient({
     logDate,
     completedToday,
     filteredHabits.length,
-    dayStats.pct,
   );
 
+  const openCheckin = useCallback(async () => {
+    try {
+      const res = await fetch("/api/checkin/hourly");
+      const json = (await res.json()) as { rows?: Parameters<typeof normalizeHourlyCheckinRows>[0] };
+      if (res.ok) {
+        setCheckinRows(normalizeHourlyCheckinRows(json.rows));
+      }
+    } catch {
+      // garde les lignes déjà chargées
+    }
+    setCheckinOpen(true);
+  }, []);
+  const closeCheckin = useCallback(() => setCheckinOpen(false), []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch réseau au montage
+    void loadMotivationGroups();
+  }, [loadMotivationGroups]);
+
+  useEffect(() => {
+    const onTeamsPref = () => setTeamsDefaultOpen(readTeamsDefaultExpanded());
+    window.addEventListener("deepna-teams-pref", onTeamsPref);
+    return () => window.removeEventListener("deepna-teams-pref", onTeamsPref);
+  }, []);
+
   return (
-    <div className="flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden">
-      <div className="sticky top-0 z-10">
-        <TodayPageHeader
-          searchQuery={searchQuery}
-          onSearchQueryChange={setSearchQuery}
-          subtitle={subtitle}
-        />
-        {!noResults && filteredHabits.length > 0 ? (
-          <TodayDayProgress pct={dayStats.pct} />
+    <>
+      <TodayScreen
+        header={
+          <TodayPageHeader
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            subtitle={subtitle}
+            onOpenCheckin={openCheckin}
+          />
+        }
+        progressBar={
+          !noResults && filteredHabits.length > 0 ? (
+            <TodayHeaderProgressBar completionPct={dayStats.pct} />
+          ) : null
+        }
+        calendar={
+          <DateStrip
+            selectedDate={logDate}
+            completionByDay={completionByDay}
+            selectedDayCompletionPct={dayStats.pct}
+          />
+        }
+      >
+        {!noResults ? (
+          <div className="today-habit-stack mb-2">
+            {motivationGroups.map((team) => (
+              <MotivationTeamSection
+                key={team.id}
+                group={team}
+                logDate={logDate}
+                defaultOpen={teamsDefaultOpen}
+                focus={initialFocusTeamId === team.id}
+                hasFlame={Boolean(flamesByGroup[team.id])}
+                completedShareIds={
+                  completedSharesByGroup[team.id] ?? new Set<string>()
+                }
+                shareStats={shareStatsByGroup[team.id] ?? {}}
+                quitCounterLive={quitCounterLiveByGroup[team.id] ?? {}}
+                onShareValidated={(shareId, completed, wasCompleted) =>
+                  handleShareValidated(team.id, shareId, completed, wasCompleted)
+                }
+                onOpenSettings={() => setEditTeamGroup(team)}
+                onRefresh={() => void loadMotivationGroups()}
+              />
+            ))}
+            {visibleTodoSections.map((section) => (
+              <TodoPinnedSection
+                key={section.id}
+                section={section}
+                habits={todoHabitsBySection.get(section.id) ?? []}
+                accentByHabitId={accentByHabitId}
+                logsByHabitId={logsByHabitId}
+                streakByHabitId={streakByHabitId}
+                logDate={logDate}
+                onHabitCompletedChange={handleHabitCompletedChange}
+                onHabitLogChange={handleHabitLogChange}
+                onAddTask={() => {
+                  setAddTodoSectionId(section.id);
+                  setAddTodoOpen(true);
+                }}
+              />
+            ))}
+          </div>
         ) : null}
-        <DateStrip selectedDate={logDate} completionByDay={completionByDay} />
-      </div>
-      <main className="flex-1 space-y-1 px-3 pb-4 pt-6">
+
         {noResults ? (
           <p className="glass rounded-xl px-4 py-6 text-center text-sm text-neutral-400">
             Aucune habitude ne correspond à « {searchQuery.trim()} ».
@@ -113,7 +484,7 @@ export function TodayPageClient({
             <button
               type="button"
               onClick={() => setGroupModalOpen(true)}
-              className="mt-6 rounded-xl bg-[#6366f1] px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-400"
+              className="mt-6 rounded-xl bg-primary px-6 py-2.5 text-sm font-medium text-white hover:bg-primary-deep"
             >
               Créer mon premier groupe
             </button>
@@ -134,7 +505,7 @@ export function TodayPageClient({
             <button
               type="button"
               onClick={() => setGroupModalOpen(true)}
-              className="mt-6 rounded-xl bg-indigo-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-400"
+              className="mt-6 rounded-xl bg-primary px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary-deep"
             >
               Créer un groupe
             </button>
@@ -142,14 +513,20 @@ export function TodayPageClient({
         ) : null}
 
         {!noResults &&
-          timeBlocks.map((block, i) => (
+          timeBlocks.map((block) => (
             <TimeBlockSection
               key={block.id}
               block={block}
               habits={byBlock.get(block.id) ?? []}
+              accentByHabitId={accentByHabitId}
               logsByHabitId={logsByHabitId}
+              streakByHabitId={streakByHabitId}
               logDate={logDate}
-              defaultOpen={i === 0}
+              focus={initialFocusGroupId === block.id}
+              onHabitCompletedChange={handleHabitCompletedChange}
+              onHabitLogChange={handleHabitLogChange}
+              onEditGroup={handleEditGroup}
+              onAddHabitToGroup={handleAddHabitToGroup}
             />
           ))}
 
@@ -157,9 +534,13 @@ export function TodayPageClient({
           <TimeBlockSection
             block={null}
             habits={unassigned}
+            accentByHabitId={accentByHabitId}
             logsByHabitId={logsByHabitId}
+            streakByHabitId={streakByHabitId}
             logDate={logDate}
-            defaultOpen={false}
+            onHabitCompletedChange={handleHabitCompletedChange}
+            onHabitLogChange={handleHabitLogChange}
+            onEditGroup={handleEditGroup}
           />
         ) : null}
 
@@ -167,18 +548,64 @@ export function TodayPageClient({
           <TimeBlockSection
             block={null}
             habits={unassigned}
+            accentByHabitId={accentByHabitId}
             logsByHabitId={logsByHabitId}
+            streakByHabitId={streakByHabitId}
             logDate={logDate}
-            defaultOpen
+            onHabitCompletedChange={handleHabitCompletedChange}
+            onHabitLogChange={handleHabitLogChange}
+            onEditGroup={handleEditGroup}
             unassignedLabel="Habitudes sans groupe"
           />
         ) : null}
-      </main>
-      <FloatingAddButton initialView="custom" />
+
+        {!noResults && habits.length > 0 ? (
+          <div className="pt-2">
+            <PremiumUnlockCard />
+          </div>
+        ) : null}
+      </TodayScreen>
+      <FloatingAddButton />
       <CreateGroupModal
         open={groupModalOpen}
         onClose={() => setGroupModalOpen(false)}
       />
-    </div>
+      <CreateHabitModal
+        open={addHabitBlockId !== null}
+        onClose={() => setAddHabitBlockId(null)}
+        initialBlockId={addHabitBlockId ?? undefined}
+      />
+      <CreateHabitModal
+        open={addTodoOpen}
+        onClose={() => {
+          setAddTodoOpen(false);
+          setAddTodoSectionId(null);
+        }}
+        initialCategory="afaire"
+        initialTodoSectionId={addTodoSectionId ?? undefined}
+        skipPostGroupStep
+        onHabitCreated={() => {
+          showTodoSection(addTodoSectionId ?? undefined);
+        }}
+      />
+      <EditGroupModal
+        mode={editGroupMode}
+        onClose={() => setEditGroupMode(null)}
+      />
+      <CheckinHourlySheet
+        open={checkinOpen}
+        onClose={closeCheckin}
+        rows={checkinRows}
+      />
+      <EditMotivationTeamSheet
+        key={editTeamGroup?.id ?? "closed"}
+        group={editTeamGroup}
+        onClose={() => setEditTeamGroup(null)}
+        onUpdated={() => {
+          setEditTeamGroup(null);
+          void loadMotivationGroups();
+        }}
+      />
+    </>
   );
 }

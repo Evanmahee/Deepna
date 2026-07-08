@@ -9,10 +9,11 @@ export const metadata: Metadata = {
 };
 
 type PageProps = {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; checkin?: string; group?: string; team?: string }>;
 };
 
-export default async function Page({ searchParams }: PageProps) {
+export default async function Page(props: PageProps) {
+  const sp = await props.searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -22,5 +23,5 @@ export default async function Page({ searchParams }: PageProps) {
     return <LandingPage />;
   }
 
-  return <TodayPage searchParams={searchParams} />;
+  return <TodayPage searchParams={sp} />;
 }

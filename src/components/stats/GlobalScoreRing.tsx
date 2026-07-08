@@ -1,43 +1,47 @@
+import { theme } from "@/lib/theme";
+
 type GlobalScoreRingProps = {
   pct: number;
   subtitle: string;
 };
 
 export function GlobalScoreRing({ pct, subtitle }: GlobalScoreRingProps) {
-  const r = 54;
+  const r = 62;
   const c = 2 * Math.PI * r;
   const offset = c - (pct / 100) * c;
 
   return (
-    <div className="glass flex flex-col items-center rounded-2xl px-6 py-8 shadow-sm">
-      <div className="relative h-36 w-36">
-        <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120">
+    <div className="stats-ring-card">
+      <div className="relative mx-auto h-[9.5rem] w-[9.5rem]">
+        <svg className="h-full w-full -rotate-90" viewBox="0 0 140 140" aria-hidden>
           <circle
-            cx="60"
-            cy="60"
+            cx="70"
+            cy="70"
             r={r}
             fill="none"
-            stroke="rgba(255,255,255,0.08)"
-            strokeWidth="10"
+            stroke="rgba(255,255,255,0.07)"
+            strokeWidth="11"
           />
           <circle
-            cx="60"
-            cy="60"
+            cx="70"
+            cy="70"
             r={r}
             fill="none"
-            stroke="#6366f1"
-            strokeWidth="10"
+            stroke={theme.primary}
+            strokeWidth="11"
             strokeLinecap="round"
             strokeDasharray={c}
             strokeDashoffset={offset}
-            className="transition-[stroke-dashoffset] duration-500"
+            className="stats-ring-progress transition-[stroke-dashoffset] duration-700 ease-out"
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-4xl font-bold text-white">{pct}%</span>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-[2.75rem] font-bold leading-none tracking-tight text-white">
+            {pct}%
+          </span>
         </div>
       </div>
-      <p className="mt-4 text-center text-sm text-neutral-400">
+      <p className="stats-ring-caption">
         Taux de complétion · {subtitle}
       </p>
     </div>

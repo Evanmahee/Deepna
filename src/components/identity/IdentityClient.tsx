@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MantraDisplay } from "@/components/identity/MantraDisplay";
 import { IdentitySection } from "@/components/identity/IdentitySection";
+import { ProfileCheckinPreview } from "@/components/identity/ProfileCheckinPreview";
 import {
   IDENTITY_REPS,
   activeIdentityPeriod,
@@ -22,6 +23,7 @@ type Props = {
   initialStatement: string | null;
   checkins: IdentityCheckinRow[];
   embedded?: boolean;
+  variant?: "default" | "profile";
 };
 
 function byPeriod(rows: IdentityCheckinRow[]) {
@@ -36,10 +38,12 @@ export function IdentityClient({
   initialStatement,
   checkins,
   embedded = false,
+  variant = "default",
 }: Props) {
   const router = useRouter();
   const [mantra, setMantra] = useState(initialStatement ?? "");
   const [mantraError, setMantraError] = useState<string | null>(null);
+  const [checkinsOpen, setCheckinsOpen] = useState(false);
   const map = byPeriod(checkins);
   const active = activeIdentityPeriod();
 
@@ -75,47 +79,117 @@ export function IdentityClient({
     }
   }
 
+  const isProfile = variant === "profile";
+  const activePeriod = PERIODS.find(({ period }) => period === active);
+
   return (
     <div
       className={[
-        "mx-auto flex w-full max-w-lg flex-col gap-8 px-4 py-6",
-        embedded ? "" : "pb-28",
+        "flex w-full flex-col",
+        isProfile ? "gap-3" : "gap-6",
+        embedded && !isProfile ? "px-3 py-4" : "",
+        !embedded ? "mx-auto max-w-lg gap-8 px-4 py-6 pb-28" : "",
       ].join(" ")}
     >
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-          Mon mantra
-        </h2>
-        <MantraDisplay value={mantra} onChange={(v) => void saveMantra(v)} />
-        {mantraError ? (
-          <p className="mt-2 text-xs text-red-400" role="alert">
-            {mantraError}
-          </p>
-        ) : null}
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
-            Check-ins identité
+      {isProfile ? (
+        <>
+          <MantraDisplay
+            value={mantra}
+            onChange={(v) => void saveMantra(v)}
+            variant={variant}
+          />
+          {mantraError ? (
+            <p className="mt-2 text-xs text-red-400" role="alert">
+              {mantraError}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <section>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            Mon mantra
           </h2>
-          <span className="text-xs text-neutral-500">
-            {dayTotal}/18 aujourd&apos;hui
-          </span>
-        </div>
-        <div className="flex flex-col gap-4">
-          {PERIODS.map(({ period, title }) => (
-            <IdentitySection
-              key={period}
-              period={period}
-              title={title}
-              reps={IDENTITY_REPS[period]}
-              mantra={mantra}
-              isActive={period === active}
-              currentCount={counts[period] ?? 0}
-            />
-          ))}
-        </div>
+          <MantraDisplay
+            value={mantra}
+            onChange={(v) => void saveMantra(v)}
+            variant={variant}
+          />
+          {mantraError ? (
+            <p className="mt-2 text-xs text-red-400" role="alert">
+              {mantraError}
+            </p>
+          ) : null}
+        </section>
+      )}
+
+      <section className={isProfile ? "profile-checkins-panel" : undefined}>
+        {isProfile ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setCheckinsOpen((v) => !v)}
+              className="profile-checkins-panel-header"
+              aria-expanded={checkinsOpen}
+            >
+              <span className="profile-checkins-panel-title">
+                Check-ins identité
+              </span>
+              <span className="profile-checkins-panel-meta">
+                {dayTotal}/18 aujourd&apos;hui
+              </span>
+            </button>
+            <div className="profile-checkins-panel-body">
+              {!checkinsOpen && activePeriod ? (
+                <ProfileCheckinPreview
+                  title={activePeriod.title}
+                  reps={IDENTITY_REPS[activePeriod.period]}
+                  currentCount={counts[activePeriod.period] ?? 0}
+                  isActive
+                />
+              ) : null}
+              {checkinsOpen
+                ? PERIODS.map(({ period, title }) => (
+                    <IdentitySection
+                      key={period}
+                      period={period}
+                      title={title}
+                      reps={IDENTITY_REPS[period]}
+                      mantra={mantra}
+                      isActive={period === active}
+                      currentCount={counts[period] ?? 0}
+                      variant={variant}
+                      nested
+                    />
+                  ))
+                : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                Check-ins identité
+              </h2>
+              <span className="text-xs text-neutral-500">
+                {dayTotal}/18 aujourd&apos;hui
+              </span>
+            </div>
+            <div className="flex flex-col gap-4">
+              {PERIODS.map(({ period, title }) => (
+                <IdentitySection
+                  key={period}
+                  period={period}
+                  title={title}
+                  reps={IDENTITY_REPS[period]}
+                  mantra={mantra}
+                  isActive={period === active}
+                  currentCount={counts[period] ?? 0}
+                  variant={variant}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

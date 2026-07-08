@@ -1,19 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
-import { addDaysUtc } from "@/lib/dates";
+import { useMemo } from "react";
+import { addDaysUtc, todayUtcString } from "@/lib/dates";
 import type { DayCompletionStatus } from "@/lib/day-completion";
 
 type DateStripProps = {
   selectedDate: string;
   completionByDay?: Record<string, DayCompletionStatus>;
+  /** % d'habitudes complétées pour le jour sélectionné. */
+  selectedDayCompletionPct?: number;
 };
 
-const VISIBLE_DAYS = 7;
-const CIRCLE_SIZE_PX = 36;
-const PAST_DAYS = 42;
-const FUTURE_DAYS = 14;
+const DAYS_EACH_SIDE = 3;
 
 function dayLabel(iso: string): string {
   const d = new Date(Date.parse(`${iso}T12:00:00.000Z`));
@@ -27,97 +26,147 @@ function dayNumber(iso: string): number {
   return new Date(Date.parse(`${iso}T12:00:00.000Z`)).getUTCDate();
 }
 
-function ringClass(status: DayCompletionStatus): string {
-  if (status === "full") return "ring-2 ring-[#6366f1]";
-  if (status === "partial") return "ring-2 ring-orange-500";
-  return "ring-2 ring-transparent";
+function dayLabelActive(iso: string): string {
+  const label = dayLabel(iso).replace(/\.$/, "");
+  return label.slice(0, 3).toUpperCase();
+}
+
+function dayLabelInactive(iso: string): string {
+  const label = dayLabel(iso).replace(/\s/g, "");
+  if (label.endsWith(".")) {
+    return label.slice(0, 3).toUpperCase() + ".";
+  }
+  return `${label.slice(0, 3).toUpperCase()}.`;
+}
+
+function inactiveCircleClass(status: DayCompletionStatus): string {
+  if (status === "full" || status === "partial") {
+    return "date-strip-day-circle--done";
+  }
+  return "date-strip-day-circle--idle";
+}
+
+function InactiveDay({
+  iso,
+  status,
+  isRealToday = false,
+}: {
+  iso: string;
+  status: DayCompletionStatus;
+  isRealToday?: boolean;
+}) {
+  const num = dayNumber(iso);
+
+  return (
+    <Link
+      href={`/?date=${iso}`}
+      scroll={false}
+      className={[
+        "date-strip-inactive-day",
+        isRealToday ? "date-strip-inactive-day--real-today" : "",
+      ].join(" ")}
+      aria-label={
+        isRealToday
+          ? `Aujourd'hui, ${dayLabelInactive(iso)} ${num}`
+          : `${dayLabelInactive(iso)} ${num}`
+      }
+    >
+      <span className="date-strip-inactive-day__label">{dayLabelInactive(iso)}</span>
+      <span className="date-strip-inactive-day__circle-wrap">
+        <span
+          className={[
+            "date-strip-day-circle",
+            inactiveCircleClass(status),
+            isRealToday ? "date-strip-day-circle--real-today" : "",
+          ].join(" ")}
+        >
+          {num}
+        </span>
+        {isRealToday ? (
+          <span className="date-strip-today-mark" title="Aujourd'hui" aria-hidden />
+        ) : null}
+      </span>
+    </Link>
+  );
+}
+
+function ActiveDay({
+  iso,
+  selectedDayCompletionPct,
+}: {
+  iso: string;
+  selectedDayCompletionPct: number;
+}) {
+  const num = dayNumber(iso);
+  const pct = Math.min(100, Math.max(0, selectedDayCompletionPct));
+  const rounded = Math.round(pct);
+
+  return (
+    <Link
+      href={`/?date=${iso}`}
+      scroll={false}
+      className="date-strip-active-day"
+      aria-current="date"
+      aria-label={`${dayLabelActive(iso)} ${num}, ${rounded} %`}
+    >
+      <div className="date-capsule-halo" aria-hidden />
+      <div
+        className="date-capsule-active"
+        role="progressbar"
+        aria-valuenow={rounded}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <span className="date-capsule-day-label">{dayLabelActive(iso)}</span>
+        <span className="date-capsule-day-num">{num}</span>
+        <div className="date-capsule-progress-track" aria-hidden>
+          <div className="date-capsule-bar-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="date-capsule-pct-label">{rounded}%</span>
+      </div>
+    </Link>
+  );
 }
 
 export function DateStrip({
   selectedDate,
   completionByDay = {},
+  selectedDayCompletionPct = 0,
 }: DateStripProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<HTMLAnchorElement>(null);
-
-  const slots = useMemo(() => {
-    const list: string[] = [];
-    for (let i = -PAST_DAYS; i <= FUTURE_DAYS; i++) {
-      list.push(addDaysUtc(selectedDate, i));
+  const { before, after } = useMemo(() => {
+    const past: string[] = [];
+    const future: string[] = [];
+    for (let i = -DAYS_EACH_SIDE; i < 0; i++) {
+      past.push(addDaysUtc(selectedDate, i));
     }
-    return list;
+    for (let i = 1; i <= DAYS_EACH_SIDE; i++) {
+      future.push(addDaysUtc(selectedDate, i));
+    }
+    return { before: past, after: future };
   }, [selectedDate]);
 
-  useEffect(() => {
-    activeRef.current?.scrollIntoView({
-      behavior: "auto",
-      block: "nearest",
-      inline: "center",
-    });
-  }, [selectedDate, slots]);
+  const todayIso = todayUtcString();
 
   return (
-    <div className="w-full min-w-0">
-      <div
-        ref={scrollRef}
-        className="scrollbar-hide flex w-full touch-pan-x snap-x snap-mandatory overflow-x-auto overscroll-x-contain px-0 pt-2 pb-1.5"
-      >
-        {slots.map((iso) => {
-          const label = dayLabel(iso);
-          const num = dayNumber(iso);
-          const active = iso === selectedDate;
-          const status = completionByDay[iso] ?? "empty";
-
-          return (
-            <Link
-              key={iso}
-              ref={active ? activeRef : undefined}
-              href={`/?date=${iso}`}
-              scroll={false}
-              className="relative shrink-0 snap-center px-0 transition-transform active:scale-95"
-              style={{
-                flex: `0 0 calc(100% / ${VISIBLE_DAYS})`,
-                width: `calc(100% / ${VISIBLE_DAYS})`,
-              }}
-            >
-              <div className="relative flex flex-col items-center gap-1.5 pb-2">
-                <span
-                  className={[
-                    "relative z-10 text-center text-[11px] font-medium leading-none",
-                    active ? "text-white" : "text-neutral-500",
-                  ].join(" ")}
-                >
-                  {label}
-                </span>
-                <span
-                  className={[
-                    "relative z-10 box-border flex shrink-0 items-center justify-center rounded-full text-xs font-semibold leading-none transition-colors",
-                    active
-                      ? "bg-[#6366f1] text-white"
-                      : [
-                          "border-neutral-600 text-neutral-400",
-                          ringClass(status),
-                        ].join(" "),
-                  ].join(" ")}
-                  style={{
-                    width: `${CIRCLE_SIZE_PX}px`,
-                    height: `${CIRCLE_SIZE_PX}px`,
-                  }}
-                >
-                  {num}
-                </span>
-                {!active && status === "none" ? (
-                  <span
-                    aria-hidden
-                    className="relative z-10 h-1.5 w-1.5 rounded-full bg-neutral-600"
-                  />
-                ) : (
-                  <span className="h-1.5 w-1.5" aria-hidden />
-                )}
-              </div>
-            </Link>
-          );
-        })}
+    <div className="date-strip w-full min-w-0 px-3 pb-1 pt-1">
+      <div className="date-strip__row">
+        {before.map((iso) => (
+          <InactiveDay
+            key={iso}
+            iso={iso}
+            status={completionByDay[iso] ?? "empty"}
+            isRealToday={iso === todayIso}
+          />
+        ))}
+        <ActiveDay iso={selectedDate} selectedDayCompletionPct={selectedDayCompletionPct} />
+        {after.map((iso) => (
+          <InactiveDay
+            key={iso}
+            iso={iso}
+            status={completionByDay[iso] ?? "empty"}
+            isRealToday={iso === todayIso}
+          />
+        ))}
       </div>
     </div>
   );

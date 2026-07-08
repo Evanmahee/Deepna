@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed bottom-28 left-1/2 z-[400] max-w-[90vw] -translate-x-1/2 rounded-xl bg-[#1a1a24] px-4 py-3 text-sm font-medium text-white shadow-lg ring-1 ring-white/10"
+          className="pointer-events-none fixed bottom-28 left-1/2 z-[400] max-w-[90vw] -translate-x-1/2 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-white shadow-lg ring-1 ring-white/10"
         >
           {message}
         </div>

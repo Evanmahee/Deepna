@@ -17,16 +17,18 @@ export function LoginCredentialsForm() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [urlError] = useState(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("error");
+  });
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const err = params.get("error");
-    if (!err) {
-      return;
-    }
-    setMessage(decodeURIComponent(err));
+    if (!urlError) return;
     window.history.replaceState({}, "", "/login");
-  }, []);
+  }, [urlError]);
+
+  const displayMessage =
+    message ?? (urlError ? decodeURIComponent(urlError) : null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,7 +38,13 @@ export function LoginCredentialsForm() {
 
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/")}`,
+          },
+        });
         if (error) {
           setMessage(error.message);
         } else {
@@ -102,9 +110,9 @@ export function LoginCredentialsForm() {
           />
         </div>
 
-        {message ? (
+        {displayMessage ? (
           <p className="text-sm text-slate-600" role="status">
-            {message}
+            {displayMessage}
           </p>
         ) : null}
 

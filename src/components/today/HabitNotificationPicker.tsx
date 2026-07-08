@@ -25,6 +25,9 @@ type Props = {
   onMessageChange: (v: string) => void;
   habitName?: string;
   onBack: () => void;
+  onSave?: () => void;
+  saveDisabled?: boolean;
+  saveLoading?: boolean;
 };
 
 export function HabitNotificationPicker({
@@ -38,6 +41,9 @@ export function HabitNotificationPicker({
   onMessageChange,
   habitName,
   onBack,
+  onSave,
+  saveDisabled,
+  saveLoading,
 }: Props) {
   function toggleDay(id: NotificationDayId) {
     if (days.includes(id)) {
@@ -49,7 +55,14 @@ export function HabitNotificationPicker({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <SheetHeader title="Notifications" onLeft={onBack} leftLabel="Retour" />
+      <SheetHeader
+        title="Notifications"
+        onLeft={onBack}
+        leftLabel="Retour"
+        onRight={onSave}
+        rightDisabled={saveDisabled}
+        rightLoading={saveLoading}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
         <FormSection title="Rappel push">
@@ -95,7 +108,7 @@ export function HabitNotificationPicker({
                         className={[
                           "h-9 w-9 rounded-full text-xs font-medium",
                           active
-                            ? "bg-indigo-500 text-white"
+                            ? "bg-primary text-white"
                             : "bg-white/10 text-neutral-400",
                         ].join(" ")}
                       >

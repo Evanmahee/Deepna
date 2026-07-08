@@ -2,168 +2,262 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
-import { ChevronRight, Search, X } from "lucide-react";
-import type { TimeBlockRow } from "@/types/today";
 import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Heart,
+  Plus,
+  Search,
+  Sun,
+  X,
+} from "lucide-react";
+import type { HabitPillar, HabitRowData, TimeBlockRow } from "@/types/today";
+import {
+  groupTemplatesByCategorySection,
   groupTemplatesBySection,
+  HABIT_TEMPLATES,
+  searchHabitTemplates,
+  HABIT_TEMPLATE_TABS,
   TEMPLATE_TABS,
   templatesForCategory,
   type HabitTemplate,
   type TemplateCategory,
 } from "@/lib/habit-templates";
+import { defaultFrequencyForHabitType, type HabitFrequency } from "@/lib/habit-frequency";
+import type { NotificationDayId } from "@/lib/notification-days";
+import { resolveTemplateFormDefaults } from "@/lib/habit-template-defaults";
 import { CreateHabitModalSheet } from "@/components/today/CreateHabitModalSheet";
-import { useToast } from "@/components/ui/ToastProvider";
+import { SheetBackButton } from "@/components/ui/SheetBackButton";
+import { isBenignFetchError } from "@/lib/fetch-utils";
+import { useMounted } from "@/lib/use-mounted";
 
 type CreateHabitModalProps = {
   open: boolean;
   onClose: () => void;
+  onBack?: () => void;
   initialView?: ModalView;
+  initialBlockId?: string;
+  initialCategory?: TemplateCategory;
+  skipPostGroupStep?: boolean;
+  initialTodoSectionId?: string;
+  onHabitCreated?: (habit: {
+    id: string;
+    name: string;
+    icon_emoji: string;
+  }) => void | Promise<void>;
 };
 
 type ModalView = "templates" | "custom";
 
-export function CreateHabitModal({
-  open,
+const TAB_ICONS = {
+  sun: Sun,
+  heart: Heart,
+  alert: AlertTriangle,
+  check: CheckCircle2,
+} as const;
+
+function TemplateTabIcon({ kind }: { kind: (typeof TEMPLATE_TABS)[number]["icon"] }) {
+  const Icon = TAB_ICONS[kind];
+  return <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />;
+}
+
+function CreateHabitModalContent({
   onClose,
-  initialView = "templates",
-}: CreateHabitModalProps) {
-  const router = useRouter();
-  const { showToast } = useToast();
-  const [mounted, setMounted] = useState(false);
+  onBack,
+  initialView,
+  initialBlockId = "",
+  initialCategory = "bonnes",
+  skipPostGroupStep = false,
+  initialTodoSectionId,
+  onHabitCreated,
+}: {
+  onClose: () => void;
+  onBack?: () => void;
+  initialView: ModalView;
+  initialBlockId?: string;
+  initialCategory?: TemplateCategory;
+  skipPostGroupStep?: boolean;
+  initialTodoSectionId?: string;
+  onHabitCreated?: (habit: {
+    id: string;
+    name: string;
+    icon_emoji: string;
+  }) => void | Promise<void>;
+}) {
+  const initialHabitType =
+    initialCategory === "mauvaises"
+      ? "bad"
+      : initialCategory === "afaire"
+        ? "neutral"
+        : "good";
+
   const [timeBlocks, setTimeBlocks] = useState<TimeBlockRow[]>([]);
-  const [view, setView] = useState<ModalView>("templates");
-  const [category, setCategory] = useState<TemplateCategory>("bonnes");
+  const [habits, setHabits] = useState<HabitRowData[]>([]);
+  const [view, setView] = useState<ModalView>(initialView);
+  const [category, setCategory] = useState<TemplateCategory>(initialCategory);
   const [query, setQuery] = useState("");
-  const [creatingId, setCreatingId] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [customDefaults, setCustomDefaults] = useState<{
     name: string;
     emoji: string;
     type: "good" | "bad" | "neutral";
-  } | null>(null);
+    pillar?: HabitPillar;
+    trackingMode?: "boolean" | "measurable" | "duration";
+    targetValue?: number;
+    unit?: string;
+    incrementStep?: number;
+    tip?: string | null;
+    blockId?: string;
+    notifyEnabled?: boolean;
+    notifyTime?: string;
+    priority?: "low" | "medium" | "high";
+    newBlock?: { label: string; start: string; end: string } | null;
+    frequency?: HabitFrequency;
+    customDays?: NotificationDayId[];
+  } | null>(
+    initialView === "custom"
+      ? {
+          name: "",
+          emoji: "⭐",
+          type: initialHabitType,
+          customDays: initialHabitType === "neutral" ? [] : undefined,
+        }
+      : null,
+  );
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
     let cancelled = false;
-    void fetch("/api/time-blocks")
-      .then(async (res) => {
-        const json = (await res.json()) as {
+    const controller = new AbortController();
+    void Promise.all([
+      fetch("/api/time-blocks", { signal: controller.signal }),
+      fetch("/api/habits", { signal: controller.signal }),
+    ])
+      .then(async ([tbRes, hRes]) => {
+        const tbJson = (await tbRes.json()) as {
           time_blocks?: TimeBlockRow[];
           error?: string;
         };
-        if (!res.ok) {
-          throw new Error(json.error ?? "Chargement des groupes impossible");
+        const hJson = (await hRes.json()) as {
+          habits?: HabitRowData[];
+          error?: string;
+        };
+        if (!tbRes.ok) {
+          throw new Error(tbJson.error ?? "Chargement des groupes impossible");
+        }
+        if (!hRes.ok) {
+          throw new Error(hJson.error ?? "Chargement des habitudes impossible");
         }
         if (!cancelled) {
-          setTimeBlocks(json.time_blocks ?? []);
+          setTimeBlocks(tbJson.time_blocks ?? []);
+          setHabits(hJson.habits ?? []);
         }
       })
-      .catch(() => {
-        if (!cancelled) {
-          setTimeBlocks([]);
-        }
+      .catch((e) => {
+        if (cancelled || isBenignFetchError(e)) return;
+        setTimeBlocks([]);
+        setHabits([]);
+        setErr(e instanceof Error ? e.message : "Erreur de chargement");
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [open]);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [open]);
+  }, []);
 
-  useEffect(() => {
-    if (!open) {
-      setView(initialView);
-      setCategory("bonnes");
-      setQuery("");
-      setErr(null);
-      setCustomDefaults(null);
-    } else {
-      setView(initialView);
-      if (initialView === "custom") {
-        setCustomDefaults({
-          name: "",
-          emoji: "⭐",
-          type: "good",
-        });
-      }
-    }
-  }, [open, initialView]);
+  const isTaskMode = initialCategory === "afaire";
+
+  const isGlobalSearch = query.trim().length > 0;
 
   const filtered = useMemo(() => {
-    const base = templatesForCategory(category);
-    const q = query.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter((t) => t.name.toLowerCase().includes(q));
-  }, [category, query]);
+    const pool = isTaskMode
+      ? templatesForCategory("afaire")
+      : isGlobalSearch
+        ? HABIT_TEMPLATES
+        : templatesForCategory(category);
+    return searchHabitTemplates(pool, query);
+  }, [category, query, isGlobalSearch, isTaskMode]);
 
-  const sections = useMemo(
-    () => groupTemplatesBySection(filtered),
-    [filtered],
-  );
-
-  const createLabel =
-    category === "afaire" ? "Créer une tâche" : "Créer une habitude";
-
-  async function createFromTemplate(template: HabitTemplate) {
-    setCreatingId(template.id);
-    setErr(null);
-    try {
-      const res = await fetch("/api/habits", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: template.name,
-          icon_emoji: template.emoji,
-          habit_type: template.habit_type,
-        }),
-      });
-      const j = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(j.error ?? "Création impossible");
-      showToast("Habitude créée");
-      onClose();
-      router.refresh();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setCreatingId(null);
+  const sections = useMemo(() => {
+    if (isGlobalSearch && !isTaskMode) {
+      return groupTemplatesByCategorySection(filtered);
     }
+    return groupTemplatesBySection(filtered);
+  }, [filtered, isGlobalSearch, isTaskMode]);
+
+  const customTitle =
+    category === "afaire"
+      ? "Créer une tâche personnalisée"
+      : "Créer une habitude personnalisée";
+  const customSubtitle = "Parcours entièrement personnalisé";
+
+  function frequencyDefaultsForType(type: "good" | "bad" | "neutral") {
+    return {
+      frequency: defaultFrequencyForHabitType(type),
+      customDays: type === "neutral" ? ([] as NotificationDayId[]) : undefined,
+    };
+  }
+
+  async function openFromTemplate(template: HabitTemplate) {
+    const defaults = resolveTemplateFormDefaults(template, timeBlocks);
+
+    setCustomDefaults({
+      name: template.name,
+      emoji: template.emoji,
+      type: template.habit_type,
+      pillar: template.pillar ?? "productivite",
+      trackingMode: template.tracking_mode ?? "boolean",
+      targetValue: template.target_value ?? 1.5,
+      unit: template.unit ?? "L",
+      incrementStep: template.increment_step ?? 0.25,
+      tip: defaults.tip,
+      blockId: initialBlockId || undefined,
+      notifyEnabled: defaults.notifyEnabled,
+      notifyTime: defaults.notifyTime,
+      priority: defaults.priority,
+      ...frequencyDefaultsForType(template.habit_type),
+    });
+    setView("custom");
   }
 
   function openCustomForm(defaults?: {
     name: string;
     emoji: string;
     type: "good" | "bad" | "neutral";
+    pillar?: HabitPillar;
+    trackingMode?: "boolean" | "measurable" | "duration";
+    targetValue?: number;
+    unit?: string;
+    incrementStep?: number;
   }) {
-    setCustomDefaults(
-      defaults ?? {
+    const type =
+      defaults?.type ??
+      (category === "mauvaises"
+        ? "bad"
+        : category === "afaire"
+          ? "neutral"
+          : "good");
+    setCustomDefaults({
+      ...(defaults ?? {
         name: "",
         emoji: "⭐",
-        type:
-          category === "mauvaises"
-            ? "bad"
-            : category === "afaire"
-              ? "neutral"
-              : "good",
-      },
-    );
+        type,
+      }),
+      blockId: initialBlockId || undefined,
+      ...frequencyDefaultsForType(type),
+    });
     setView("custom");
   }
 
-  if (!open || !mounted) return null;
-
-  return createPortal(
+  return (
     <div className="fixed inset-0 z-[200] flex flex-col justify-end">
       <button
         type="button"
@@ -174,129 +268,205 @@ export function CreateHabitModal({
       <div className="glass-sheet-dark relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px]">
         {view === "custom" ? (
           <CreateHabitModalSheet
+            key={customDefaults?.name ?? "custom"}
             variant="dark"
             embedded
             onClose={onClose}
-            onBack={() => setView("templates")}
+            onBack={() => {
+              if (isTaskMode && initialView === "custom") {
+                if (onBack) onBack();
+                else onClose();
+                return;
+              }
+              setView("templates");
+            }}
             timeBlocks={timeBlocks}
+            habits={habits}
+            onTimeBlocksChange={setTimeBlocks}
             initialName={customDefaults?.name ?? ""}
             initialEmoji={customDefaults?.emoji ?? "⭐"}
-            initialType={customDefaults?.type ?? "good"}
+            initialType={customDefaults?.type ?? (isTaskMode ? "neutral" : "good")}
+            taskMode={isTaskMode}
+            initialPillar={customDefaults?.pillar ?? "productivite"}
+            initialTrackingMode={customDefaults?.trackingMode ?? "boolean"}
+            initialTargetValue={customDefaults?.targetValue ?? 1.5}
+            initialUnit={customDefaults?.unit ?? "L"}
+            initialIncrementStep={customDefaults?.incrementStep ?? 0.25}
+            initialTip={customDefaults?.tip ?? null}
+            initialBlockId={customDefaults?.blockId ?? initialBlockId}
+            initialNotifyEnabled={customDefaults?.notifyEnabled ?? false}
+            initialNotifyTime={customDefaults?.notifyTime ?? "09:00"}
+            initialPriority={customDefaults?.priority ?? "medium"}
+            initialNewBlock={customDefaults?.newBlock ?? null}
+            initialFrequency={customDefaults?.frequency}
+            initialCustomDays={customDefaults?.customDays}
+            skipPostGroupStep={skipPostGroupStep}
+            initialTodoSectionId={initialTodoSectionId}
+            onHabitCreated={onHabitCreated}
           />
         ) : (
-          <>
-            <header className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center px-4 pb-4 pt-3">
+          <div className="habit-templates-sheet flex min-h-0 flex-1 flex-col">
+            <header className="habit-templates-sheet__header">
+              {onBack ? (
+                <div className="absolute left-4 top-3 z-10">
+                  <SheetBackButton onClick={onBack} label="Retour au menu Ajouter" />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="habit-templates-sheet__close"
+                  aria-label="Fermer"
+                >
+                  <X className="h-5 w-5" strokeWidth={2} />
+                </button>
+              )}
+              <div className="habit-templates-sheet__heading">
+                <h2 className="habit-templates-sheet__title">Modèles</h2>
+                <p className="habit-templates-sheet__subtitle">
+                  {isTaskMode
+                    ? "Choisis un modèle pour créer ta tâche"
+                    : "Choisis un modèle pour créer ton habitude"}
+                </p>
+              </div>
+            </header>
+
+            {!isTaskMode ? (
+            <div className="habit-templates-sheet__tabs-wrap">
+              <div className="habit-templates-sheet__tabs">
+                {HABIT_TEMPLATE_TABS.map((tab) => {
+                  const active = category === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setCategory(tab.id);
+                        setQuery("");
+                      }}
+                      className={`habit-templates-tab ${
+                        active ? "habit-templates-tab--active" : ""
+                      }`}
+                    >
+                      <TemplateTabIcon kind={tab.icon} />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            ) : null}
+
+            <div className="habit-templates-sheet__search-wrap shrink-0 px-4 pb-2 pt-1">
+              <label className="habit-templates-search habit-templates-search--prominent">
+                <Search className="h-4 w-4 shrink-0 text-neutral-500" strokeWidth={2} />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={
+                    isTaskMode || category === "afaire"
+                      ? "Impôts, CV, rendez-vous, courses…"
+                      : "Rechercher un modèle…"
+                  }
+                  className="habit-templates-search__input"
+                />
+              </label>
+            </div>
+
+            <div className="habit-templates-sheet__body min-h-0 flex-1 overflow-y-auto px-4 pb-4">
               <button
                 type="button"
-                onClick={onClose}
-                className="glass-dark flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/20 active:scale-95"
-                aria-label="Fermer"
+                onClick={() => openCustomForm()}
+                className="habit-templates-custom-card"
               >
-                <X className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                <span className="habit-templates-custom-card__icon" aria-hidden>
+                  <Plus className="h-5 w-5" strokeWidth={2.5} />
+                </span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="habit-templates-custom-card__title">{customTitle}</span>
+                  <span className="habit-templates-custom-card__hint">{customSubtitle}</span>
+                </span>
+                <ChevronRight
+                  className="h-5 w-5 shrink-0 text-neutral-500"
+                  strokeWidth={2}
+                />
               </button>
-              <h2 className="text-center text-lg font-semibold text-white">
-                Modèles
-              </h2>
-              <span aria-hidden className="h-11 w-11" />
-            </header>
-            <div className="shrink-0 overflow-x-auto px-4 pb-3 pt-4">
-            <div className="flex w-max gap-2">
-              {TEMPLATE_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setCategory(tab.id);
-                    setQuery("");
-                  }}
-                  className={[
-                    "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                    category === tab.id
-                      ? "bg-neutral-600 text-white"
-                      : "text-neutral-400 hover:text-neutral-200",
-                  ].join(" ")}
-                >
-                  {tab.label}
-                </button>
-              ))}
+
+              {sections.length === 0 ? (
+                <p className="habit-templates-empty">Aucun modèle trouvé.</p>
+              ) : (
+                sections.map(({ section, items }) => (
+                  <section key={section} className="habit-templates-section">
+                    <p className="habit-templates-section__label">{section}</p>
+                    <ul className="habit-templates-list">
+                      {items.map((template) => (
+                        <li key={template.id} className="habit-templates-row">
+                          <button
+                            type="button"
+                            onClick={() => openFromTemplate(template)}
+                            className="habit-templates-row__main"
+                          >
+                            <span className="habit-templates-row__emoji" aria-hidden>
+                              {template.emoji}
+                            </span>
+                            <span className="habit-templates-row__name">{template.name}</span>
+                            <ChevronRight
+                              className="habit-templates-row__chevron"
+                              strokeWidth={2}
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openFromTemplate(template)}
+                            className="habit-templates-row__add"
+                            aria-label={`Ajouter ${template.name}`}
+                          >
+                            <Plus className="h-4 w-4" strokeWidth={2.5} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))
+              )}
+
+              {err ? (
+                <p className="mt-3 text-center text-sm text-rose-400">{err}</p>
+              ) : null}
             </div>
           </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-            <button
-              type="button"
-              onClick={() => openCustomForm()}
-              className="glass-dark-subtle mb-4 flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-white/10"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-2xl font-light leading-none text-white shadow-md shadow-neutral-900/15">
-                +
-              </span>
-              <span className="flex-1 text-base font-medium text-white">
-                {createLabel}
-              </span>
-              <ChevronRight className="h-5 w-5 text-neutral-500" />
-            </button>
-
-            {sections.length === 0 ? (
-              <p className="py-8 text-center text-sm text-neutral-500">
-                Aucun modèle trouvé.
-              </p>
-            ) : (
-              sections.map(({ section, items }) => (
-                <section key={section} className="mb-4">
-                  <h3 className="mb-2 px-1 text-sm font-medium text-neutral-500">
-                    {section}
-                  </h3>
-                  <ul className="glass-dark-subtle overflow-hidden rounded-2xl">
-                    {items.map((template) => (
-                      <li key={template.id}>
-                        <button
-                          type="button"
-                          disabled={creatingId === template.id}
-                          onClick={() => void createFromTemplate(template)}
-                          className="flex w-full items-center gap-3 border-b border-neutral-700/50 px-3 py-3 text-left transition-colors last:border-b-0 hover:bg-neutral-700/30 disabled:opacity-50"
-                        >
-                          <span
-                            className="text-xl leading-none"
-                            aria-hidden
-                          >
-                            {template.emoji}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-base text-white">
-                            {creatingId === template.id
-                              ? "Création…"
-                              : template.name}
-                          </span>
-                          <ChevronRight className="h-5 w-5 shrink-0 text-neutral-500" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))
-            )}
-
-            {err ? (
-              <p className="mt-3 text-center text-sm text-rose-400">{err}</p>
-            ) : null}
-          </div>
-
-          <div className="relative z-10 -mt-3 shrink-0 px-3 pb-6 pt-0">
-            <label className="glass-dark flex h-10 items-center gap-2 rounded-full px-4">
-              <Search className="h-4 w-4 shrink-0 text-white" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Recherche"
-                className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none"
-              />
-            </label>
-          </div>
-          </>
         )}
       </div>
-    </div>,
+    </div>
+  );
+}
+
+export function CreateHabitModal({
+  open,
+  onClose,
+  onBack,
+  initialView = "templates",
+  initialBlockId,
+  initialCategory,
+  skipPostGroupStep,
+  initialTodoSectionId,
+  onHabitCreated,
+}: CreateHabitModalProps) {
+  const mounted = useMounted();
+  if (!open || !mounted) return null;
+  return createPortal(
+    <CreateHabitModalContent
+      key={`${initialView}-${initialBlockId ?? ""}-${initialCategory ?? "bonnes"}-${initialTodoSectionId ?? ""}`}
+      initialView={initialView}
+      initialBlockId={initialBlockId}
+      initialCategory={initialCategory}
+      skipPostGroupStep={skipPostGroupStep}
+      initialTodoSectionId={initialTodoSectionId}
+      onHabitCreated={onHabitCreated}
+      onClose={onClose}
+      onBack={onBack}
+    />,
     document.body,
   );
 }

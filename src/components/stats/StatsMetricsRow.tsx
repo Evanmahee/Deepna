@@ -16,16 +16,11 @@ export function StatsMetricsRow({
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="stats-metrics-grid">
       {items.map((item) => (
-        <div
-          key={item.label}
-          className="glass rounded-xl p-3 text-center shadow-sm"
-        >
-          <p className="text-[10px] uppercase tracking-wide text-neutral-500">
-            {item.label}
-          </p>
-          <p className="mt-1 text-xl font-bold text-white">{item.value}</p>
+        <div key={item.label} className="stats-metric-card">
+          <p className="stats-metric-label">{item.label}</p>
+          <p className="stats-metric-value">{item.value}</p>
         </div>
       ))}
     </div>

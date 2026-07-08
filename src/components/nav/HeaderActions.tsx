@@ -3,19 +3,21 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
-import { CreateHabitModal } from "@/components/today/CreateHabitModal";
+import { TodayAddMenu } from "@/components/today/TodayAddMenu";
 import { CreateGoalModal } from "@/components/goals/CreateGoalModal";
 
 type HeaderActionsProps = {
   showSearch?: boolean;
   onSearchClick?: () => void;
   habitInitialView?: "templates" | "custom";
+  addButtonClassName?: string;
 };
 
 export function HeaderActions({
   showSearch = true,
   onSearchClick,
   habitInitialView = "templates",
+  addButtonClassName = "glass-primary flex h-11 w-11 items-center justify-center rounded-full text-2xl font-light leading-none transition-transform active:scale-95",
 }: HeaderActionsProps) {
   const pathname = usePathname();
   const isProfile =
@@ -24,14 +26,14 @@ export function HeaderActions({
     pathname === "/goals" ||
     pathname.startsWith("/profile/");
 
-  const [habitOpen, setHabitOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
 
   function onAdd() {
     if (isProfile) {
       setGoalOpen(true);
     } else {
-      setHabitOpen(true);
+      setAddOpen(true);
     }
   }
 
@@ -41,8 +43,8 @@ export function HeaderActions({
         <button
           type="button"
           onClick={onAdd}
-          className="glass-primary flex h-11 w-11 items-center justify-center rounded-full text-2xl font-light leading-none transition-transform active:scale-95"
-          aria-label={isProfile ? "Ajouter un objectif" : "Ajouter une habitude"}
+          className={addButtonClassName}
+          aria-label={isProfile ? "Ajouter un objectif" : "Ajouter"}
         >
           +
         </button>
@@ -57,10 +59,10 @@ export function HeaderActions({
           </button>
         ) : null}
       </div>
-      <CreateHabitModal
-        open={habitOpen}
-        onClose={() => setHabitOpen(false)}
-        initialView={habitInitialView}
+      <TodayAddMenu
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        habitInitialView={habitInitialView}
       />
       <CreateGoalModal open={goalOpen} onClose={() => setGoalOpen(false)} />
     </>

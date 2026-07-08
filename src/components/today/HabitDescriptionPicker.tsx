@@ -10,16 +10,29 @@ type Props = {
   description: string;
   onChange: (v: string) => void;
   onBack: () => void;
+  onSave?: () => void;
+  saveDisabled?: boolean;
+  saveLoading?: boolean;
 };
 
 export function HabitDescriptionPicker({
   description,
   onChange,
   onBack,
+  onSave,
+  saveDisabled,
+  saveLoading,
 }: Props) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <SheetHeader title="Description" onLeft={onBack} leftLabel="Retour" />
+      <SheetHeader
+        title="Description"
+        onLeft={onBack}
+        leftLabel="Retour"
+        onRight={onSave}
+        rightDisabled={saveDisabled}
+        rightLoading={saveLoading}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
         <FormSection>
@@ -52,7 +65,7 @@ export function HabitDescriptionPicker({
 
         <button
           type="button"
-          onClick={onBack}
+          onClick={onSave ?? onBack}
           className="mt-6 w-full rounded-2xl bg-white py-3 text-sm font-semibold text-black"
         >
           Terminé

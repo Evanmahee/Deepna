@@ -42,8 +42,17 @@ create table if not exists public.habits (
   icon_color text,
   frequency text not null default 'daily',
   missed_days_count integer not null default 0,
+  pillar text check (
+    pillar is null
+    or pillar in ('corps', 'mental', 'nutrition', 'sommeil', 'productivite')
+  ),
   archived boolean not null default false,
-  sort_order integer not null default 0
+  sort_order integer not null default 0,
+  duration_minutes integer,
+  tracking_mode text not null default 'boolean' check (tracking_mode in ('boolean', 'measurable', 'duration')),
+  target_value numeric,
+  unit text,
+  increment_step numeric
 );
 
 create table if not exists public.habit_logs (
@@ -53,6 +62,7 @@ create table if not exists public.habit_logs (
   logged_on date not null,
   completed boolean not null default false,
   completed_at timestamptz,
+  value numeric not null default 0,
   unique (habit_id, logged_on)
 );
 
@@ -107,6 +117,49 @@ create table if not exists public.push_subscriptions (
   unique (user_id, endpoint)
 );
 
+create table if not exists public.quit_counters (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  icon_emoji text,
+  template_id text,
+  category text not null default 'autre',
+  is_discrete boolean not null default false,
+  discrete_label text,
+  started_at timestamptz not null default now(),
+  archived boolean not null default false,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.quit_counter_periods (
+  id uuid primary key default gen_random_uuid(),
+  counter_id uuid not null references public.quit_counters (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  started_at timestamptz not null,
+  ended_at timestamptz,
+  end_reason text check (end_reason is null or end_reason in ('relapse', 'manual', 'archive')),
+  note text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists quit_counters_user_id_idx on public.quit_counters (user_id);
+create index if not exists quit_counter_periods_counter_id_idx on public.quit_counter_periods (counter_id);
+create index if not exists quit_counter_periods_user_id_idx on public.quit_counter_periods (user_id);
+
+create table if not exists public.app_feedback (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  message text not null check (
+    char_length(trim(message)) >= 10
+    and char_length(message) <= 2000
+  ),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_app_feedback_user_created on public.app_feedback (user_id, created_at desc);
+
 -- ---------------------------------------------------------------------------
 -- Trigger : profil à la création utilisateur
 -- ---------------------------------------------------------------------------
@@ -151,6 +204,12 @@ alter table public.hourly_checkins enable row level security;
 alter table public.notification_settings enable row level security;
 
 alter table public.push_subscriptions enable row level security;
+
+alter table public.quit_counters enable row level security;
+
+alter table public.quit_counter_periods enable row level security;
+
+alter table public.app_feedback enable row level security;
 
 -- profiles : pas de colonne user_id — la ligne utilisateur est identifiée par id
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);
@@ -242,3 +301,27 @@ create policy "push_subscriptions_update_own" on public.push_subscriptions
   with check (auth.uid() = user_id);
 
 create policy "push_subscriptions_delete_own" on public.push_subscriptions for delete using (auth.uid() = user_id);
+
+create policy "quit_counters_select_own" on public.quit_counters for select using (auth.uid() = user_id);
+
+create policy "quit_counters_insert_own" on public.quit_counters for insert with check (auth.uid() = user_id);
+
+create policy "quit_counters_update_own" on public.quit_counters
+  for update using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "quit_counters_delete_own" on public.quit_counters for delete using (auth.uid() = user_id);
+
+create policy "quit_counter_periods_select_own" on public.quit_counter_periods for select using (auth.uid() = user_id);
+
+create policy "quit_counter_periods_insert_own" on public.quit_counter_periods for insert with check (auth.uid() = user_id);
+
+create policy "quit_counter_periods_update_own" on public.quit_counter_periods
+  for update using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "quit_counter_periods_delete_own" on public.quit_counter_periods for delete using (auth.uid() = user_id);
+
+create policy "app_feedback_insert_own" on public.app_feedback for insert with check (auth.uid() = user_id);
+
+create policy "app_feedback_select_own" on public.app_feedback for select using (auth.uid() = user_id);

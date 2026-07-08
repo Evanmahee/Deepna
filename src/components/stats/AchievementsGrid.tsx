@@ -31,10 +31,10 @@ export function AchievementsGrid({ logs, habits, today }: AchievementsGridProps)
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
 
   return (
-    <div className="glass rounded-xl p-4 shadow-sm">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-white">Badges</h2>
-        <span className="text-xs text-neutral-500">
+    <section className="stats-section-card">
+      <div className="stats-section-header">
+        <h2 className="stats-section-title">Badges</h2>
+        <span className="text-xs font-medium text-white/35">
           {unlockedCount}/{achievements.length}
         </span>
       </div>
@@ -45,7 +45,7 @@ export function AchievementsGrid({ logs, habits, today }: AchievementsGridProps)
             className={[
               "rounded-xl border p-3 text-center transition-opacity",
               a.unlocked
-                ? "border-indigo-500/30 bg-indigo-500/10"
+                ? "border-primary/25 bg-primary/10"
                 : "border-white/10 bg-white/5 opacity-45 grayscale",
             ].join(" ")}
           >
@@ -57,13 +57,13 @@ export function AchievementsGrid({ logs, habits, today }: AchievementsGridProps)
               {a.description}
             </p>
             {a.unlocked && a.unlockedAt ? (
-              <p className="mt-1 text-[10px] text-indigo-300">
+              <p className="mt-1 text-[10px] text-muted">
                 Débloqué le {formatUnlockDate(a.unlockedAt)}
               </p>
             ) : null}
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

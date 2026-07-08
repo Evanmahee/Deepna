@@ -2,16 +2,21 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseLoggedOnParam, addDaysUtc } from "@/lib/dates";
 import { buildCompletionByDay } from "@/lib/day-completion";
+import {
+  HOURLY_CHECKIN_SELECT,
+  normalizeHourlyCheckinRows,
+} from "@/lib/hourly-checkins";
 import type { HabitLite } from "@/lib/habit-stats";
+import { currentStreak } from "@/lib/habit-stats";
 import { TodayPageClient } from "@/components/today/TodayPageClient";
 import type { HabitLogRow, HabitRowData, TimeBlockRow } from "@/types/today";
 
 type TodayPageProps = {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: { date?: string; checkin?: string; group?: string; team?: string };
 };
 
 export async function TodayPage({ searchParams }: TodayPageProps) {
-  const sp = await searchParams;
+  const sp = searchParams;
   const logDate = parseLoggedOnParam(
     typeof sp.date === "string" ? sp.date : undefined,
   );
@@ -25,7 +30,7 @@ export async function TodayPage({ searchParams }: TodayPageProps) {
     redirect("/login");
   }
 
-  const [tbRes, habitsRes, logsRes] = await Promise.all([
+  const [tbRes, habitsRes, logsRes, streakLogsRes, checkinsRes] = await Promise.all([
     supabase
       .from("time_blocks")
       .select("*")
@@ -42,11 +47,24 @@ export async function TodayPage({ searchParams }: TodayPageProps) {
       .select("*")
       .eq("user_id", user.id)
       .eq("logged_on", logDate),
+    supabase
+      .from("habit_logs")
+      .select("*")
+      .eq("user_id", user.id)
+      .gte("logged_on", addDaysUtc(logDate, -400))
+      .lte("logged_on", logDate),
+    supabase
+      .from("hourly_checkins")
+      .select(HOURLY_CHECKIN_SELECT)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
   ]);
 
   const timeBlocks = (tbRes.data ?? []) as TimeBlockRow[];
   const habits = (habitsRes.data ?? []) as HabitRowData[];
   const logs = (logsRes.data ?? []) as HabitLogRow[];
+  const streakLogs = (streakLogsRes.data ?? []) as HabitLogRow[];
+  const checkinRows = normalizeHourlyCheckinRows(checkinsRes.data);
 
   const habitLite: HabitLite[] = habits.map((h) => ({
     id: h.id,
@@ -76,13 +94,26 @@ export async function TodayPage({ searchParams }: TodayPageProps) {
     logsByHabitId[log.habit_id] = log;
   }
 
+  const streakByHabitId: Record<string, number> = {};
+  for (const h of habits) {
+    const streak = currentStreak(streakLogs, h.id, logDate);
+    if (streak > 0) {
+      streakByHabitId[h.id] = streak;
+    }
+  }
+
   return (
     <TodayPageClient
       logDate={logDate}
       timeBlocks={timeBlocks}
       habits={habits}
       logsByHabitId={logsByHabitId}
+      streakByHabitId={streakByHabitId}
       completionByDay={completionByDay}
+      initialCheckinOpen={sp.checkin === "1"}
+      initialCheckinRows={checkinRows}
+      initialFocusGroupId={typeof sp.group === "string" ? sp.group : undefined}
+      initialFocusTeamId={typeof sp.team === "string" ? sp.team : undefined}
     />
   );
 }

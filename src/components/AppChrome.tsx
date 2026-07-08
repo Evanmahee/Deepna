@@ -10,17 +10,38 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   const [showNav, setShowNav] = useState(false);
 
   useEffect(() => {
-    const supabase = createClient();
-    void supabase.auth.getUser().then(({ data: { user } }) => {
-      const guestHome = pathname === "/" && !user;
-      const hide =
-        guestHome ||
-        pathname.startsWith("/login") ||
-        pathname.startsWith("/onboarding") ||
-        pathname.startsWith("/legal") ||
-        /^\/share\/[^/]+$/.test(pathname);
-      setShowNav(!hide && Boolean(user));
-    });
+    let cancelled = false;
+
+    async function resolveNav() {
+      try {
+        const supabase = createClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (cancelled) {
+          return;
+        }
+
+        const user = session?.user ?? null;
+        const guestHome = pathname === "/" && !user;
+        const hide =
+          guestHome ||
+          pathname.startsWith("/login") ||
+          pathname.startsWith("/onboarding") ||
+          pathname.startsWith("/legal") ||
+          /^\/share\/[^/]+$/.test(pathname);
+        setShowNav(!hide && Boolean(user));
+      } catch {
+        if (!cancelled) {
+          setShowNav(false);
+        }
+      }
+    }
+
+    void resolveNav();
+    return () => {
+      cancelled = true;
+    };
   }, [pathname]);
 
   const hideChrome =

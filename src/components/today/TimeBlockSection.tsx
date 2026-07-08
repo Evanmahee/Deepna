@@ -1,24 +1,43 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import type { HabitLogRow, HabitRowData, TimeBlockRow } from "@/types/today";
 import { HabitRow } from "@/components/today/HabitRow";
-import { GroupChevronButton } from "@/components/today/GroupChevronButton";
+import { TodaySectionLabel } from "@/components/today/TodaySectionLabel";
+import { useLongPress } from "@/lib/use-long-press";
+import { applyHabitSortAndFilters } from "@/lib/sort-habits-display";
+import { useHabitSortPrefs } from "@/lib/use-habit-sort-prefs";
+
+export type EditGroupContext =
+  | { type: "block"; block: TimeBlockRow }
+  | { type: "unassigned"; habitIds: string[] };
 
 type TimeBlockSectionProps = {
   block: TimeBlockRow | null;
   habits: HabitRowData[];
   logsByHabitId: Record<string, HabitLogRow | undefined>;
+  streakByHabitId: Record<string, number>;
   logDate: string;
+  onHabitCompletedChange: (habitId: string, completed: boolean) => void;
+  onHabitLogChange?: (habitId: string, value: number, completed: boolean) => void;
+  onEditGroup?: (context: EditGroupContext) => void;
+  onAddHabitToGroup?: (blockId: string) => void;
   defaultOpen?: boolean;
+  focus?: boolean;
   unassignedLabel?: string;
+  accentByHabitId?: Map<string, string>;
 };
 
 function formatBlockTime(iso: string): string {
+  const timeOnly = iso.match(/^(\d{1,2}):(\d{2})(?::\d{2})?/);
+  if (timeOnly && !iso.includes("T")) {
+    return `${timeOnly[1].padStart(2, "0")}:${timeOnly[2]}`;
+  }
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) {
-    return iso.slice(0, 16);
+    return iso.slice(0, 5);
   }
   return d.toLocaleTimeString("fr-FR", {
     hour: "2-digit",
@@ -31,61 +50,33 @@ export function TimeBlockSection({
   block,
   habits,
   logsByHabitId,
+  streakByHabitId,
   logDate,
-  defaultOpen = false,
+  onHabitCompletedChange,
+  onHabitLogChange,
+  onEditGroup,
+  onAddHabitToGroup,
+  defaultOpen = true,
+  focus = false,
   unassignedLabel,
+  accentByHabitId,
 }: TimeBlockSectionProps) {
   const router = useRouter();
-  const [orderedHabits, setOrderedHabits] = useState(habits);
+  const sortPrefs = useHabitSortPrefs();
+  const sectionRef = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(defaultOpen || focus);
+  const [localOrderIds, setLocalOrderIds] = useState<string[] | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
-  const [completedOverrides, setCompletedOverrides] = useState<
-    Record<string, boolean>
-  >({});
 
-  useEffect(() => {
-    setOrderedHabits(habits);
-  }, [habits]);
-
-  useEffect(() => {
-    setCompletedOverrides({});
-  }, [logDate, logsByHabitId]);
-
-  const isHabitCompleted = (habitId: string) => {
-    if (habitId in completedOverrides) {
-      return completedOverrides[habitId];
-    }
-    return Boolean(logsByHabitId[habitId]?.completed);
-  };
-
-  const title = block
-    ? `${block.icon_emoji ? `${block.icon_emoji} ` : ""}${block.title}`
-    : (unassignedLabel ?? "Sans créneau");
-  const subtitle = block
-    ? `${formatBlockTime(block.starts_at)} – ${formatBlockTime(block.ends_at)}`
-    : "Habitudes non assignées";
-
-  if (habits.length === 0) {
-    return null;
-  }
-
-  const sortedHabits = [...orderedHabits].sort((a, b) => {
-    const ca = isHabitCompleted(a.id);
-    const cb = isHabitCompleted(b.id);
-    if (ca !== cb) return ca ? 1 : -1;
-    return (
-      (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
-      a.name.localeCompare(b.name, "fr")
-    );
-  });
-
-  const completedCount = sortedHabits.filter((h) =>
-    isHabitCompleted(h.id),
-  ).length;
-  const pct =
-    sortedHabits.length > 0
-      ? Math.min(100, (completedCount / sortedHabits.length) * 100)
-      : 0;
-  const hasProgress = completedCount > 0;
+  const orderedHabits = useMemo(() => {
+    if (!localOrderIds) return habits;
+    const byId = new Map(habits.map((h) => [h.id, h]));
+    const ordered = localOrderIds
+      .map((id) => byId.get(id))
+      .filter((h): h is HabitRowData => h != null);
+    if (ordered.length !== habits.length) return habits;
+    return ordered;
+  }, [habits, localOrderIds]);
 
   const persistOrder = useCallback(
     async (next: HabitRowData[]) => {
@@ -106,6 +97,65 @@ export function TimeBlockSection({
     [block?.id, router],
   );
 
+  const isHabitCompleted = useCallback(
+    (habitId: string) => Boolean(logsByHabitId[habitId]?.completed),
+    [logsByHabitId],
+  );
+
+  const title = block
+    ? `${block.icon_emoji ? `${block.icon_emoji} ` : ""}${block.title}`
+    : (unassignedLabel ?? "Sans créneau");
+  const timeRange = block
+    ? `${formatBlockTime(block.starts_at)} – ${formatBlockTime(block.ends_at)}`
+    : null;
+
+  const canEdit = Boolean(onEditGroup);
+  const canAddHabit = Boolean(block && onAddHabitToGroup);
+
+  const openEdit = useCallback(() => {
+    if (!onEditGroup) return;
+    if (block) {
+      onEditGroup({ type: "block", block });
+      return;
+    }
+    if (habits.length === 0) return;
+    onEditGroup({ type: "unassigned", habitIds: habits.map((h) => h.id) });
+  }, [block, habits, onEditGroup]);
+
+  const { longPressProps, didLongPress, resetLongPress } = useLongPress({
+    onLongPress: openEdit,
+    delay: 500,
+  });
+
+  const sortedHabits = useMemo(
+    () => applyHabitSortAndFilters(orderedHabits, logsByHabitId, logDate, sortPrefs),
+    [orderedHabits, logsByHabitId, logDate, sortPrefs],
+  );
+
+  const allHabitsDone =
+    habits.length > 0 && habits.every((h) => Boolean(logsByHabitId[h.id]?.completed));
+
+  useEffect(() => {
+    if (focus || !sortPrefs.closeCompletedGroups || !allHabitsDone) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- replie le groupe quand tout est fini
+    setOpen(false);
+  }, [focus, sortPrefs.closeCompletedGroups, allHabitsDone]);
+
+  useEffect(() => {
+    if (!focus) return;
+    setOpen(true);
+    const el = sectionRef.current;
+    if (!el) return;
+    const timer = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focus]);
+
+  if (!block && habits.length === 0) {
+    return null;
+  }
+
   function handleDrop(targetId: string, sourceId: string) {
     if (targetId === sourceId) return;
     const ids = sortedHabits.map((h) => h.id);
@@ -115,62 +165,60 @@ export function TimeBlockSection({
     const next = [...sortedHabits];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    setOrderedHabits(next);
+    setLocalOrderIds(next.map((h) => h.id));
     void persistOrder(next);
   }
 
+  const detailsKey = `${block?.id ?? "unassigned"}-${defaultOpen}`;
+
   return (
-    <details
-      open={defaultOpen}
-      className="group glass-sheet-dark glass-sheet-dark--card glass-group-card mb-3 overflow-hidden rounded-2xl"
+    <section
+      ref={sectionRef}
+      key={detailsKey}
+      id={block ? `today-group-${block.id}` : undefined}
+      className="today-block-section"
     >
-      <summary
-        className="relative flex cursor-pointer list-none items-center overflow-hidden border-b border-white/10 px-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden"
-        role="progressbar"
-        aria-valuenow={completedCount}
-        aria-valuemin={0}
-        aria-valuemax={sortedHabits.length}
-        aria-label={`${title} — ${completedCount} sur ${sortedHabits.length} complétées`}
-      >
-        <div
-          aria-hidden
-          className="absolute inset-y-0 left-0 z-0 bg-indigo-500/25 transition-[width] duration-500 ease-out group-open:opacity-0"
-          style={{ width: `${pct}%` }}
-        />
-        <div className="relative z-10 flex w-full min-w-0 items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2
-              className={`truncate text-base font-semibold ${
-                hasProgress
-                  ? "text-indigo-200 group-open:text-white"
-                  : "text-white"
-              }`}
+      <TodaySectionLabel
+        title={title}
+        timeRange={timeRange}
+        open={open}
+        onClick={() => {
+          if (didLongPress()) {
+            resetLongPress();
+            return;
+          }
+          setOpen((v) => !v);
+        }}
+        onLongPressProps={canEdit ? longPressProps : undefined}
+      />
+
+      {open ? (
+        <div className="today-habit-stack">
+          {sortedHabits.length === 0 && canAddHabit ? (
+            <button
+              type="button"
+              className="today-block-add-habit today-block-add-habit--empty"
+              onClick={() => onAddHabitToGroup!(block!.id)}
             >
-              {title}
-            </h2>
-            <p
-              className={`truncate text-xs ${
-                hasProgress
-                  ? "text-indigo-200/70 group-open:text-neutral-500"
-                  : "text-neutral-500"
-              }`}
-            >
-              {subtitle}
+              <span className="today-block-add-habit__icon" aria-hidden>
+                <Plus className="h-4 w-4" strokeWidth={2.5} />
+              </span>
+              <span>Ajouter une habitude à ce groupe</span>
+            </button>
+          ) : sortedHabits.length === 0 ? (
+            <p className="today-empty-slot">
+              Aucune habitude — appui long pour créer un groupe
             </p>
-          </div>
-          <GroupChevronButton completed={completedCount} total={sortedHabits.length} />
-        </div>
-      </summary>
-      <div className="space-y-2 px-3 py-3">
-        {sortedHabits.map((h) => {
-          const done = isHabitCompleted(h.id);
-          return (
+          ) : null}
+          {sortedHabits.map((h) => (
             <HabitRow
               key={h.id}
               habit={h}
+              accentColor={accentByHabitId?.get(h.id)}
               logDate={logDate}
-              completedToday={done}
-              dimmed={done}
+              completedToday={isHabitCompleted(h.id)}
+              currentValue={logsByHabitId[h.id]?.value ?? 0}
+              streak={streakByHabitId[h.id] ?? 0}
               draggable
               isDragOver={dragOverId === h.id}
               onDragStart={(e) => {
@@ -187,13 +235,14 @@ export function TimeBlockSection({
                 const sourceId = e.dataTransfer.getData("text/habit-id");
                 if (sourceId) handleDrop(h.id, sourceId);
               }}
-              onCompletedChange={(next) =>
-                setCompletedOverrides((prev) => ({ ...prev, [h.id]: next }))
+              onCompletedChange={(next) => onHabitCompletedChange(h.id, next)}
+              onLogChange={(value, completed) =>
+                onHabitLogChange?.(h.id, value, completed)
               }
             />
-          );
-        })}
-      </div>
-    </details>
+          ))}
+        </div>
+      ) : null}
+    </section>
   );
 }

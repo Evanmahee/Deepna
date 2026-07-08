@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  HABIT_COLORS,
+  HABIT_QUICK_PICK_COLORS,
   habitColorLabel,
   normalizeHabitColor,
 } from "@/lib/habit-colors";
@@ -15,6 +15,9 @@ type Props = {
   name?: string;
   onSelect: (hex: string) => void;
   onBack: () => void;
+  onSave?: () => void;
+  saveDisabled?: boolean;
+  saveLoading?: boolean;
 };
 
 export function HabitColorPicker({
@@ -23,23 +26,39 @@ export function HabitColorPicker({
   name,
   onSelect,
   onBack,
+  onSave,
+  saveDisabled,
+  saveLoading,
 }: Props) {
-  const [draft, setDraft] = useState(() => normalizeHabitColor(color));
+  const normalizedColor = normalizeHabitColor(color);
+  const [draft, setDraft] = useState(normalizedColor);
+  const [prevColor, setPrevColor] = useState(color);
+  if (color !== prevColor) {
+    setPrevColor(color);
+    setDraft(normalizedColor);
+  }
   const previewEmoji = emoji || "⭐";
   const previewName = name?.trim() || "Nom de l'habitude";
 
-  useEffect(() => {
-    setDraft(normalizeHabitColor(color));
-  }, [color]);
-
   function confirm() {
     onSelect(draft);
+    if (onSave) {
+      onSave();
+      return;
+    }
     onBack();
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <SheetHeader title="Couleur" onLeft={onBack} leftLabel="Retour" />
+      <SheetHeader
+        title="Couleur"
+        onLeft={onBack}
+        leftLabel="Retour"
+        onRight={onSave ? confirm : undefined}
+        rightDisabled={saveDisabled}
+        rightLoading={saveLoading}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
         <div className="mb-6">
@@ -51,15 +70,15 @@ export function HabitColorPicker({
 
         <FormSection title="Palette">
           <div className="grid grid-cols-6 gap-3 px-3 py-4">
-            {HABIT_COLORS.map((c) => {
-              const selected = c.hex.toUpperCase() === draft.toUpperCase();
+            {HABIT_QUICK_PICK_COLORS.map((hex) => {
+              const selected = hex.toUpperCase() === draft.toUpperCase();
               return (
                 <button
-                  key={c.id}
+                  key={hex}
                   type="button"
-                  aria-label={c.label}
+                  aria-label={habitColorLabel(hex)}
                   aria-pressed={selected}
-                  onClick={() => setDraft(c.hex)}
+                  onClick={() => setDraft(hex)}
                   className="flex flex-col items-center gap-1.5"
                 >
                   <span
@@ -68,7 +87,7 @@ export function HabitColorPicker({
                         ? "border-white ring-2 ring-white ring-offset-2 ring-offset-black"
                         : "border-white/20"
                     }`}
-                    style={{ backgroundColor: c.hex }}
+                    style={{ backgroundColor: hex }}
                   />
                 </button>
               );

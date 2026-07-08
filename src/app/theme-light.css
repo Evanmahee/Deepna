@@ -1,0 +1,247 @@
+/* ── Light mode — overrides globaux ─────────────────────── */
+
+html[data-theme="light"] .glass-overlay {
+  background: var(--surface-overlay);
+}
+
+html[data-theme="light"] .glass-sheet-dark,
+html[data-theme="light"] .glass-sheet {
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sheet);
+}
+
+html[data-theme="light"] .glass-dark {
+  background: linear-gradient(
+    145deg,
+    var(--glass-fill-start) 0%,
+    var(--glass-fill-end) 100%
+  );
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
+}
+
+html[data-theme="light"] .glass-dark-subtle {
+  background: var(--surface-control);
+  border: 1px solid var(--border-subtle);
+}
+
+html[data-theme="light"] .glass-group-card {
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 var(--glass-rim-top);
+}
+
+html[data-theme="light"] .glass-nav-surface {
+  backdrop-filter: blur(44px) saturate(165%) brightness(1.02);
+  -webkit-backdrop-filter: blur(44px) saturate(165%) brightness(1.02);
+}
+
+html[data-theme="light"] .glass-nav-item--active {
+  color: var(--text-nav-active);
+}
+
+html[data-theme="light"] .glass-nav-active-icon {
+  background: var(--nav-active-icon-bg);
+  border-color: var(--nav-active-icon-border);
+}
+
+/* Tailwind utilitaires dark → light */
+html[data-theme="light"] .text-white {
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .text-white\/90,
+html[data-theme="light"] .text-white\/80 {
+  color: color-mix(in srgb, var(--text-primary) 90%, transparent);
+}
+
+html[data-theme="light"] .text-white\/70,
+html[data-theme="light"] .text-white\/72 {
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .text-white\/60,
+html[data-theme="light"] .text-white\/62 {
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .text-white\/50,
+html[data-theme="light"] .text-white\/52 {
+  color: var(--text-tertiary);
+}
+
+html[data-theme="light"] .text-white\/40,
+html[data-theme="light"] .text-white\/42,
+html[data-theme="light"] .text-white\/38,
+html[data-theme="light"] .text-white\/36 {
+  color: var(--text-tertiary);
+}
+
+html[data-theme="light"] .text-neutral-500 {
+  color: #6b7280;
+}
+
+html[data-theme="light"] .text-neutral-400 {
+  color: #7b8494;
+}
+
+html[data-theme="light"] .text-neutral-300 {
+  color: #5c6573;
+}
+
+html[data-theme="light"] .bg-white\/5 {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+html[data-theme="light"] .bg-white\/6 {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .bg-white\/8 {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+html[data-theme="light"] .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+html[data-theme="light"] .bg-white\/12 {
+  background-color: rgba(0, 0, 0, 0.07);
+}
+
+html[data-theme="light"] .bg-white\/15 {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .bg-white\/20 {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .border-white\/5,
+html[data-theme="light"] .border-white\/8,
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/12,
+html[data-theme="light"] .border-white\/15,
+html[data-theme="light"] .border-white\/18,
+html[data-theme="light"] .border-white\/20 {
+  border-color: var(--border-subtle);
+}
+
+html[data-theme="light"] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--divider);
+}
+
+/* Texte blanc conservé sur surfaces accentuées */
+html[data-theme="light"] .glass-primary,
+html[data-theme="light"] .glass-primary .text-white,
+html[data-theme="light"] .app-page-header__btn--primary,
+html[data-theme="light"] .app-page-header__btn--primary .text-white,
+html[data-theme="light"] .today-action-btn--done,
+html[data-theme="light"] .today-action-btn--running,
+html[data-theme="light"] .settings-ios-icon,
+html[data-theme="light"] .ios-switch-thumb,
+html[data-theme="light"] .habit-templates-tab--active,
+html[data-theme="light"] .habit-templates-tab--active .text-white,
+html[data-theme="light"] .landing-cta,
+html[data-theme="light"] .landing-cta .text-white,
+html[data-theme="light"] .login-primary-btn,
+html[data-theme="light"] .login-primary-btn .text-white,
+html[data-theme="light"] [class*="bg-primary"]:is(button, a),
+html[data-theme="light"] [class*="bg-primary"]:is(button, a) .text-white {
+  color: var(--text-on-accent);
+}
+
+/* Réglages iOS */
+html[data-theme="light"] .settings-ios-section-title {
+  color: rgba(60, 60, 67, 0.6);
+}
+
+html[data-theme="light"] .settings-ios-row {
+  border-bottom-color: var(--divider);
+}
+
+html[data-theme="light"] .settings-ios-row:not(.settings-ios-row--disabled):is(button, a):active {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .settings-ios-row-label {
+  color: var(--foreground);
+}
+
+html[data-theme="light"] .settings-ios-row-subtitle,
+html[data-theme="light"] .settings-ios-value,
+html[data-theme="light"] .settings-ios-picker {
+  color: rgba(60, 60, 67, 0.6);
+}
+
+html[data-theme="light"] .settings-ios-time-pill {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--foreground);
+}
+
+/* Account sheet */
+html[data-theme="light"] .account-sheet {
+  background: var(--surface-sheet);
+}
+
+html[data-theme="light"] .account-sheet-input {
+  background: var(--surface-control);
+  border-color: var(--border-subtle);
+  color: var(--input-text);
+}
+
+html[data-theme="light"] .account-sheet-input::placeholder {
+  color: var(--placeholder);
+}
+
+/* Habit detail */
+html[data-theme="light"] .habit-detail-sheet {
+  background: var(--surface-sheet);
+}
+
+html[data-theme="light"] .habit-detail-hero {
+  background: var(--surface-inset);
+  border-color: var(--border-subtle);
+}
+
+html[data-theme="light"] .habit-detail-action {
+  background: var(--surface-control);
+  border-color: var(--border-subtle);
+}
+
+/* Stats */
+html[data-theme="light"] .stats-score-ring__track {
+  stroke: rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .stats-calendar-day--empty {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .stats-habit-row {
+  border-color: var(--border-subtle);
+  background: var(--surface-inset);
+}
+
+/* Compteurs */
+html[data-theme="light"] .counter-card {
+  border-color: var(--border-subtle);
+}
+
+html[data-theme="light"] .counter-live-display {
+  color: var(--text-primary);
+}
+
+/* Sheets titres */
+html[data-theme="light"] #profile-settings-sheet-title,
+html[data-theme="light"] #appearance-mode-sheet-title {
+  color: var(--foreground);
+}
+
+/* Today action done — garde le check blanc */
+html[data-theme="light"] .today-action-btn--done {
+  color: var(--text-on-accent);
+}
+
+html[data-theme="light"] .today-habit-card__progress {
+  background: rgba(0, 0, 0, 0.1);
+}

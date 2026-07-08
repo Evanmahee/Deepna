@@ -1,0 +1,52 @@
+---
+description: Design fiche détail pour habitudes basées sur le temps (durée)
+globs: src/components/today/HabitDetailSheet.tsx,src/components/today/HabitDuration*.tsx,src/lib/habit-duration-ui.ts
+alwaysApply: false
+---
+
+# Habitudes temps — fiche détail
+
+Toute habitude **basée sur le temps** (`tracking_mode: "duration"`, ou unité `min`/`minutes`) doit utiliser le layout **maquette Lire**, pas la fiche générique.
+
+## Détection
+
+Utiliser `isTimeBasedDetailHabit(habit, onceConfig)` depuis `@/lib/habit-duration-ui`.
+
+## Structure obligatoire (dans l'ordre)
+
+1. **Header** — X, stats, réglages (partagé `HabitDetailSheet`)
+2. **Identité** — emoji, nom, statut « À faire / Fait aujourd'hui »
+3. **Carte progrès** — `HabitDurationDetailBody` / classes `habit-duration-progress-card`
+   - Titre bleu accent : « Ton progrès aujourd'hui »
+   - Gauche : valeur grande (`26 min`) + « sur 60 min »
+   - Droite : `%` accent + « 🎯 Objectif : X min »
+   - Barre animée pleine largeur (`habit-detail-progress-bar`)
+4. **Grille 2 colonnes** — saisie (large) + raccourcis (étroit)
+   - Saisie : question contextuelle (`durationInputQuestion`), stepper −/+, règle `HabitDurationRuler`
+   - Raccourcis : grille 2×2 `+5/+10/+15/+30 min`, état actif avec bordure/glow accent
+5. **CTA primaire** — `Enregistrer X minutes` (bouton plein accent, icône ✓)
+6. **CTA secondaire** — « Terminer l'objectif du jour » + sous-texte « Marquer X min d'un coup »
+7. **Petit conseil** — carte tip accent
+8. **Pied** — pill « Modifier » + icône partage
+
+## Comportement
+
+- **Brouillon local** (`draftValue`) : stepper, règle et raccourcis modifient le brouillon sans sauver
+- **Enregistrer** : persiste via `onChange`, confettis si objectif atteint
+- **Terminer** : applique la cible d'un coup
+- Barre et % suivent le brouillon en temps réel
+
+## Fichiers
+
+| Fichier | Rôle |
+|---------|------|
+| `HabitDurationDetailBody.tsx` | Corps UI maquette |
+| `HabitDurationRuler.tsx` | Règle horizontale 0 → cible |
+| `habit-duration-ui.ts` | Helpers détection + libellés |
+| `globals.css` | Classes `habit-duration-*` |
+
+## Interdit
+
+- Ne pas afficher le layout générique (bouton « Marquer comme fait » seul) pour les habitudes temps
+- Ne pas sauvegarder à chaque tap +/− : attendre « Enregistrer »
+- Ne pas retirer l'animation de barre ni les confettis à la validation
