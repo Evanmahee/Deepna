@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { LiquidGlassCanvas } from "@/components/ui/LiquidGlassCanvas";
 import { NAV_ITEMS } from "@/lib/nav-items";
 import { useNavLiquidMotion } from "@/lib/use-nav-liquid-motion";
 import { useNavMinimize, type NavBarState } from "@/lib/use-nav-minimize";
@@ -154,7 +155,9 @@ export function BottomNav() {
         onTouchCancel={handleBarTouchEnd}
         onClickCapture={barTouchHandlers.onClickCapture}
       >
-        <div className="glass-nav-surface" aria-hidden style={barDeformStyle} />
+        <div className="glass-nav-surface" aria-hidden style={barDeformStyle}>
+          <LiquidGlassCanvas tint={[0.31, 0.27, 0.9]} distortion={1} />
+        </div>
 
         <span
           className={`glass-nav-indicator ${indicatorDragging ? "glass-nav-indicator--dragging" : ""}`}

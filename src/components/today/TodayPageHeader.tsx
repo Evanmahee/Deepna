@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Clock, Search, X } from "lucide-react";
 import { HeaderOrganizeButton } from "@/components/nav/HeaderOrganizeButton";
 import { TodayAddMenu } from "@/components/today/TodayAddMenu";
+import { LiquidGlassCanvas } from "@/components/ui/LiquidGlassCanvas";
 
 const DURATION_MS = 320;
 
@@ -90,10 +91,11 @@ export function TodayPageHeader({
             <button
               type="button"
               onClick={() => setAddOpen(true)}
-              className={HEADER_ICON_BTN_PRIMARY}
+              className={`${HEADER_ICON_BTN_PRIMARY} relative isolate overflow-hidden`}
               aria-label="Ajouter"
             >
-              +
+              <LiquidGlassCanvas tint={[0.43, 0.37, 0.94]} distortion={0.6} />
+              <span className="relative z-10">+</span>
             </button>
           </div>
         </div>

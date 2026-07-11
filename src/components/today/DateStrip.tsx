@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { LiquidGlassCanvas } from "@/components/ui/LiquidGlassCanvas";
 import { addDaysUtc, todayUtcString } from "@/lib/dates";
 import type { DayCompletionStatus } from "@/lib/day-completion";
 
@@ -117,6 +118,7 @@ function ActiveDay({
         aria-valuemin={0}
         aria-valuemax={100}
       >
+        <LiquidGlassCanvas tint={[0.31, 0.27, 0.9]} distortion={0.8} />
         <span className="date-capsule-day-label">{dayLabelActive(iso)}</span>
         <span className="date-capsule-day-num">{num}</span>
         <div className="date-capsule-progress-track" aria-hidden>
