@@ -33,10 +33,10 @@ describe("pickDistinctHabitColor", () => {
 describe("habitCardPastelGradientStyle", () => {
   it("compose un verre translucide teinté et expose un accent pastel Clarté", () => {
     const style = habitCardPastelGradientStyle("#34D399");
-    /* Spéculaire radial + fumée 120deg dont la fin reste translucide (< 0.55) */
+    /* Trois couches : spéculaire radial, halo d'accent, puis fumée 125deg (design liquid glass) */
     expect(style.background).toContain("radial-gradient");
-    expect(style.background).toContain("linear-gradient(120deg");
-    expect(style.background).toContain("rgba(21, 24, 32, 0.54)");
+    expect(style.background).toContain("linear-gradient(125deg");
+    expect(style.background).toContain("rgba(21, 24, 32, 0.28)");
     expect(style.backdropFilter).toContain("blur");
     expect(style["--habit-accent-pastel"]).toBe("#7EE9BE");
     expect(style.borderColor).toContain("0.32");
