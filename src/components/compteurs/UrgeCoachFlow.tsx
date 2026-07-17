@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Send, Sparkles } from "lucide-react";
-import { guidance, micro, success, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import {
   COACH_ADVANCE_ACK,
   URGE_COACH_DONE_STEP,
@@ -66,14 +66,14 @@ export function UrgeCoachFlow({ counterLabel, onFinished }: UrgeCoachFlowProps) 
   }
 
   function finishCoach() {
-    triggerHaptic(success);
+    triggerMotionHaptic("success");
     pushBubbles(stepToBubble(URGE_COACH_DONE_STEP));
     setFinished(true);
     onFinished?.();
   }
 
   function handleStillStrong() {
-    triggerHaptic(micro);
+    triggerMotionHaptic("light");
     pushBubbles(stepToBubble(URGE_COACH_STILL_STRONG_STEP));
     setFinished(true);
     onFinished?.();
@@ -87,7 +87,7 @@ export function UrgeCoachFlow({ counterLabel, onFinished }: UrgeCoachFlowProps) 
       finishCoach();
       return;
     }
-    triggerHaptic(guidance);
+    triggerMotionHaptic("selection");
     const next = steps[nextIndex]!;
     setStepIndex(nextIndex);
     pushBubbles(stepToBubble(next));

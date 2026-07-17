@@ -328,7 +328,7 @@ export function ProfileAccountClient({
 
         <p className="account-sheet-footer">
           Pour changer d&apos;adresse email, contacte le{" "}
-          <Link href="/support" className="account-sheet-footer-link">
+          <Link href="/support?from=profile" className="account-sheet-footer-link">
             support
           </Link>
           .

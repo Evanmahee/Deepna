@@ -1,5 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { createRouteHandlerClient } from "@/lib/supabase/route-handler";
 import { NextResponse } from "next/server";
 
 import { isValidHabitColor } from "@/lib/habit-colors";
@@ -56,26 +55,10 @@ async function insertHabitRow(
 }
 
 async function supabaseRoute() {
-  const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
-          });
-        },
-      },
-    },
-  );
+  return createRouteHandlerClient();
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await supabaseRoute();
   const {
     data: { user },
@@ -84,11 +67,13 @@ export async function GET() {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   }
 
+  const archivedOnly = new URL(request.url).searchParams.get("archived") === "true";
+
   const { data: habits, error } = await supabase
     .from("habits")
-    .select("id, name, icon_color, time_block_id, sort_order")
+    .select("id, name, icon_emoji, icon_color, time_block_id, sort_order")
     .eq("user_id", user.id)
-    .eq("archived", false)
+    .eq("archived", archivedOnly)
     .order("sort_order", { ascending: true });
 
   if (error) {

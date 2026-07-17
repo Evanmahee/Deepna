@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { glassSectionClass } from "@/lib/glass";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PageErrorState } from "@/components/ui/PageErrorState";
@@ -32,8 +33,11 @@ function IosSwitch({
       aria-label={label}
       disabled={disabled}
       data-state={checked ? "on" : "off"}
-      className="ios-switch"
-      onClick={() => onChange(!checked)}
+      className="ios-switch motion-press-subtle"
+      onClick={() => {
+        triggerMotionHaptic("light", { key: "ios-switch" });
+        onChange(!checked);
+      }}
     >
       <span className="ios-switch-thumb" />
     </button>
@@ -81,7 +85,7 @@ export function ShareClient() {
       };
       if (!res.ok) throw new Error(j.error ?? "Génération impossible");
       await load();
-      showToast("Lien de partage créé");
+      showToast("Lien de partage créé", { type: "success" });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Erreur");
     } finally {
@@ -115,7 +119,7 @@ export function ShareClient() {
     if (!data?.share_url) return;
     try {
       await navigator.clipboard.writeText(data.share_url);
-      showToast("Lien copié");
+      showToast("Lien copié", { type: "success" });
     } catch {
       setErr("Copie impossible — sélectionne le lien manuellement.");
     }

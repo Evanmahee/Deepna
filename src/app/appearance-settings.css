@@ -1,0 +1,241 @@
+/* ── Apparence — aperçus thème, segmented glass, tokens globaux ── */
+
+:root {
+  --wallpaper-intensity: 0.72;
+  --wallpaper-wash: calc(1 - var(--wallpaper-intensity) * 0.55);
+}
+
+html[data-wallpaper-intensity="discrete"] {
+  --wallpaper-intensity: 0.38;
+}
+
+html[data-wallpaper-intensity="normal"] {
+  --wallpaper-intensity: 0.72;
+}
+
+html[data-wallpaper-intensity="visible"] {
+  --wallpaper-intensity: 1;
+}
+
+html[data-theme="light"] {
+  background-image:
+    linear-gradient(
+      rgba(251, 251, 250, var(--wallpaper-wash)),
+      rgba(251, 251, 250, var(--wallpaper-wash))
+    ),
+    var(--light-wallpaper-url);
+}
+
+.profile-fluid-background__wallpaper {
+  opacity: var(--wallpaper-intensity);
+}
+
+/* Contraste du verre — réutilise les tokens --lg-* existants */
+html[data-glass-contrast="soft"] {
+  --lg-subtle-blur: 22px;
+  --lg-medium-blur: 24px;
+  --lg-intense-blur: 26px;
+  --lg-modal-blur: 28px;
+  --lg-subtle-contrast: 1.02;
+  --lg-medium-contrast: 1.02;
+  --lg-intense-contrast: 1.03;
+  --lg-modal-contrast: 1.04;
+  --lg-specular-intensity: 0.34;
+  --glass-blur: 22px;
+  --glass-saturate: 165%;
+}
+
+html[data-glass-contrast="enhanced"] {
+  --lg-subtle-blur: 34px;
+  --lg-medium-blur: 36px;
+  --lg-intense-blur: 38px;
+  --lg-modal-blur: 42px;
+  --lg-subtle-contrast: 1.08;
+  --lg-medium-contrast: 1.08;
+  --lg-intense-contrast: 1.1;
+  --lg-modal-contrast: 1.12;
+  --lg-specular-intensity: 0.68;
+  --glass-blur: 36px;
+  --glass-saturate: 220%;
+}
+
+/* Mouvement réduit (système ou préférence locale) */
+html[data-reduce-motion="true"] .glass-nav-shell,
+html[data-reduce-motion="true"] .glass-nav-shell .glass-nav-surface,
+html[data-reduce-motion="true"] .glass-nav-inner-rim,
+html[data-reduce-motion="true"] .glass-nav-items,
+html[data-reduce-motion="true"] .glass-nav-compact-trigger,
+html[data-reduce-motion="true"] .app-sheet__shader-mesh,
+html[data-reduce-motion="true"] .profile-fluid-background__mesh {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-reduce-motion="true"] .bottom-nav[data-state="compact"] .glass-nav-shell[data-nav-anim="collapse"],
+html[data-reduce-motion="true"] .bottom-nav[data-state="expanded"] .glass-nav-shell[data-nav-anim="expand"] {
+  animation: none !important;
+}
+
+/* Cartes d'aperçu thème */
+.appearance-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.appearance-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-radius: 1rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.28);
+  padding: 0.625rem;
+  text-align: left;
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+.appearance-theme-card:active {
+  transform: scale(0.98);
+}
+
+.appearance-theme-card--active {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent),
+    0 8px 24px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.appearance-theme-preview {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(20, 21, 30, 0.08);
+}
+
+.appearance-theme-preview--light {
+  background: linear-gradient(180deg, #fbfbfa 0%, #eef0f3 100%);
+}
+
+.appearance-theme-preview--dark {
+  background: linear-gradient(180deg, #1a1d26 0%, #0b0d12 100%);
+}
+
+.appearance-theme-preview--system {
+  background: linear-gradient(90deg, #fbfbfa 0%, #fbfbfa 50%, #1a1d26 50%, #0b0d12 100%);
+}
+
+.appearance-theme-preview__bar {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+}
+
+.appearance-theme-preview__bar--top {
+  top: 0.5rem;
+  width: 42%;
+}
+
+.appearance-theme-preview__bar--mid {
+  top: 1.125rem;
+}
+
+.appearance-theme-preview--light .appearance-theme-preview__bar,
+.appearance-theme-preview--system .appearance-theme-preview__bar--light {
+  background: rgba(20, 21, 30, 0.12);
+}
+
+.appearance-theme-preview--dark .appearance-theme-preview__bar,
+.appearance-theme-preview--system .appearance-theme-preview__bar--dark {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.appearance-theme-preview__chip {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  height: 1rem;
+  width: 1.75rem;
+  border-radius: 0.375rem;
+  background: var(--primary);
+  opacity: 0.85;
+}
+
+.appearance-theme-card__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.appearance-theme-card__desc {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--caption, rgba(235, 235, 245, 0.55));
+}
+
+/* Segmented control glass */
+.appearance-segmented {
+  display: grid;
+  grid-template-columns: repeat(var(--appearance-segment-cols, 3), minmax(0, 1fr));
+  gap: 0.25rem;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.22);
+  padding: 0.25rem;
+  backdrop-filter: blur(18px) saturate(1.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+}
+
+.appearance-segmented__item {
+  min-height: 2.25rem;
+  border-radius: 0.625rem;
+  border: none;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted, rgba(235, 235, 245, 0.65));
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.appearance-segmented__item--active {
+  color: var(--primary);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .appearance-theme-card {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .appearance-segmented {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-theme="dark"] .appearance-segmented__item--active {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appearance-theme-card,
+  .appearance-segmented__item {
+    transition: none;
+  }
+}
+
+html[data-reduce-motion="true"] .appearance-theme-card,
+html[data-reduce-motion="true"] .appearance-segmented__item {
+  transition: none;
+}

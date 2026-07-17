@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { hardNavigate } from "@/lib/auth-session";
 import {
   SettingsCard,
   SettingsChevron,
@@ -16,22 +17,46 @@ import {
 import { SortHabitsModal } from "@/components/today/SortHabitsModal";
 import { HabitSortSettingsClient } from "@/components/settings/HabitSortSettingsClient";
 import { FeedbackSheet } from "@/components/settings/FeedbackSheet";
-import { PageLoadingState } from "@/components/ui/PageLoadingState";
-import { glassInputClass } from "@/lib/glass";
-import { confirmDestructiveMessage } from "@/lib/confirm-destructive";
+import { SettingsVacationSheet } from "@/components/settings/SettingsVacationSheet";
+import { PromoCodeSheet } from "@/components/settings/PromoCodeSheet";
+import { FreshStartSheet } from "@/components/settings/FreshStartSheet";
+import { DataExportSheet } from "@/components/settings/DataExportSheet";
+import { DeleteAccountSheet } from "@/components/settings/DeleteAccountSheet";
+import { DeleteAllDataSheet } from "@/components/settings/DeleteAllDataSheet";
+import { SettingsSearch } from "@/components/settings/SettingsSearch";
 import {
-  readTeamsDefaultExpanded,
-  writeTeamsDefaultExpanded,
-} from "@/lib/today-teams-prefs";
-
-const inputClass = glassInputClass;
+  SettingsSubscriptionCard,
+  SubscriptionCheckoutSuccess,
+} from "@/components/settings/SettingsSubscriptionCard";
+import { PageLoadingState } from "@/components/ui/PageLoadingState";
+import { TodayTeamsSettingsClient, todayTeamsPrefsSummary } from "@/components/settings/TodayTeamsSettingsClient";
+import { readTodayTeamsPrefs, TEAMS_PREF_EVENT } from "@/lib/today-teams-prefs";
+import { openAppStoreReview, shareDeepnaApp } from "@/lib/app-share";
+import { openStripePortal, startStripeCheckout } from "@/lib/stripe-client";
+import {
+  readVacationModeEnabled,
+  writeVacationModeEnabled,
+} from "@/lib/vacation-mode-prefs";
+import {
+  isSettingsFromProfile,
+  profileHrefWithAccount,
+  settingsHref,
+} from "@/lib/profile-settings-nav";
+import type { SettingsActionId } from "@/lib/settings-registry";
+import {
+  formatLastExportLabel,
+  readLastExportAt,
+} from "@/lib/data-export";
 
 type ProfileData = {
   subscription_status: string;
 };
 
-function soon(setMsg: (m: string) => void, label: string) {
-  return () => setMsg(`${label} — bientôt disponible.`);
+function settingsPathWithoutCheckout(searchParams: URLSearchParams): string {
+  const params = new URLSearchParams(searchParams.toString());
+  params.delete("checkout");
+  const query = params.toString();
+  return query ? `/settings?${query}` : "/settings";
 }
 
 export function SettingsClient() {
@@ -40,67 +65,100 @@ export function SettingsClient() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [billingLoading, setBillingLoading] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [deleteAllDataOpen, setDeleteAllDataOpen] = useState(false);
+  const [lastExportSubtitle, setLastExportSubtitle] = useState(() => {
+    const label = formatLastExportLabel(readLastExportAt());
+    return label ? `Dernier export : ${label}` : "Télécharger une copie JSON de tes données";
+  });
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState("");
-  const [deleting, setDeleting] = useState(false);
   const [sortModalOpen, setSortModalOpen] = useState(false);
   const sortView = searchParams.get("sort") === "1";
-  const [teamsExpanded, setTeamsExpanded] = useState(() => readTeamsDefaultExpanded());
+  const teamsView = searchParams.get("teams") === "1";
+  const fromProfile = isSettingsFromProfile(searchParams.get("from"));
+  const [vacationOpen, setVacationOpen] = useState(false);
+  const [vacationEnabled, setVacationEnabled] = useState(false);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [freshStartOpen, setFreshStartOpen] = useState(false);
+  const [teamsSummary, setTeamsSummary] = useState(() =>
+    todayTeamsPrefsSummary(readTodayTeamsPrefs()),
+  );
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [checkoutSuccess, setCheckoutSuccess] = useState(false);
+  const checkoutHandledRef = useRef(false);
+
+  const loadProfile = useCallback(async () => {
+    const profRes = await fetch("/api/profile");
+    const prof = (await profRes.json()) as ProfileData & { error?: string };
+    if (!profRes.ok) throw new Error(prof.error ?? "Erreur profil");
+    setProfile(prof);
+    return prof;
+  }, []);
+
+  useEffect(() => {
+    const refreshTeamsSummary = () => {
+      setTeamsSummary(todayTeamsPrefsSummary(readTodayTeamsPrefs()));
+    };
+    refreshTeamsSummary();
+    window.addEventListener(TEAMS_PREF_EVENT, refreshTeamsSummary);
+    return () => window.removeEventListener(TEAMS_PREF_EVENT, refreshTeamsSummary);
+  }, []);
+
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    requestAnimationFrame(() => {
+      document.getElementById(hash)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    setVacationEnabled(readVacationModeEnabled());
+  }, [vacationOpen]);
 
   useEffect(() => {
     void (async () => {
       try {
-        const profRes = await fetch("/api/profile");
-        const prof = (await profRes.json()) as ProfileData & { error?: string };
-        if (!profRes.ok) throw new Error(prof.error ?? "Erreur profil");
-        setProfile(prof);
+        await loadProfile();
       } catch (e) {
         setErr(e instanceof Error ? e.message : "Erreur");
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [loadProfile]);
 
-  const checkoutMsg =
-    searchParams.get("checkout") === "success"
-      ? "Abonnement activé — merci !"
-      : null;
-  const displayMsg = msg ?? checkoutMsg;
+  useEffect(() => {
+    if (searchParams.get("checkout") !== "success") return;
+    if (checkoutHandledRef.current) return;
+    checkoutHandledRef.current = true;
 
-  async function exportData() {
-    setExporting(true);
-    setErr(null);
-    try {
-      const res = await fetch("/api/export");
-      if (!res.ok) throw new Error("Export impossible");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `deepna-export-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setMsg("Export téléchargé.");
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setExporting(false);
-    }
-  }
+    setCheckoutSuccess(true);
+    router.replace(settingsPathWithoutCheckout(searchParams), { scroll: false });
 
-  async function checkout() {
+    void (async () => {
+      try {
+        await loadProfile();
+      } catch {
+        /* le bandeau s'affiche quand même — le webhook peut mettre quelques secondes */
+      }
+      window.setTimeout(() => {
+        void loadProfile().catch(() => {});
+      }, 2500);
+    })();
+  }, [loadProfile, router, searchParams]);
+
+  async function checkout(promotionCode?: string) {
     setBillingLoading(true);
     setErr(null);
     try {
-      const res = await fetch("/api/stripe/checkout", { method: "POST" });
-      const j = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !j.url) throw new Error(j.error ?? "Checkout impossible");
-      window.location.assign(j.url);
+      const url = await startStripeCheckout(promotionCode);
+      window.location.assign(url);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Erreur");
       setBillingLoading(false);
@@ -111,10 +169,8 @@ export function SettingsClient() {
     setBillingLoading(true);
     setErr(null);
     try {
-      const res = await fetch("/api/stripe/portal", { method: "POST" });
-      const j = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !j.url) throw new Error(j.error ?? "Portail impossible");
-      window.location.assign(j.url);
+      const url = await openStripePortal();
+      window.location.assign(url);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Erreur");
       setBillingLoading(false);
@@ -123,44 +179,20 @@ export function SettingsClient() {
 
   async function logout() {
     await createClient().auth.signOut();
-    router.push("/login");
-    router.refresh();
-  }
-
-  async function deleteAccount() {
-    if (deleteConfirm !== "SUPPRIMER") {
-      setErr('Tape « SUPPRIMER » pour confirmer.');
-      return;
-    }
-    setDeleting(true);
-    setErr(null);
-    try {
-      const res = await fetch("/api/profile", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirm: "SUPPRIMER" }),
-      });
-      const j = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(j.error ?? "Suppression impossible");
-      await createClient().auth.signOut();
-      router.push("/");
-      router.refresh();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
-    } finally {
-      setDeleting(false);
-    }
+    hardNavigate("/login");
   }
 
   if (sortView) {
     return (
       <>
-        <HabitSortSettingsClient
-          onReorder={() => setSortModalOpen(true)}
-        />
+        <HabitSortSettingsClient onReorder={() => setSortModalOpen(true)} />
         <SortHabitsModal open={sortModalOpen} onClose={() => setSortModalOpen(false)} />
       </>
     );
+  }
+
+  if (teamsView) {
+    return <TodayTeamsSettingsClient />;
   }
 
   if (loading) {
@@ -171,102 +203,231 @@ export function SettingsClient() {
     );
   }
 
-  const isPro = profile?.subscription_status === "active";
+
+  const sortHref = settingsHref({ sort: true, fromProfile });
+  const teamsHref = settingsHref({ teams: true, fromProfile });
+  const widgetsHref = fromProfile ? "/settings/widgets?from=profile" : "/settings/widgets";
+  const shortcutsHref = fromProfile ? "/settings/shortcuts?from=profile" : "/settings/shortcuts";
+  const archivedHref = fromProfile ? "/settings/archived?from=profile" : "/settings/archived";
+  const privacyHref = fromProfile ? "/settings/privacy?from=profile" : "/settings/privacy?from=settings";
+
+  function handleSearchAction(action: SettingsActionId) {
+    switch (action) {
+      case "export":
+        setExportOpen(true);
+        break;
+      case "delete-all-data":
+        setDeleteAllDataOpen(true);
+        break;
+      case "fresh-start":
+        setFreshStartOpen(true);
+        break;
+      case "delete-account":
+        setDeleteModalOpen(true);
+        break;
+      case "logout":
+        void logout();
+        break;
+      case "feedback":
+        setFeedbackOpen(true);
+        break;
+      case "rate-app":
+        if (!openAppStoreReview()) {
+          setMsg(
+            "Lien App Store non configuré — envoie-nous ton avis via « Suggérer une amélioration ».",
+          );
+        }
+        break;
+      case "share-app":
+        void (async () => {
+          const result = await shareDeepnaApp();
+          if (result === "shared") setMsg("Lien partagé.");
+          else if (result === "copied") setMsg("Lien copié dans le presse-papiers.");
+          else setErr("Partage indisponible sur cet appareil.");
+        })();
+        break;
+      case "promo-code":
+        setPromoOpen(true);
+        break;
+      case "vacation":
+        setVacationOpen(true);
+        break;
+      default:
+        break;
+    }
+  }
 
   return (
     <div className="settings-ios-page">
-      <SettingsSection title="Équipes">
-        <SettingsCard>
-          <SettingsRow
-            icon={<SettingsIcon emoji="🤝" tone="blue" />}
-            label="Déplier les équipes sur Aujourd'hui"
-            trailing={
-              <SettingsIosSwitch
-                label="Équipes dépliées par défaut"
-                checked={teamsExpanded}
-                onChange={(v) => {
-                  setTeamsExpanded(v);
-                  writeTeamsDefaultExpanded(v);
-                }}
-              />
-            }
-          />
-        </SettingsCard>
-        <SettingsFootnote>
-          Par défaut, les cartes équipe sont repliées comme les groupes Matin / Soir
-        </SettingsFootnote>
+      <SettingsSearch fromProfile={fromProfile} onAction={handleSearchAction} />
+      <SettingsSection title="Compte">
+        {checkoutSuccess ? (
+          <SubscriptionCheckoutSuccess onDismiss={() => setCheckoutSuccess(false)} />
+        ) : null}
+        <SettingsSubscriptionCard
+          subscriptionStatus={profile?.subscription_status ?? "free"}
+          loading={billingLoading}
+          onSubscribe={() => void checkout()}
+          onManage={() => void portal()}
+          onPromoCode={() => setPromoOpen(true)}
+        />
+        <div className="mt-3">
+          <SettingsCard>
+            <SettingsRow
+              icon={<SettingsIcon emoji="👤" tone="blue" />}
+              label="Profil et adresse email"
+              trailing={<SettingsChevron />}
+              href={profileHrefWithAccount()}
+            />
+            <SettingsRow
+              icon={<SettingsIcon emoji="🚪" tone="orange" />}
+              label="Se déconnecter"
+              trailing={<SettingsChevron />}
+              onClick={() => void logout()}
+            />
+          </SettingsCard>
+        </div>
       </SettingsSection>
 
-      <SettingsSection title="Données">
+      <SettingsSection title="Organisation" id="settings-section-organisation">
         <SettingsCard>
           <SettingsRow
-            icon={<SettingsIcon emoji="▦" tone="blue" />}
-            label="Groupes"
+            icon={<SettingsIcon emoji="↕️" tone="green" />}
+            label="Tri et affichage"
+            subtitle="Ordre, visibilité et groupes sur Aujourd'hui"
             trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Groupes")}
+            href={sortHref}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="🤝" tone="blue" />}
+            label="Équipes sur Aujourd'hui"
+            subtitle="Section, ouverture et classement sur Aujourd'hui"
+            trailing={
+              <>
+                <SettingsValue>{teamsSummary}</SettingsValue>
+                <SettingsChevron />
+              </>
+            }
+            href={teamsHref}
           />
           <SettingsRow
             icon={<SettingsIcon emoji="🏖️" tone="green" />}
-            label="Vacances"
-            trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Vacances")}
-          />
-          <SettingsRow
-            icon={<SettingsIcon emoji="🏆" tone="yellow" />}
-            label="Réalisations"
-            trailing={<SettingsChevron />}
-            href="/stats"
+            label="Mode vacances"
+            subtitle={vacationEnabled ? "Mode vacances actif" : "Désactivé"}
+            trailing={
+              <>
+                <SettingsValue>{vacationEnabled ? "Actif" : "Off"}</SettingsValue>
+                <SettingsChevron />
+              </>
+            }
+            onClick={() => setVacationOpen(true)}
           />
           <SettingsRow
             icon={<SettingsIcon emoji="📦" tone="pink" />}
             label="Habitudes archivées"
             trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Habitudes archivées")}
+            href={archivedHref}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="🏆" tone="yellow" />}
+            label="Statistiques et réalisations"
+            trailing={<SettingsChevron />}
+            href="/stats"
           />
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection title="Synchronisation et exportation">
+      <SettingsSection title="Intégrations">
         <SettingsCard>
           <SettingsRow
-            icon={<SettingsIcon emoji="⭐" tone="yellow" />}
-            label="Abonnement"
-            subtitle={isPro ? "Plan Pro actif" : "Plan gratuit"}
+            icon={<SettingsIcon emoji="📲" tone="teal" />}
+            label="Widgets d'écran d'accueil"
+            subtitle="Suivre ta progression depuis l'écran d'accueil"
+            trailing={<SettingsChevron />}
+            href={widgetsHref}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="🎙️" tone="purple" />}
+            label="Raccourcis et actions rapides"
+            trailing={<SettingsChevron />}
+            href={shortcutsHref}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="🗓️" tone="gray" />}
+            label="Calendrier"
+            subtitle="Demander cette intégration"
             trailing={
               <>
-                <SettingsValue>{isPro ? "Pro" : "Gratuit"}</SettingsValue>
+                <SettingsValue>Bientôt disponible</SettingsValue>
                 <SettingsChevron />
               </>
             }
-            onClick={() => void (isPro ? portal() : checkout())}
-            disabled={billingLoading}
+            href={
+              fromProfile
+                ? "/settings/experience/notifications?from=profile#settings-section-journee"
+                : "/settings/experience/notifications#settings-section-journee"
+            }
+          />
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection title="Données et confidentialité">
+        <SettingsCard>
+          <SettingsRow
+            icon={<SettingsIcon emoji="🛡️" tone="blue" />}
+            label="Confidentialité et données"
+            subtitle="Stockage local, synchronisation, équipes, widgets"
+            trailing={<SettingsChevron />}
+            href={privacyHref}
           />
           <SettingsRow
             icon={<SettingsIcon emoji="📋" tone="teal" />}
-            label="Exporter pour analyse"
+            label="Exporter mes données"
+            subtitle={lastExportSubtitle}
             trailing={<SettingsChevron />}
-            onClick={() => void exportData()}
-            disabled={exporting}
+            onClick={() => setExportOpen(true)}
           />
           <SettingsRow
             icon={<SettingsIcon emoji="🔄" tone="orange" />}
-            label="Nouveau départ"
+            label="Archiver toutes mes habitudes"
+            subtitle="Réversible — restaurable depuis Habitudes archivées"
             trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Nouveau départ")}
+            onClick={() => setFreshStartOpen(true)}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="🧹" tone="red" />}
+            label="Supprimer toutes mes données"
+            subtitle="Effacer habitudes, historique et objectifs — compte conservé"
+            trailing={<SettingsChevron />}
+            onClick={() => setDeleteAllDataOpen(true)}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="🔒" tone="gray" />}
+            label="Politique de confidentialité"
+            subtitle="Texte juridique complet"
+            trailing={<SettingsChevron />}
+            href="/legal/privacy"
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="📄" tone="indigo" />}
+            label="Conditions d'utilisation"
+            subtitle="Texte juridique complet"
+            trailing={<SettingsChevron />}
+            href="/legal/terms"
           />
           <SettingsRow
             icon={<SettingsIcon emoji="🗑️" tone="red" />}
-            label="Supprimer toutes les données"
+            label="Supprimer mon compte"
+            subtitle="Suppression définitive du compte et des données"
             trailing={<SettingsChevron />}
             onClick={() => {
-              setDeleteConfirm("");
               setDeleteModalOpen(true);
             }}
           />
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection title="Aide et support">
+      <SettingsSection title="Aide">
         <SettingsCard>
           <SettingsRow
             icon={<SettingsIcon emoji="💡" tone="yellow" />}
@@ -276,107 +437,113 @@ export function SettingsClient() {
             onClick={() => setFeedbackOpen(true)}
           />
           <SettingsRow
-            icon={<SettingsIcon emoji="⭐" tone="yellow" />}
-            label="Avis sur l'App Store"
+            icon={<SettingsIcon emoji="💬" tone="blue" />}
+            label="Assistance"
             trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Avis")}
+            href={fromProfile ? "/support?from=profile" : "/support?from=settings"}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="⭐" tone="yellow" />}
+            label="Noter l'application"
+            trailing={<SettingsChevron />}
+            onClick={() => {
+              if (!openAppStoreReview()) {
+                setMsg(
+                  "Lien App Store non configuré — envoie-nous ton avis via « Suggérer une amélioration ».",
+                );
+              }
+            }}
+          />
+          <SettingsRow
+            icon={<SettingsIcon emoji="↗️" tone="green" />}
+            label="Partager Deepna"
+            trailing={<SettingsChevron />}
+            onClick={() => {
+              void (async () => {
+                const result = await shareDeepnaApp();
+                if (result === "shared") setMsg("Lien partagé.");
+                else if (result === "copied") setMsg("Lien copié dans le presse-papiers.");
+                else setErr("Partage indisponible sur cet appareil.");
+              })();
+            }}
           />
           <SettingsRow
             icon={<SettingsIcon emoji="🎁" tone="pink" />}
             label="Utiliser un code d'offre"
             trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Code d'offre")}
-          />
-          <SettingsRow
-            icon={<SettingsIcon emoji="💬" tone="blue" />}
-            label="Obtenir de l'assistance"
-            trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Assistance")}
-          />
-          <SettingsRow
-            icon={<SettingsIcon emoji="↗️" tone="green" />}
-            label="Partager l'application"
-            trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Partage")}
-          />
-          <SettingsRow
-            icon={<SettingsIcon emoji="🎙️" tone="purple" />}
-            label="Raccourcis"
-            trailing={<SettingsChevron />}
-            onClick={soon(setMsg, "Raccourcis")}
-          />
-          <SettingsRow
-            icon={<SettingsIcon emoji="🔒" tone="gray" />}
-            label="Confidentialité"
-            trailing={<SettingsChevron />}
-            href="/legal/privacy"
-          />
-          <SettingsRow
-            icon={<SettingsIcon emoji="📄" tone="indigo" />}
-            label="Conditions d'utilisation"
-            trailing={<SettingsChevron />}
-            href="/legal/terms"
-          />
-          <SettingsRow
-            icon={<SettingsIcon emoji="🚪" tone="orange" />}
-            label="Se déconnecter"
-            trailing={<SettingsChevron />}
-            onClick={() => void logout()}
+            onClick={() => setPromoOpen(true)}
           />
         </SettingsCard>
       </SettingsSection>
 
       <p className="settings-ios-version">Version actuelle : 0.1.0</p>
 
-      {displayMsg ? <p className="px-3 pt-3 text-sm text-emerald-400">{displayMsg}</p> : null}
+      {msg ? <p className="px-3 pt-3 text-sm text-emerald-400">{msg}</p> : null}
       {err ? <p className="px-3 pt-1 text-sm text-red-400">{err}</p> : null}
 
-      {deleteModalOpen ? (
-        <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 sm:items-center">
-          <div className="glass-sheet-dark w-full max-w-md rounded-2xl p-5">
-            <h3 className="text-lg font-semibold text-white">Supprimer le compte ?</h3>
-            <p className="mt-2 text-sm text-neutral-400">
-              {confirmDestructiveMessage("supprimer", "votre compte")} Cette action efface toutes
-              tes données.
-            </p>
-            <p className="mt-4 text-xs text-neutral-500">
-              Tape <strong className="text-white">SUPPRIMER</strong> :
-            </p>
-            <input
-              value={deleteConfirm}
-              onChange={(e) => setDeleteConfirm(e.target.value)}
-              placeholder="SUPPRIMER"
-              className={`mt-2 ${inputClass}`}
-              autoFocus
-            />
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setDeleteModalOpen(false)}
-                className="flex-1 rounded-xl border border-white/10 py-2.5 text-sm text-neutral-300"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                disabled={deleting || deleteConfirm !== "SUPPRIMER"}
-                onClick={() => void deleteAccount()}
-                className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-medium text-white disabled:opacity-50"
-              >
-                {deleting ? "…" : "Supprimer définitivement"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <DeleteAccountSheet
+        open={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onExport={() => {
+          setDeleteModalOpen(false);
+          setExportOpen(true);
+        }}
+      />
 
-      <SortHabitsModal open={sortModalOpen} onClose={() => setSortModalOpen(false)} />
       <FeedbackSheet
         key={feedbackOpen ? "feedback-open" : "feedback-closed"}
         open={feedbackOpen}
         onClose={() => setFeedbackOpen(false)}
         onSuccess={() => setMsg("Suggestion envoyée — merci !")}
+      />
+      <SettingsVacationSheet
+        open={vacationOpen}
+        onClose={() => setVacationOpen(false)}
+        onChange={(enabled) => {
+          setVacationEnabled(enabled);
+          writeVacationModeEnabled(enabled);
+          setMsg(enabled ? "Mode vacances activé." : "Mode vacances désactivé.");
+        }}
+      />
+      <PromoCodeSheet
+        open={promoOpen}
+        loading={billingLoading}
+        onClose={() => setPromoOpen(false)}
+        onSubmit={(code) => {
+          setPromoOpen(false);
+          void checkout(code);
+        }}
+      />
+      <FreshStartSheet
+        open={freshStartOpen}
+        archivedHref={archivedHref}
+        onClose={() => setFreshStartOpen(false)}
+        onSuccess={() => router.refresh()}
+      />
+      <DataExportSheet
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        onSuccess={() => {
+          const label = formatLastExportLabel(readLastExportAt());
+          if (label) {
+            setLastExportSubtitle(`Dernier export : ${label}`);
+          }
+        }}
+      />
+      <DeleteAllDataSheet
+        open={deleteAllDataOpen}
+        onClose={() => {
+          setDeleteAllDataOpen(false);
+          router.refresh();
+        }}
+        onExport={() => {
+          setDeleteAllDataOpen(false);
+          setExportOpen(true);
+        }}
+        onSuccess={() => {
+          setLastExportSubtitle("Télécharger une copie JSON de tes données");
+        }}
+        onDismissSuccess={() => hardNavigate("/")}
       />
     </div>
   );

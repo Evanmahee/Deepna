@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { FieldHelpTip } from "@/components/checkin/FieldHelpTip";
 import { CHECKIN_FIELD_HELP } from "@/lib/checkin-copy";
 import { buildHourlyCheckinRowFromSubmit } from "@/lib/hourly-checkins";
-import { micro, soft, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { useFeedback } from "@/lib/use-feedback";
 import { moodEmoji, type HourlyCheckinRow } from "@/types/hourly";
 
@@ -127,7 +127,7 @@ export function CheckinForm({ onSuccess, onSubmitTap }: CheckinFormProps) {
             key={v}
             type="button"
             onClick={() => {
-              triggerHaptic(micro);
+              triggerMotionHaptic("light");
               setMood(v);
             }}
             className={moodButtonClass(v, mood === v)}
@@ -145,7 +145,7 @@ export function CheckinForm({ onSuccess, onSubmitTap }: CheckinFormProps) {
             key={String(v)}
             type="button"
             onClick={() => {
-              triggerHaptic(micro);
+              triggerMotionHaptic("light");
               setProductive(v);
             }}
             className={productiveButtonClass(v, productive === v)}
@@ -186,7 +186,7 @@ export function CheckinForm({ onSuccess, onSubmitTap }: CheckinFormProps) {
           if (onSubmitTap) {
             onSubmitTap();
           } else {
-            triggerHaptic(soft);
+            triggerMotionHaptic("light");
           }
           void send();
         }}

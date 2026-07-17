@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import {
   avatarInitials,
   isPhotoAvatar,
@@ -33,7 +34,9 @@ export function UserAvatar({
         role="img"
         aria-label={name}
       >
-        {emoji}
+        <span className="user-avatar__emoji" aria-hidden>
+          <HabitEmojiDisplay emoji={emoji} size={Math.round(size * 0.52)} />
+        </span>
       </span>
     );
   }

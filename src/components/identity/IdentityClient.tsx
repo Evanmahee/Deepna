@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
 import { MantraDisplay } from "@/components/identity/MantraDisplay";
 import { IdentitySection } from "@/components/identity/IdentitySection";
 import { ProfileCheckinPreview } from "@/components/identity/ProfileCheckinPreview";
@@ -122,7 +123,14 @@ export function IdentityClient({
         </section>
       )}
 
-      <section className={isProfile ? "profile-checkins-panel" : undefined}>
+      <section
+        className={[
+          isProfile ? "profile-checkins-panel" : "",
+          isProfile && !checkinsOpen ? "profile-checkins-panel--collapsed" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
         {isProfile ? (
           <>
             <button
@@ -132,6 +140,11 @@ export function IdentityClient({
               aria-expanded={checkinsOpen}
             >
               <span className="profile-checkins-panel-title">
+                <ShieldCheck
+                  className="profile-checkins-panel-title__icon"
+                  strokeWidth={2.1}
+                  aria-hidden
+                />
                 Check-ins identité
               </span>
               <span className="profile-checkins-panel-meta">

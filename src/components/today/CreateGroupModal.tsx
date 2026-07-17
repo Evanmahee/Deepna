@@ -1,15 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, startTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Check, Clock, Folder, Search, Sparkles } from "lucide-react";
 import { CreateGroupExistingRow } from "@/components/today/CreateGroupExistingRow";
 import { TIME_BLOCK_SUGGESTIONS, type TimeBlockSuggestion } from "@/lib/time-block-suggestions";
 import { fetchErrorMessage, isBenignFetchError } from "@/lib/fetch-utils";
+import { authedFetch, formatApiError } from "@/lib/ensure-server-session";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { useMounted } from "@/lib/use-mounted";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 import type { TimeBlockRow } from "@/types/today";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 
 type CreateGroupModalProps = {
   open: boolean;
@@ -119,7 +123,7 @@ export function CreateGroupSheetContent({
     }
     let cancelled = false;
     const controller = new AbortController();
-    void fetch("/api/time-blocks", { signal: controller.signal })
+    void authedFetch("/api/time-blocks", { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok || cancelled) return;
         const j = (await res.json()) as { time_blocks?: TimeBlockRow[] };
@@ -159,7 +163,7 @@ export function CreateGroupSheetContent({
     setLoading(true);
     setErr(null);
     try {
-      const res = await fetch("/api/time-blocks", {
+      const res = await authedFetch("/api/time-blocks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -171,7 +175,7 @@ export function CreateGroupSheetContent({
       });
       const j = (await res.json()) as { id?: string; error?: string };
       if (!res.ok || !j.id) {
-        throw new Error(j.error ?? "Création impossible");
+        throw new Error(formatApiError(res, j.error, "Création impossible"));
       }
       if (onCreated) {
         await onCreated(j.id);
@@ -189,7 +193,7 @@ export function CreateGroupSheetContent({
   }
 
   return (
-    <div className={`flex min-h-0 flex-1 flex-col ${embedded ? "" : "max-h-[92dvh]"}`}>
+    <div className={`flex min-h-0 flex-1 flex-col`}>
       <header className="grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4 pb-2 pt-3">
         <button
           type="button"
@@ -285,7 +289,7 @@ export function CreateGroupSheetContent({
                           <Check className="h-3 w-3 shrink-0" strokeWidth={2.5} aria-hidden />
                         ) : (
                           <span className="text-sm leading-none" aria-hidden>
-                            {suggestion.icon_emoji}
+                            <HabitEmojiDisplay emoji={suggestion.icon_emoji} size={20} />
                           </span>
                         )}
                         {suggestion.title}
@@ -385,20 +389,22 @@ function CreateGroupModalForm({
   onClose: () => void;
   onBack?: () => void;
 }) {
+  useHideBottomNav();
+
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col justify-end">
+    <div className="motion-sheet-host fixed inset-0 z-[200] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
-        className="absolute inset-0 glass-overlay"
+        className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div className="glass-sheet-dark relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px]">
+      <AppSheetBody expanded className="flex w-full flex-col overflow-hidden rounded-t-[32px]">
         <CreateGroupSheetContent
           onBack={onBack ?? onClose}
           onClose={onClose}
         />
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

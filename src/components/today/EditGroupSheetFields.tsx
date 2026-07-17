@@ -2,6 +2,7 @@
 
 import { useCallback, useRef } from "react";
 import { ChevronDown, ChevronUp, Clock, Folder, Pencil } from "lucide-react";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import {
   bumpTimeValue,
   formatGroupScheduleSummary,
@@ -264,7 +265,7 @@ export function EditGroupNameField({ label, setLabel, iconEmoji }: NameFieldProp
         </span>
         {iconEmoji ? (
           <span className="group-edit-name-row__emoji" aria-hidden>
-            {iconEmoji}
+            <HabitEmojiDisplay emoji={iconEmoji} size={18} />
           </span>
         ) : null}
         <input

@@ -1,0 +1,317 @@
+@layer base {
+  @property --pos-x {
+    syntax: "<percentage>";
+    initial-value: 11.14%;
+    inherits: false;
+  }
+
+  @property --pos-y {
+    syntax: "<percentage>";
+    initial-value: 140%;
+    inherits: false;
+  }
+
+  @property --spread-x {
+    syntax: "<percentage>";
+    initial-value: 150%;
+    inherits: false;
+  }
+
+  @property --spread-y {
+    syntax: "<percentage>";
+    initial-value: 180.06%;
+    inherits: false;
+  }
+
+  @property --color-1 {
+    syntax: "<color>";
+    initial-value: #000;
+    inherits: false;
+  }
+
+  @property --color-2 {
+    syntax: "<color>";
+    initial-value: #08012c;
+    inherits: false;
+  }
+
+  @property --color-3 {
+    syntax: "<color>";
+    initial-value: #4e1e40;
+    inherits: false;
+  }
+
+  @property --color-4 {
+    syntax: "<color>";
+    initial-value: #70464e;
+    inherits: false;
+  }
+
+  @property --color-5 {
+    syntax: "<color>";
+    initial-value: #88394c;
+    inherits: false;
+  }
+
+  @property --border-angle {
+    syntax: "<angle>";
+    initial-value: 20deg;
+    inherits: true;
+  }
+
+  @property --border-color-1 {
+    syntax: "<color>";
+    initial-value: hsla(340, 75%, 60%, 0.2);
+    inherits: true;
+  }
+
+  @property --border-color-2 {
+    syntax: "<color>";
+    initial-value: hsla(340, 75%, 40%, 0.75);
+    inherits: true;
+  }
+
+  @property --stop-1 {
+    syntax: "<percentage>";
+    initial-value: 37.35%;
+    inherits: false;
+  }
+
+  @property --stop-2 {
+    syntax: "<percentage>";
+    initial-value: 61.36%;
+    inherits: false;
+  }
+
+  @property --stop-3 {
+    syntax: "<percentage>";
+    initial-value: 78.42%;
+    inherits: false;
+  }
+
+  @property --stop-4 {
+    syntax: "<percentage>";
+    initial-value: 89.52%;
+    inherits: false;
+  }
+
+  @property --stop-5 {
+    syntax: "<percentage>";
+    initial-value: 100%;
+    inherits: false;
+  }
+}
+
+@layer components {
+  .gradient-button {
+    position: relative;
+    appearance: none;
+    cursor: pointer;
+    background: radial-gradient(
+      var(--spread-x) var(--spread-y) at var(--pos-x) var(--pos-y),
+      var(--color-1) var(--stop-1),
+      var(--color-2) var(--stop-2),
+      var(--color-3) var(--stop-3),
+      var(--color-4) var(--stop-4),
+      var(--color-5) var(--stop-5)
+    );
+    transition:
+      --pos-x 0.5s,
+      --pos-y 0.5s,
+      --spread-x 0.5s,
+      --spread-y 0.5s,
+      --color-1 0.5s,
+      --color-2 0.5s,
+      --color-3 0.5s,
+      --color-4 0.5s,
+      --color-5 0.5s,
+      --border-angle 0.5s,
+      --border-color-1 0.5s,
+      --border-color-2 0.5s,
+      --stop-1 0.5s,
+      --stop-2 0.5s,
+      --stop-3 0.5s,
+      --stop-4 0.5s,
+      --stop-5 0.5s;
+  }
+
+  .gradient-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      var(--border-angle),
+      var(--border-color-1),
+      var(--border-color-2)
+    );
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .gradient-button:hover {
+    --pos-x: 0%;
+    --pos-y: 91.51%;
+    --spread-x: 120.24%;
+    --spread-y: 103.18%;
+    --color-1: #c96287;
+    --color-2: #c66c64;
+    --color-3: #cc7d23;
+    --color-4: #37140a;
+    --color-5: #000;
+    --border-angle: 190deg;
+    --border-color-1: hsla(340, 78%, 90%, 0.1);
+    --border-color-2: hsla(340, 75%, 90%, 0.6);
+    --stop-1: 0%;
+    --stop-2: 8.8%;
+    --stop-3: 21.44%;
+    --stop-4: 71.34%;
+    --stop-5: 85.76%;
+  }
+
+  .gradient-button-variant {
+    --color-1: #000022;
+    --color-2: #1f3f6d;
+    --color-3: #469396;
+    --color-4: #f1ffa5;
+    --border-angle: 200deg;
+    --border-color-1: hsla(320, 75%, 90%, 0.6);
+    --border-color-2: hsla(320, 50%, 90%, 0.15);
+  }
+
+  .gradient-button-variant:hover {
+    --pos-x: 0%;
+    --pos-y: 95.51%;
+    --spread-x: 110.24%;
+    --spread-y: 110.2%;
+    --color-1: #000020;
+    --color-2: #f1ffa5;
+    --color-3: #469396;
+    --color-4: #1f3f6d;
+    --color-5: #000;
+    --stop-1: 0%;
+    --stop-2: 10%;
+    --stop-3: 35.44%;
+    --stop-4: 71.34%;
+    --stop-5: 90.76%;
+    --border-angle: 210deg;
+    --border-color-1: hsla(320, 75%, 90%, 0.2);
+    --border-color-2: hsla(320, 50%, 90%, 0.75);
+  }
+
+  .gradient-button-neutral-habit {
+    --pos-x: 18%;
+    --pos-y: 118%;
+    --spread-x: 142%;
+    --spread-y: 168%;
+    --color-1: #f4f5f8;
+    --color-2: #e2e6ee;
+    --color-3: #c5ccd9;
+    --color-4: #9aa5b8;
+    --color-5: #6f7b90;
+    --border-angle: 168deg;
+    --border-color-1: hsla(220, 16%, 88%, 0.55);
+    --border-color-2: hsla(220, 14%, 62%, 0.35);
+    --stop-1: 8%;
+    --stop-2: 34%;
+    --stop-3: 58%;
+    --stop-4: 78%;
+    --stop-5: 100%;
+    color: #2c3344;
+  }
+
+  .gradient-button-neutral-habit:hover {
+    --pos-x: 6%;
+    --pos-y: 88%;
+    --spread-x: 128%;
+    --spread-y: 142%;
+    --color-1: #eef1f6;
+    --color-2: #d5dbe8;
+    --color-3: #b0bacd;
+    --color-4: #8490a6;
+    --color-5: #5c677c;
+    --border-angle: 198deg;
+    --border-color-1: hsla(220, 18%, 92%, 0.45);
+    --border-color-2: hsla(220, 12%, 58%, 0.42);
+  }
+
+  .gradient-button-neutral-habit:active {
+    --pos-x: 72%;
+    --pos-y: 24%;
+    --spread-x: 118%;
+    --spread-y: 132%;
+    --color-1: #dfe5ef;
+    --color-2: #b8c2d4;
+    --color-3: #8f9bb2;
+    --color-4: #66738c;
+    --color-5: #4a5568;
+    --border-angle: 224deg;
+    --border-color-1: hsla(220, 20%, 78%, 0.5);
+    --border-color-2: hsla(220, 16%, 48%, 0.5);
+    --stop-1: 0%;
+    --stop-2: 22%;
+    --stop-3: 48%;
+    --stop-4: 74%;
+    --stop-5: 100%;
+    transition-duration: 0.32s;
+  }
+
+  .gradient-button-neutral-counter {
+    --pos-x: 22%;
+    --pos-y: 124%;
+    --spread-x: 138%;
+    --spread-y: 162%;
+    --color-1: #f6f4f1;
+    --color-2: #e8e3dc;
+    --color-3: #cfc6ba;
+    --color-4: #a89f92;
+    --color-5: #7f766a;
+    --border-angle: 176deg;
+    --border-color-1: hsla(35, 14%, 88%, 0.55);
+    --border-color-2: hsla(35, 10%, 58%, 0.34);
+    --stop-1: 10%;
+    --stop-2: 36%;
+    --stop-3: 60%;
+    --stop-4: 80%;
+    --stop-5: 100%;
+    color: #3a342c;
+  }
+
+  .gradient-button-neutral-counter:hover {
+    --pos-x: 8%;
+    --pos-y: 92%;
+    --spread-x: 124%;
+    --spread-y: 138%;
+    --color-1: #f0ece6;
+    --color-2: #ddd5c9;
+    --color-3: #bfb3a3;
+    --color-4: #968a7c;
+    --color-5: #6e6458;
+    --border-angle: 204deg;
+    --border-color-1: hsla(35, 16%, 90%, 0.42);
+    --border-color-2: hsla(35, 12%, 54%, 0.4);
+  }
+
+  .gradient-button-neutral-counter:active {
+    --pos-x: 68%;
+    --pos-y: 28%;
+    --spread-x: 116%;
+    --spread-y: 128%;
+    --color-1: #e8e2d8;
+    --color-2: #c9bfb0;
+    --color-3: #a39686;
+    --color-4: #7a6f62;
+    --color-5: #574f45;
+    --border-angle: 218deg;
+    --border-color-1: hsla(35, 18%, 80%, 0.48);
+    --border-color-2: hsla(35, 14%, 46%, 0.48);
+    --stop-1: 0%;
+    --stop-2: 24%;
+    --stop-3: 50%;
+    --stop-4: 76%;
+    --stop-5: 100%;
+    transition-duration: 0.32s;
+  }
+}

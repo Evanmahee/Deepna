@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { todayUtcString } from "@/lib/dates";
 import { bestStreakAmongHabits, type HabitLite } from "@/lib/habit-stats";
 import { ProfilePageClient } from "@/components/profile/ProfilePageClient";
+import { ProfileFluidBackground } from "@/components/profile/ProfileFluidBackground";
 import type { IdentityCheckinRow } from "@/types/identity";
 import type { GoalRow, GoalTerm } from "@/types/goals";
 import type { HabitLogRow } from "@/types/today";
@@ -84,24 +85,27 @@ export default async function ProfilePage() {
   const streak = bestStreakAmongHabits(allLogs, habits, today);
 
   return (
-    <div className="min-h-full flex-1">
-      <Suspense fallback={null}>
-        <ProfilePageClient
-        greeting={greeting}
-        displayName={displayName}
-        avatarUrl={profileRes.data?.avatar_url ?? null}
-        email={user.email ?? ""}
-        emailVerified={Boolean(user.email_confirmed_at)}
-        streak={streak}
-        habitsCount={habits.length}
-        countersCount={countersRes.count ?? 0}
-        initialStatement={initialStatement}
-        checkins={checkins}
-        goalsShort={byTerm(goals, "short")}
-        goalsMid={byTerm(goals, "mid")}
-        goalsLong={byTerm(goals, "long")}
-        />
-      </Suspense>
+    <div className="profile-screen min-h-full flex-1">
+      <ProfileFluidBackground />
+      <div className="relative z-[1]">
+        <Suspense fallback={null}>
+          <ProfilePageClient
+          greeting={greeting}
+          displayName={displayName}
+          avatarUrl={profileRes.data?.avatar_url ?? null}
+          email={user.email ?? ""}
+          emailVerified={Boolean(user.email_confirmed_at)}
+          streak={streak}
+          habitsCount={habits.length}
+          countersCount={countersRes.count ?? 0}
+          initialStatement={initialStatement}
+          checkins={checkins}
+          goalsShort={byTerm(goals, "short")}
+          goalsMid={byTerm(goals, "mid")}
+          goalsLong={byTerm(goals, "long")}
+          />
+        </Suspense>
+      </div>
     </div>
   );
 }

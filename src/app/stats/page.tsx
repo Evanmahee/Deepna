@@ -105,7 +105,7 @@ export default async function StatsPage() {
   >[];
 
   return (
-    <div className="min-h-full flex-1">
+    <div className="stats-screen min-h-full flex-1">
       <PageHeader
         title="Statistiques"
         subtitle="Ta progression dans le temps"

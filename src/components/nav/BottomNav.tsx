@@ -1,12 +1,17 @@
 "use client";
 
+import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { LiquidGlassCanvas } from "@/components/ui/LiquidGlassCanvas";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+import { isNativeApp } from "@/lib/capacitor";
+import { hardNavigate } from "@/lib/auth-session";
 import { NAV_ITEMS } from "@/lib/nav-items";
 import { useNavLiquidMotion } from "@/lib/use-nav-liquid-motion";
-import { useNavMinimize, type NavBarState } from "@/lib/use-nav-minimize";
+import { useNavMinimize } from "@/lib/use-nav-minimize";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
+import { LiquidGlassSurface } from "@/components/ui/LiquidGlassSurface";
 
 const items = NAV_ITEMS;
 
@@ -24,21 +29,25 @@ function isActive(pathname: string, href: string) {
     return pathname === "/settings" || pathname.startsWith("/settings/");
   }
   if (href === "/partage") {
-    return pathname === "/partage" || pathname.startsWith("/partage/");
+    return (
+      pathname === "/partage" ||
+      pathname.startsWith("/partage/") ||
+      pathname === "/share"
+    );
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function navTransform(
-  state: NavBarState,
-  motion: { tx: number; ty: number; scaleX: number; scaleY: number; skew: number },
-): string {
-  const baseScale = state === "compact" ? 0.96 : 1;
-  const baseTy = state === "compact" ? 2 : 0;
-
+function navTransform(motion: {
+  tx: number;
+  ty: number;
+  scaleX: number;
+  scaleY: number;
+  skew: number;
+}): string {
   return [
-    `translate3d(${motion.tx}px, ${baseTy + motion.ty}px, 0)`,
-    `scale(${baseScale * motion.scaleX}, ${baseScale * motion.scaleY})`,
+    `translate3d(${motion.tx}px, ${motion.ty}px, 0)`,
+    `scale(${motion.scaleX}, ${motion.scaleY})`,
     `skewX(${motion.skew}deg)`,
   ].join(" ");
 }
@@ -46,6 +55,7 @@ function navTransform(
 export function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const [nativeApp, setNativeApp] = useState(false);
   const { state, expand } = useNavMinimize();
   const barRef = useRef<HTMLDivElement>(null);
   const { motion, scrub, springing, barTouchHandlers } = useNavLiquidMotion(
@@ -55,15 +65,45 @@ export function BottomNav() {
   const [indicator, setIndicator] = useState({ x: 0, width: 0 });
 
   const activeIndex = items.findIndex(({ href }) => isActive(pathname, href));
+  const prevActiveIndexRef = useRef(activeIndex);
   const hidden = pathname.startsWith("/login");
   const scrubIndex = scrub?.index ?? null;
 
+  const [navAnim, setNavAnim] = useState<"collapse" | "expand" | null>(null);
+  const prevNavState = useRef(state);
+
+  useLayoutEffect(() => {
+    setNativeApp(isNativeApp());
+  }, []);
+
+  useEffect(() => {
+    if (
+      prevActiveIndexRef.current !== activeIndex &&
+      activeIndex >= 0 &&
+      prevActiveIndexRef.current >= 0
+    ) {
+      triggerMotionHaptic("selection", { key: "nav-tab", debounceMs: 120 });
+    }
+    prevActiveIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
+  useLayoutEffect(() => {
+    if (prevNavState.current === state) return;
+    setNavAnim(state === "compact" ? "collapse" : "expand");
+    prevNavState.current = state;
+  }, [state]);
+
   const navTransformStyle = useMemo(
-    () => navTransform(state, motion),
+    () =>
+      state === "expanded"
+        ? navTransform(motion)
+        : "translate3d(0px, 0px, 0px) scale(1, 1) skewX(0deg)",
     [motion, state],
   );
 
   const barDeformStyle = useMemo(() => {
+    if (state !== "expanded") return undefined;
+
     const dragging =
       !springing &&
       (Math.abs(motion.tx) > 0.5 ||
@@ -74,7 +114,7 @@ export function BottomNav() {
     const rx = 28 + Math.min(Math.abs(motion.skew) * 1.6, 16);
     const ry = 24 - Math.min(Math.abs(motion.ty) * 0.22, 7);
     return { borderRadius: `${rx}px / ${ry}px` } as const;
-  }, [motion, springing]);
+  }, [motion, springing, state]);
 
   const measureIndicator = useCallback(() => {
     const bar = barRef.current;
@@ -92,7 +132,7 @@ export function BottomNav() {
   }, [activeIndex]);
 
   useLayoutEffect(() => {
-    if (hidden) return;
+    if (hidden || state !== "expanded") return;
 
     measureIndicator();
     const bar = barRef.current;
@@ -124,10 +164,14 @@ export function BottomNav() {
     if (scrubIndexOnRelease != null) {
       const target = items[scrubIndexOnRelease];
       if (target && !isActive(pathname, target.href)) {
-        router.push(target.href);
+        if (nativeApp) {
+          window.location.href = target.href;
+        } else {
+          router.push(target.href);
+        }
       }
     }
-  }, [barTouchHandlers, pathname, router]);
+  }, [barTouchHandlers, pathname, router, nativeApp]);
 
   const indicatorX = scrub?.x ?? indicator.x;
   const indicatorWidth = scrub?.width ?? indicator.width;
@@ -141,55 +185,127 @@ export function BottomNav() {
     <nav
       aria-label="Navigation principale"
       data-state={state}
-      className="bottom-nav pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3"
-      onClick={expand}
+      className="bottom-nav pointer-events-none fixed inset-x-0 z-[500] px-3"
+      onClick={state === "compact" ? expand : undefined}
     >
-      <div
-        ref={barRef}
-        className="glass-nav pointer-events-auto relative flex items-center justify-between"
-        data-spring={springing ? "true" : "false"}
-        style={{ transform: navTransformStyle }}
-        onTouchStart={barTouchHandlers.onTouchStart}
-        onTouchMove={barTouchHandlers.onTouchMove}
-        onTouchEnd={handleBarTouchEnd}
-        onTouchCancel={handleBarTouchEnd}
-        onClickCapture={barTouchHandlers.onClickCapture}
-      >
-        <div className="glass-nav-surface" aria-hidden style={barDeformStyle}>
-          <LiquidGlassCanvas tint={[0.31, 0.27, 0.9]} distortion={1} />
+      <div className="bottom-nav-track">
+        <div
+          className="glass-nav-shell pointer-events-auto"
+          data-nav-anim={navAnim ?? undefined}
+        >
+          <div className="glass-nav-surface" aria-hidden style={barDeformStyle} />
+          <span className="glass-nav-inner-rim" aria-hidden />
+
+          <div className="glass-nav-items" aria-hidden={state === "compact"}>
+            <div className="glass-nav-anchor">
+              <div
+                ref={barRef}
+                className="glass-nav"
+                data-spring={springing ? "true" : "false"}
+                style={{ transform: navTransformStyle }}
+                onTouchStart={state === "expanded" ? barTouchHandlers.onTouchStart : undefined}
+                onTouchMove={state === "expanded" ? barTouchHandlers.onTouchMove : undefined}
+                onTouchEnd={state === "expanded" ? handleBarTouchEnd : undefined}
+                onTouchCancel={state === "expanded" ? handleBarTouchEnd : undefined}
+              >
+                {indicatorDragging ? (
+                  <span
+                    className="glass-nav-indicator glass-nav-indicator--dragging"
+                    aria-hidden
+                    style={{
+                      width: indicatorWidth,
+                      transform: `translateX(${indicatorX}px)`,
+                    }}
+                  />
+                ) : null}
+
+                {items.map(({ href, label, Icon }, index) => {
+                  const active =
+                    scrubIndex != null
+                      ? scrubIndex === index
+                      : isActive(pathname, href);
+                  const className = `glass-nav-item motion-nav-press ${active ? "glass-nav-item--active" : ""}`;
+                  const content = (
+                    <>
+                      <span className="glass-nav-icon-wrap">
+                        <Icon
+                          className="glass-nav-icon"
+                          strokeWidth={active ? 2.25 : 1.75}
+                          aria-hidden
+                        />
+                      </span>
+                      <span className="glass-nav-label">{label}</span>
+                    </>
+                  );
+
+                  if (nativeApp) {
+                    return (
+                      <a
+                        key={href}
+                        href={href}
+                        data-hard-nav
+                        data-href={href}
+                        data-nav-index={index}
+                        data-nav-item
+                        tabIndex={state === "expanded" ? 0 : -1}
+                        className={className}
+                        aria-current={isActive(pathname, href) ? "page" : undefined}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          if (!isActive(pathname, href)) {
+                            hardNavigate(href);
+                          }
+                        }}
+                      >
+                        {content}
+                      </a>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      data-nav-index={index}
+                      data-nav-item
+                      tabIndex={state === "expanded" ? 0 : -1}
+                      className={className}
+                      aria-current={isActive(pathname, href) ? "page" : undefined}
+                    >
+                      {content}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="glass-nav-compact-trigger"
+            aria-hidden={state === "expanded"}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="glass-nav-compact-glass glass-lens" aria-hidden>
+              <LiquidGlassSurface
+                radius={27}
+                superellipse={2}
+                tint="#b0b8c6"
+                intensity={0.38}
+              />
+            </div>
+            <LiquidMetalButton
+              viewMode="icon"
+              size={48}
+              icon={Menu}
+              surface="sun"
+              speed={0.45}
+              ariaLabel="Ouvrir la navigation"
+              tabIndex={state === "compact" ? 0 : -1}
+              className="glass-nav-compact-metal liquid-metal-sun-tint"
+              onClick={() => expand()}
+            />
+          </div>
         </div>
-
-        <span
-          className={`glass-nav-indicator ${indicatorDragging ? "glass-nav-indicator--dragging" : ""}`}
-          aria-hidden
-          style={{
-            width: indicatorWidth,
-            transform: `translateX(${indicatorX}px)`,
-          }}
-        />
-
-        {items.map(({ href, label, Icon }, index) => {
-          const active = scrubIndex != null ? scrubIndex === index : isActive(pathname, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              data-nav-index={index}
-              data-nav-item
-              className={`glass-nav-item ${active ? "glass-nav-item--active" : ""}`}
-              aria-current={isActive(pathname, href) ? "page" : undefined}
-            >
-              <span className="glass-nav-icon-wrap">
-                <Icon
-                  className="glass-nav-icon"
-                  strokeWidth={active ? 2.35 : 1.85}
-                  aria-hidden
-                />
-              </span>
-              <span className="glass-nav-label">{label}</span>
-            </Link>
-          );
-        })}
       </div>
     </nav>
   );

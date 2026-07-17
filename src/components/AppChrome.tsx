@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BottomNav } from "@/components/nav/BottomNav";
+import { PageMotionShell } from "@/components/ui/PageMotionShell";
 
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -29,6 +30,8 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
           pathname.startsWith("/login") ||
           pathname.startsWith("/onboarding") ||
           pathname.startsWith("/legal") ||
+          pathname.startsWith("/settings") ||
+          pathname.startsWith("/support") ||
           /^\/share\/[^/]+$/.test(pathname);
         setShowNav(!hide && Boolean(user));
       } catch {
@@ -48,6 +51,8 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/login") ||
     pathname.startsWith("/onboarding") ||
     pathname.startsWith("/legal") ||
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/support") ||
     /^\/share\/[^/]+$/.test(pathname) ||
     (pathname === "/" && !showNav);
 
@@ -55,12 +60,12 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     <>
       <div
         className={`flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden ${
-          showNav ? "pb-24" : hideChrome ? "" : "pb-16"
+          showNav ? "pb-24" : hideChrome ? "pb-6" : "pb-16"
         }`}
       >
-        {children}
+        <PageMotionShell>{children}</PageMotionShell>
       </div>
-      {showNav ? <BottomNav /> : null}
+      {showNav && !pathname.startsWith("/login") ? <BottomNav /> : null}
     </>
   );
 }

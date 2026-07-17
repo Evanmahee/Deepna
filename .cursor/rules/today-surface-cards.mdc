@@ -1,89 +1,65 @@
 ---
-description: Cartes surface unifiées — page Aujourd'hui (habitudes & groupes)
-globs: src/components/today/**/*.tsx,src/lib/today-surface-styles.ts,src/app/today-screen.css,src/app/globals.css
+description: Cartes Today — équipes, tâches et habitudes (liquid glass unifié)
+globs: src/components/today/**/*.tsx,src/components/ui/TodayHabitGlassCardRow.tsx,src/components/ui/TodayHabitGlassCard.tsx,src/lib/today-surface-styles.ts,src/app/today-screen.css,src/app/globals.css,src/app/liquid-glass-tokens.css
 alwaysApply: false
 ---
 
-# Today — cartes surface (habitudes & groupes)
+# Today — cartes liquid glass unifiées
 
-**Shell** : `TodayScreen` + `today-screen.css` — ne pas contourner pour la page Aujourd'hui.
+**Référence visuelle** : `HabitRow` (`today-surface-card today-surface-card--habit habit-glass-card`).
 
-Toute nouvelle habitude ou groupe affiché sur **Aujourd'hui** doit reprendre le même gabarit glass/pastel : même hauteur, même radius, même pile verticale.
+Toute carte visible sur **Aujourd'hui** (habitude, en-tête équipe, en-tête tâche, habitude partagée en équipe) doit avoir **exactement** le même rendu verre : dégradé pastel, `LiquidGlassSurface`, barre de progression, anneau emoji.
 
-## Dimensions (ne pas dupliquer en inline)
+## Source de vérité
 
-Utiliser `TODAY_SURFACE` depuis `@/lib/today-surface-styles` et les classes CSS `.today-surface-card` :
+| Besoin | Utiliser |
+|--------|----------|
+| Enveloppe glass | `TodayHabitGlassCardRow` — **composant unique** (HabitRow, équipes, tâches) |
+| Teinte section | `resolveTodaySectionAccent({ sectionId, accentByHabitId, linkedHabitIds })` |
 
-| Token | Valeur |
-|-------|--------|
-| Hauteur min | `4.5rem` (72px) |
-| Radius | `1.25rem` (20px) |
-| Icône | `2.75rem` — classe `.today-habit-icon` |
-| Action droite | `2.75rem` — `TodayHabitPlusButton` / `GroupChevronButton` / `.today-action-btn` |
-| Gap pile | `0.375rem` — `.today-habit-stack` ou `.today-block-section` |
-
-## Habitudes — structure obligatoire
+## En-têtes ⚡ Équipes & ✅ Tâches
 
 ```tsx
-<div
-  className="habit-card today-surface-card today-surface-card--habit"
-  style={habitCardSurfaceStyle(accent, true)}
->
-  <span className="today-habit-icon" style={habitEmojiRingPastelStyle(accent)}>
-    {emoji}
-  </span>
-  <div className="min-w-0 flex-1">
-    <p className="truncate text-[0.9375rem] font-semibold text-white">{title}</p>
-    <p className="today-habit-subtitle truncate">{subtitle}</p>
-  </div>
-  <TodayHabitPlusButton ... />
-  <div className="today-surface-card__progress" aria-hidden>
-    <span className="today-surface-card__progress-fill" style={{ width: `${pct}%` }} />
-  </div>
+<TodayHabitGlassCardRow
+  accentColor={sectionAccent}
+  emoji={emoji}
+  emojiStyle={sectionIconStyle}
+  title={title}
+  subtitle={subtitle}
+  progressPct={progressPct}
+  trailing={
+    <TodayHabitPlusButton variant="chevron" expanded={open} ... />
+  }
+  onBodyClick={() => setOpen((v) => !v)}
+/>
+```
+
+- Références : `MotivationTeamSection.tsx`, `TodoPinnedSection.tsx`
+- Conteneur : `section.today-team-section` (transparent, **pas** de carte englobante)
+- Panneau déplié : `.today-team-panel` — jamais `.today-group-card` ni `.today-team-header`
+
+## Habitudes — HabitRow
+
+```tsx
+<div className={TODAY_HABIT_GLASS_CARD_CLASS} style={buildTodayHabitGlassCardStyle(accent, colorScheme)}>
+  <LiquidGlassSurface {...TODAY_HABIT_GLASS_LIQUID} tint={accent} />
+  <button className="relative z-10 flex min-w-0 flex-1 items-center gap-[0.75rem] text-left">…</button>
+  {/* actions optionnelles en sibling */}
 </div>
 ```
 
-- Référence : `HabitRow.tsx`
-- Sous-titre type fréquence : « Chaque jour » en couleur accent (`.today-habit-subtitle--accent`)
-- Barre de progression **toujours** en bas (fine, 2px)
+## Couleur d'accent
 
-## Groupes motivation — structure obligatoire
+1. `accentByHabitId.get(habitId)` si habitude liée
+2. `getHabitPastelAccent(entityId)` en secours
+3. `resolveSectionAccentColor(sectionId)` en dernier recours
 
-Utiliser `TodayGroupCard` (classe `.today-group-card`) — **ne pas** recréer un wrapper `glass-group-card` / `<details>`.
-
-```tsx
-<section className="today-block-section">
-  <TodayGroupCard
-    emoji={group.emoji}
-    title={group.name}
-    subtitle={`${count} membre(s)`}
-    trailing={<GroupChevronButton expanded={open} />}
-    onClick={() => setOpen((v) => !v)}
-  />
-  {open ? <div className="today-group-panel">…</div> : null}
-</section>
-```
-
-- Référence : `MotivationTeamSection.tsx`, `TodayGroupCard.tsx`
-- Chevron à droite (pas de bouton +)
-- Contenu déplié dans `.today-group-panel`, pas dans une carte englobante
-
-## Créneaux horaires
-
-- Libellé seul : `TodaySectionLabel` (ex. « 🌙 Soir » + plage horaire)
-- Habitudes en dessous : `.today-habit-stack` — **pas** de `<details>` wrapper autour des cartes
-- Référence : `TimeBlockSection.tsx`
-
-## Couleurs
-
-- Habitudes : `habitCardSurfaceStyle(accent, true)` + `habitEmojiRingPastelStyle(accent)` (style maquette, toujours pastel sur Today)
-- Groupes : classe `.today-group-card` — dégradé glass, radius 30px, icône trophée dorée, chevron `#5B6478`
-- Ne pas inventer de nouveaux radius, padding ou hauteurs pour les cartes Today
+Ne **pas** inventer de teinte ou de dégradé custom pour les cartes Today.
 
 ## Interdit
 
-- Cartes d'habitudes ou de groupes avec des tailles différentes sur la même page
-- Boutons d'action plus grands que `2.75rem` sur les cartes Today
-- Oublier la barre de progression sur une carte d'habitude
-- Anneaux de progression sur les boutons + (utiliser `TodayHabitPlusButton`, pas `HabitRingButton`)
-- Wrapper glass opaque autour d'une pile d'habitudes (style modal)
+- `today-team-header`, `TodayGroupCard`, `glass-group-card` pour les en-têtes équipe/tâche
+- Cartes sans `habit-glass-card` ni `LiquidGlassSurface`
+- Barre de progression absente sur un en-tête dépliant
+- Styles inline de radius/hauteur différents de `TODAY_SURFACE`
+- Wrapper opaque avec bordure autour d'une pile d'habitudes

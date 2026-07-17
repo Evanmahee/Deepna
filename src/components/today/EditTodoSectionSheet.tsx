@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CheckSquare, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { CreateHabitModal } from "@/components/today/CreateHabitModal";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { GradientButton } from "@/components/ui/gradient-button";
 import { TodoSectionIdentityFields } from "@/components/today/TodoSectionIdentityFields";
 import {
   assignHabitToTodoSection,
@@ -13,8 +15,10 @@ import {
   updateTodoSectionGroup,
 } from "@/lib/todo-section-groups";
 import { confirmDestructiveAction } from "@/lib/confirm-destructive";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 import { useFeedback } from "@/lib/use-feedback";
-import { confirm, soft, triggerHaptic, warning } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+import { useResolvedColorScheme } from "@/components/ThemeProvider";
 import {
   habitCardSurfaceStyle,
   habitEmojiRingPastelStyle,
@@ -68,12 +72,15 @@ export function EditTodoSectionSheet({
 }: EditTodoSectionSheetProps) {
   const router = useRouter();
   const { showToast, showError } = useFeedback();
+  const colorScheme = useResolvedColorScheme();
   const [title, setTitle] = useState("");
   const [emoji, setEmoji] = useState("✅");
   const [saving, setSaving] = useState(false);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [identityExpanded, setIdentityExpanded] = useState(false);
   const [identityFlash, setIdentityFlash] = useState(false);
+
+  useHideBottomNav(open);
 
   function triggerIdentityFeedback() {
     setIdentityFlash(false);
@@ -96,21 +103,21 @@ export function EditTodoSectionSheet({
   if (!open) return null;
 
   function handleSaveAll() {
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     void saveAll();
   }
 
   async function saveAll() {
     const trimmed = title.trim();
     if (trimmed.length < 1) {
-      showToast("Choisis un titre");
+      showToast("Choisis un titre", { type: "error" });
       return;
     }
     setSaving(true);
     try {
       updateTodoSectionGroup(sectionId, { title: trimmed, emoji });
       onSaved?.();
-      showToast("Modifications enregistrées");
+      showToast("Modifications enregistrées", { type: "success" });
       onClose();
     } catch (e) {
       showError(e instanceof Error ? e.message : "Erreur");
@@ -121,13 +128,13 @@ export function EditTodoSectionSheet({
 
   async function deleteTask(habit: HabitRowData) {
     if (!confirmDestructiveAction("supprimer", `« ${habit.name} »`)) return;
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     setSaving(true);
     try {
       const res = await fetch(`/api/habits/${habit.id}`, { method: "DELETE" });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Suppression impossible");
-      showToast("Tâche supprimée");
+      showToast("Tâche supprimée", { type: "warning" });
       router.refresh();
     } catch (e) {
       showError(e instanceof Error ? e.message : "Erreur");
@@ -137,35 +144,35 @@ export function EditTodoSectionSheet({
   }
 
   function handleAddTask() {
-    triggerHaptic(confirm);
+    triggerMotionHaptic("medium");
     setCreateTaskOpen(true);
   }
 
   function handleRemoveSection() {
     const confirmed = confirmDestructiveAction("supprimer", "le groupe de tâches");
     if (!confirmed) return;
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     hideTodoSectionGroup(sectionId);
-    showToast("Section masquée");
+    showToast("Section masquée", { type: "warning" });
     onSaved?.();
     onClose();
   }
 
   function toggleIdentityPanel() {
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     setIdentityExpanded((prev) => !prev);
   }
 
   return (
     <>
-      <div className="fixed inset-0 z-[200] flex flex-col justify-end">
+      <div className="motion-sheet-host fixed inset-0 z-[200] flex flex-col justify-end" data-motion-phase="enter">
         <button
           type="button"
-          className="absolute inset-0 glass-overlay"
+          className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
           aria-label="Fermer"
           onClick={onClose}
         />
-        <div className="glass-sheet-dark relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px]">
+        <AppSheetBody expanded className="flex w-full flex-col overflow-hidden rounded-t-[32px]">
           <header className="grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4 pb-2 pt-3">
             <button
               type="button"
@@ -261,14 +268,14 @@ export function EditTodoSectionSheet({
                         key={habit.id}
                         className="team-settings-share-row team-settings-share-row--habit"
                         style={{
-                          ...habitCardSurfaceStyle(accent, true),
+                          ...habitCardSurfaceStyle(accent, true, colorScheme),
                           ["--habit-accent" as string]: accent,
                           ["--habit-accent-pastel" as string]: habitPastelAccentHex(accent),
                         }}
                       >
                         <span
                           className="team-settings-share-icon team-settings-share-icon--habit"
-                          style={habitEmojiRingPastelStyle(accent)}
+                          style={habitEmojiRingPastelStyle(accent, colorScheme)}
                           aria-hidden
                         >
                           {habit.icon_emoji ?? "✅"}
@@ -305,17 +312,17 @@ export function EditTodoSectionSheet({
               icon={<Plus className="h-4 w-4 text-emerald-300" strokeWidth={2.2} />}
               iconClassName="bg-emerald-500/20"
             >
-              <button
+              <GradientButton
                 type="button"
                 disabled={saving}
                 onClick={handleAddTask}
-                className="team-settings-add-btn team-settings-add-btn--habit w-full !mt-0"
+                className="team-settings-gradient-btn w-full"
               >
-                <span className="team-settings-add-btn__icon" aria-hidden>
+                <span className="team-settings-gradient-btn__icon" aria-hidden>
                   <Plus className="h-4 w-4" strokeWidth={2} />
                 </span>
-                <span className="team-settings-add-btn__label">Ajouter tâche</span>
-              </button>
+                <span className="team-settings-gradient-btn__label">Ajouter tâche</span>
+              </GradientButton>
             </TodoSettingsSection>
           </div>
 
@@ -345,7 +352,7 @@ export function EditTodoSectionSheet({
               Fermer
             </button>
           </div>
-        </div>
+        </AppSheetBody>
       </div>
 
       <CreateHabitModal

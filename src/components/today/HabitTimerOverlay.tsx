@@ -4,6 +4,9 @@ import { triggerCelebrationHaptic } from "@/lib/haptics";
 import { theme } from "@/lib/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, X } from "lucide-react";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { SheetOverlay } from "@/components/ui/SheetOverlay";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 const PRESETS = [5, 10, 15, 25, 30] as const;
 
@@ -28,6 +31,8 @@ export function HabitTimerOverlay({
   const [running, setRunning] = useState(true);
   const [customMin, setCustomMin] = useState("");
   const completedRef = useRef(false);
+
+  useHideBottomNav();
 
   const finish = useCallback(() => {
     if (completedRef.current) return;
@@ -65,8 +70,8 @@ export function HabitTimerOverlay({
   const pct = totalSec > 0 ? ((totalSec - remaining) / totalSec) * 100 : 0;
 
   return (
-    <div className="fixed inset-0 z-[350] flex items-end justify-center bg-black/80 p-4 sm:items-center">
-      <div className="glass-sheet-dark w-full max-w-sm rounded-2xl p-5">
+    <SheetOverlay onClose={onClose} placement="center" zIndexClass="z-[350]" backdropClassName="bg-black/80">
+      <AppSheetBody className="w-full max-w-sm rounded-2xl p-5">
         <div className="mb-4 flex items-start justify-between gap-2">
           <div>
             <p className="text-xs text-neutral-500">Timer</p>
@@ -172,7 +177,7 @@ export function HabitTimerOverlay({
             </div>
           </>
         )}
-      </div>
-    </div>
+      </AppSheetBody>
+    </SheetOverlay>
   );
 }

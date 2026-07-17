@@ -19,8 +19,10 @@ import {
 } from "@/lib/notification-days";
 import { habitColorLabel, normalizeHabitColor } from "@/lib/habit-colors";
 import { confirmDestructiveAction } from "@/lib/confirm-destructive";
-import { soft, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { useMounted } from "@/lib/use-mounted";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type EditHabitModalProps = {
   habit: HabitRowData | null;
@@ -77,6 +79,8 @@ function EditHabitModalForm({
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useHideBottomNav();
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -188,7 +192,9 @@ function EditHabitModalForm({
           description: description.trim() || null,
           time_block_id: blockId || null,
           duration_minutes:
-            durationMinutes === "" ? null : Number(durationMinutes),
+            trackingMode === "duration" && durationMinutes !== ""
+              ? Number(durationMinutes)
+              : null,
           tracking_mode: trackingMode,
           ...(trackingMode === "measurable" || trackingMode === "duration"
             ? {
@@ -233,7 +239,7 @@ function EditHabitModalForm({
   }
 
   const saveAndClose = () => {
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     void submit();
   };
 
@@ -378,21 +384,22 @@ function EditHabitModalForm({
   }
 
   return (
-    <div className="fixed inset-0 z-[250] flex flex-col justify-end">
+    <div className="motion-sheet-host fixed inset-0 z-[250] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
-        className="absolute inset-0 glass-overlay"
+        className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div
-        className="glass-sheet-dark relative flex max-h-[92vh] min-h-[min(520px,85vh)] w-full flex-col overflow-hidden rounded-t-[32px]"
+      <AppSheetBody
+        expanded
+        className="flex w-full flex-col overflow-hidden rounded-t-[32px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {panelContent}
         </div>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

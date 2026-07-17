@@ -13,7 +13,7 @@ import {
   showTodoSection,
   type TodoSectionGroup,
 } from "@/lib/todo-section-groups";
-import { confirm, soft, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { useFeedback } from "@/lib/use-feedback";
 
 function SectionPreviewCard({
@@ -113,24 +113,24 @@ export function SelectTodoSectionSheetContent({
   function handleSelectExisting(sectionId: string) {
     const section = sectionFromId(sectionId);
     if (!section) return;
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     applySectionSelection(section);
   }
 
   function handleConfirm() {
-    triggerHaptic(confirm);
+    triggerMotionHaptic("medium");
     let section: TodoSectionGroup | null = null;
 
     if (tab === "existing") {
       section = sectionFromId(selectedSectionId);
       if (!section) {
-        showToast("Choisis une section");
+        showToast("Choisis une section", { type: "error" });
         return;
       }
     } else {
       const trimmed = title.trim();
       if (trimmed.length < 1) {
-        showToast("Choisis un titre de section");
+        showToast("Choisis un titre de section", { type: "error" });
         return;
       }
       section =
@@ -146,13 +146,13 @@ export function SelectTodoSectionSheetContent({
       title: section.title,
       emoji: section.emoji,
     });
-    showToast("Section choisie");
+    showToast("Section choisie", { type: "success" });
     onBack();
   }
 
   function selectTab(next: SectionTab) {
     if (next === tab) return;
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     setTab(next);
     if (next === "existing" && selectedSectionId) {
       const section = sectionFromId(selectedSectionId);

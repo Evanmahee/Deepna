@@ -31,17 +31,34 @@ html[data-theme="light"] .glass-group-card {
 }
 
 html[data-theme="light"] .glass-nav-surface {
-  backdrop-filter: blur(44px) saturate(165%) brightness(1.02);
-  -webkit-backdrop-filter: blur(44px) saturate(165%) brightness(1.02);
+  backdrop-filter: blur(40px) saturate(190%) brightness(1.06);
+  -webkit-backdrop-filter: blur(40px) saturate(190%) brightness(1.06);
 }
 
-html[data-theme="light"] .glass-nav-item--active {
-  color: var(--text-nav-active);
+html[data-theme="light"] .glass-nav-item,
+html[data-theme="light"] .glass-nav-icon,
+html[data-theme="light"] .glass-nav-label {
+  color: var(--nav-item-inactive, #5f6b7f);
 }
 
-html[data-theme="light"] .glass-nav-active-icon {
-  background: var(--nav-active-icon-bg);
-  border-color: var(--nav-active-icon-border);
+html[data-theme="light"] .glass-nav-item--active,
+html[data-theme="light"] .glass-nav-item--active .glass-nav-icon,
+html[data-theme="light"] .glass-nav-item--active .glass-nav-label {
+  color: var(--nav-item-active, #2f6ef0);
+}
+
+html[data-theme="light"] .glass-nav-item--active::before {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 4px 14px rgba(47, 110, 240, 0.2),
+    0 10px 28px rgba(47, 110, 240, 0.1),
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+html[data-theme="light"] .glass-nav-compact-trigger .liquid-metal-sun-tint {
+  --liquid-btn-icon-color: rgba(20, 24, 32, 0.82);
 }
 
 /* Tailwind utilitaires dark → light */
@@ -139,8 +156,6 @@ html[data-theme="light"] .today-action-btn--done,
 html[data-theme="light"] .today-action-btn--running,
 html[data-theme="light"] .settings-ios-icon,
 html[data-theme="light"] .ios-switch-thumb,
-html[data-theme="light"] .habit-templates-tab--active,
-html[data-theme="light"] .habit-templates-tab--active .text-white,
 html[data-theme="light"] .landing-cta,
 html[data-theme="light"] .landing-cta .text-white,
 html[data-theme="light"] .login-primary-btn,
@@ -195,7 +210,125 @@ html[data-theme="light"] .account-sheet-input::placeholder {
 
 /* Habit detail */
 html[data-theme="light"] .habit-detail-sheet {
-  background: var(--surface-sheet);
+  background:
+    radial-gradient(
+      120% 90% at 12% -8%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.42) 48%,
+      transparent 72%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, #f5f5f7 100%);
+  border-top-color: rgba(15, 20, 25, 0.08);
+  box-shadow:
+    0 -8px 32px rgba(15, 20, 25, 0.1),
+    0 -1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+html[data-theme="light"] .habit-detail-sheet .text-white {
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .habit-detail-sheet .text-white\/90,
+html[data-theme="light"] .habit-detail-sheet .text-white\/80,
+html[data-theme="light"] .habit-detail-sheet .text-white\/70,
+html[data-theme="light"] .habit-detail-sheet .text-white\/55 {
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .habit-detail-sheet .text-neutral-400,
+html[data-theme="light"] .habit-detail-sheet .text-neutral-500,
+html[data-theme="light"] .habit-detail-sheet .text-neutral-600 {
+  color: var(--text-tertiary);
+}
+
+html[data-theme="light"] .habit-detail-sheet .bg-white\/8,
+html[data-theme="light"] .habit-detail-sheet .bg-white\/\[0\.06\],
+html[data-theme="light"] .habit-detail-sheet .bg-white\/\[0\.05\],
+html[data-theme="light"] .habit-detail-sheet .bg-white\/\[0\.04\] {
+  background: var(--surface-control) !important;
+}
+
+html[data-theme="light"] .habit-detail-sheet .border-white\/8,
+html[data-theme="light"] .habit-detail-sheet .border-white\/10 {
+  border-color: var(--border-subtle) !important;
+}
+
+html[data-theme="light"] .habit-detail-sheet .hover\:bg-white\/10:hover,
+html[data-theme="light"] .habit-detail-sheet .hover\:bg-white\/\[0\.08\]:hover {
+  background: var(--surface-inset) !important;
+}
+
+html[data-theme="light"] .habit-detail-grabber {
+  background: rgba(15, 20, 25, 0.14);
+}
+
+html[data-theme="light"] .habit-detail-toolbar-btn {
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .habit-detail-toolbar-btn:hover {
+  color: var(--text-primary);
+  background: var(--surface-control);
+}
+
+html[data-theme="light"] .habit-detail-progress-bar {
+  background: rgba(15, 20, 25, 0.08);
+  box-shadow: inset 0 1px 2px rgba(15, 20, 25, 0.06);
+}
+
+html[data-theme="light"] .habit-duration-input-card,
+html[data-theme="light"] .habit-duration-shortcuts-card {
+  background: var(--surface-inset) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+html[data-theme="light"] .habit-duration-input-card__question,
+html[data-theme="light"] .habit-duration-shortcuts-card__title {
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .habit-duration-input-card__number {
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .habit-duration-input-card__unit {
+  color: var(--text-tertiary);
+}
+
+html[data-theme="light"] .habit-duration-step-btn {
+  border-color: var(--border-subtle);
+  background: var(--surface-control);
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .habit-duration-shortcut-btn {
+  border-color: var(--border-subtle);
+  background: var(--surface-control);
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .habit-duration-shortcut-btn--active {
+  background: color-mix(in srgb, var(--habit-accent, #4f46e5) 8%, white);
+}
+
+html[data-theme="light"] .habit-duration-ruler-rail {
+  background: rgba(15, 20, 25, 0.1);
+}
+
+html[data-theme="light"] .habit-duration-ruler-tick {
+  background: rgba(15, 20, 25, 0.22);
+}
+
+html[data-theme="light"] .habit-duration-ruler-label {
+  color: var(--text-secondary);
+}
+
+html[data-theme="light"] .habit-duration-ruler-thumb {
+  background: #ffffff;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--habit-accent, #4f46e5) 22%, transparent),
+    0 0 14px color-mix(in srgb, var(--habit-accent, #4f46e5) 42%, transparent),
+    0 2px 8px rgba(15, 20, 25, 0.12);
 }
 
 html[data-theme="light"] .habit-detail-hero {
@@ -281,19 +414,19 @@ html[data-theme="light"] .today-group-card > * {
 html[data-theme="light"] .glass-nav-surface {
   background: linear-gradient(
     165deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(255, 255, 255, 0.58) 48%,
-    rgba(255, 255, 255, 0.42) 100%
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(255, 255, 255, 0.68) 46%,
+    rgba(255, 255, 255, 0.58) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.88);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(20, 21, 30, 0.05),
-    0 1px 1px rgba(20, 21, 30, 0.03),
-    0 18px 40px rgba(79, 70, 229, 0.14),
-    0 4px 14px rgba(20, 21, 30, 0.08);
-  backdrop-filter: blur(32px) saturate(220%) brightness(1.04);
-  -webkit-backdrop-filter: blur(32px) saturate(220%) brightness(1.04);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 32px rgba(15, 23, 42, 0.1),
+    0 24px 48px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(40px) saturate(190%) brightness(1.06);
+  -webkit-backdrop-filter: blur(40px) saturate(190%) brightness(1.06);
 }
 
 html[data-theme="light"] .today-screen .date-capsule-active {
@@ -362,4 +495,243 @@ html[data-theme="light"] .today-screen .today-screen-icon-btn--primary {
     0 0 22px rgba(79, 70, 229, 0.35),
     0 4px 14px rgba(79, 70, 229, 0.28),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* ── Liquid Glass v2 (light) — dalle header, double-ton, ombres 2 couches ── */
+
+html[data-theme="light"] .today-screen__top::before {
+  background: linear-gradient(
+    180deg,
+    rgba(251, 251, 250, 0.78) 0%,
+    rgba(251, 251, 250, 0.45) 68%,
+    transparent 100%
+  );
+  backdrop-filter: blur(20px) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.03);
+}
+
+/* Boutons header — verre bombé : rim clair en haut, ancrage sombre en bas */
+html[data-theme="light"] .today-screen .today-screen-icon-btn:not(.today-screen-icon-btn--primary) {
+  border-top-color: rgba(255, 255, 255, 0.98);
+  border-left-color: rgba(255, 255, 255, 0.8);
+  border-bottom-color: rgba(20, 21, 30, 0.14);
+  border-right-color: rgba(20, 21, 30, 0.1);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(20, 21, 30, 0.05),
+    0 1px 1px rgba(20, 21, 30, 0.05),
+    0 10px 22px rgba(20, 21, 30, 0.08);
+}
+
+/* Nav pilule — double-ton + ombre contact/portée teintée indigo */
+html[data-theme="light"] .glass-nav-surface {
+  border-top-color: rgba(255, 255, 255, 0.98);
+  border-left-color: rgba(255, 255, 255, 0.85);
+  border-bottom-color: rgba(20, 21, 30, 0.12);
+  border-right-color: rgba(20, 21, 30, 0.09);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 0 rgba(79, 70, 229, 0.06),
+    0 1px 1px rgba(20, 21, 30, 0.05),
+    0 10px 26px rgba(79, 70, 229, 0.14),
+    0 24px 54px rgba(20, 21, 30, 0.12);
+}
+
+/* Capsule date active — verre biseauté */
+html[data-theme="light"] .today-screen .date-capsule-active {
+  border-top-color: rgba(255, 255, 255, 0.98);
+  border-left-color: rgba(255, 255, 255, 0.8);
+  border-bottom-color: rgba(79, 70, 229, 0.32);
+  border-right-color: rgba(79, 70, 229, 0.22);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(79, 70, 229, 0.08),
+    0 1px 1px rgba(20, 21, 30, 0.05),
+    0 10px 24px rgba(79, 70, 229, 0.18),
+    0 22px 44px rgba(20, 21, 30, 0.08);
+}
+
+/* Carte groupe — double-ton + ombre 2 couches */
+html[data-theme="light"] .today-group-card {
+  border-top-color: rgba(255, 255, 255, 0.98);
+  border-left-color: rgba(255, 255, 255, 0.82);
+  border-bottom-color: rgba(20, 21, 30, 0.11);
+  border-right-color: rgba(20, 21, 30, 0.08);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(20, 21, 30, 0.04),
+    0 1px 1px rgba(20, 21, 30, 0.04),
+    0 8px 18px rgba(255, 180, 80, 0.08),
+    0 18px 38px rgba(20, 21, 30, 0.09);
+}
+
+/* Reflet habit cards plus doux sur fond clair */
+html[data-theme="light"] .today-screen .today-surface-card--habit::before {
+  opacity: 0 !important;
+}
+
+html[data-theme="light"] .today-block-panel {
+  border-color: rgba(20, 21, 30, 0.05);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(20, 21, 30, 0.02),
+    0 4px 14px rgba(20, 21, 30, 0.03);
+}
+
+html[data-theme="light"] .today-block-panel .today-section-label__chevron {
+  background: rgba(118, 118, 128, 0.08);
+}
+
+/* Reflet groupe surdimensionné pour le parallax au scroll */
+html[data-theme="light"] .today-group-card::after {
+  inset: -16% -8%;
+}
+
+/* Feuille modèles — premium monochrome clair */
+html[data-theme="light"] .habit-templates-sheet__title,
+html[data-theme="light"] .habit-templates-custom-card__title,
+html[data-theme="light"] .habit-templates-row__name,
+html[data-theme="light"] .habit-templates-search__input {
+  color: var(--foreground);
+}
+
+html[data-theme="light"] .habit-templates-sheet__subtitle,
+html[data-theme="light"] .habit-templates-custom-card__hint,
+html[data-theme="light"] .habit-templates-section__label,
+html[data-theme="light"] .habit-templates-empty,
+html[data-theme="light"] .habit-templates-search__icon,
+html[data-theme="light"] .habit-templates-search__input::placeholder,
+html[data-theme="light"] .habit-templates-custom-card__chevron,
+html[data-theme="light"] .habit-templates-row__chevron {
+  color: rgba(60, 60, 67, 0.55);
+}
+
+html[data-theme="light"] .habit-templates-sheet__close {
+  border-color: rgba(20, 21, 30, 0.08);
+  border-top-color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(60, 60, 67, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 8px rgba(20, 21, 30, 0.06);
+}
+
+html[data-theme="light"] .habit-templates-sheet__tabs {
+  border-color: rgba(20, 21, 30, 0.08);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .habit-templates-tab {
+  color: rgba(60, 60, 67, 0.55);
+}
+
+html[data-theme="light"] .habit-templates-tab:hover {
+  color: rgba(60, 60, 67, 0.82);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+html[data-theme="light"] .habit-templates-tab--active {
+  border-color: rgba(20, 21, 30, 0.1);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 14px rgba(20, 21, 30, 0.08);
+}
+
+html[data-theme="light"] .habit-templates-custom-card {
+  border-color: rgba(20, 21, 30, 0.09);
+  border-top-color: rgba(255, 255, 255, 0.98);
+  border-bottom-color: rgba(20, 21, 30, 0.08);
+  background:
+    radial-gradient(
+      ellipse 90% 70% at 8% -22%,
+      rgba(255, 255, 255, 0.95) 0%,
+      transparent 56%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.58) 46%,
+      rgba(251, 251, 249, 0.78) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 28px rgba(20, 21, 30, 0.08);
+}
+
+html[data-theme="light"] .habit-templates-custom-card__icon {
+  border-color: rgba(20, 21, 30, 0.08);
+  border-top-color: rgba(255, 255, 255, 0.98);
+  background:
+    radial-gradient(
+      circle at 50% 28%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(247, 247, 245, 0.72) 58%,
+      rgba(255, 255, 255, 0.88) 100%
+    );
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 14px rgba(20, 21, 30, 0.06);
+}
+
+html[data-theme="light"] .habit-templates-list {
+  border-color: rgba(20, 21, 30, 0.08);
+  border-top-color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .habit-templates-row {
+  border-bottom-color: rgba(20, 21, 30, 0.06);
+}
+
+html[data-theme="light"] .habit-templates-row__main:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+html[data-theme="light"] .habit-templates-row__add {
+  border-color: rgba(20, 21, 30, 0.1);
+  border-top-color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 8px rgba(20, 21, 30, 0.06);
+}
+
+html[data-theme="light"] .habit-templates-search,
+html[data-theme="light"] .habit-templates-search--prominent {
+  border-color: rgba(20, 21, 30, 0.09);
+  border-top-color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+html[data-theme="light"] .habit-templates-sheet__search-wrap {
+  border-top-color: rgba(20, 21, 30, 0.06);
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.42) 28%);
+}
+
+html[data-theme="light"] .create-habit-modal__cancel {
+  border-color: rgba(20, 21, 30, 0.09) !important;
+  border-top-color: rgba(255, 255, 255, 0.95) !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  color: rgba(60, 60, 67, 0.62) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 8px rgba(20, 21, 30, 0.05);
+}
+
+html[data-theme="light"] .create-habit-modal__cancel:hover {
+  background: rgba(255, 255, 255, 0.82) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet h2,
+html[data-theme="light"] .create-habit-modal__sheet .glass-dark {
+  color: var(--foreground);
 }

@@ -2,174 +2,115 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { LiquidGlassCanvas } from "@/components/ui/LiquidGlassCanvas";
 import { addDaysUtc, todayUtcString } from "@/lib/dates";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import type { DayCompletionStatus } from "@/lib/day-completion";
 
 type DateStripProps = {
   selectedDate: string;
   completionByDay?: Record<string, DayCompletionStatus>;
-  /** % d'habitudes complétées pour le jour sélectionné. */
-  selectedDayCompletionPct?: number;
 };
 
 const DAYS_EACH_SIDE = 3;
 
-function dayLabel(iso: string): string {
+function dayLabelShort(iso: string): string {
   const d = new Date(Date.parse(`${iso}T12:00:00.000Z`));
-  return d.toLocaleDateString("fr-FR", {
-    weekday: "short",
-    timeZone: "UTC",
-  });
+  const label = d
+    .toLocaleDateString("fr-FR", { weekday: "short", timeZone: "UTC" })
+    .replace(/\.$/, "");
+  return label.slice(0, 3).toUpperCase();
 }
 
 function dayNumber(iso: string): number {
   return new Date(Date.parse(`${iso}T12:00:00.000Z`)).getUTCDate();
 }
 
-function dayLabelActive(iso: string): string {
-  const label = dayLabel(iso).replace(/\.$/, "");
-  return label.slice(0, 3).toUpperCase();
+function DateStripTodayNum({ num }: { num: number }) {
+  return (
+    <span className="date-strip-day__num date-strip-day__num--today">
+      <span className="date-strip-day__today-halo motion-breathe-halo" aria-hidden />
+      <span className="date-strip-day__today-ring" aria-hidden />
+      <span className="date-strip-day__today-specular" aria-hidden />
+      <span className="date-strip-day__num-text">{num}</span>
+    </span>
+  );
 }
 
-function dayLabelInactive(iso: string): string {
-  const label = dayLabel(iso).replace(/\s/g, "");
-  if (label.endsWith(".")) {
-    return label.slice(0, 3).toUpperCase() + ".";
-  }
-  return `${label.slice(0, 3).toUpperCase()}.`;
-}
-
-function inactiveCircleClass(status: DayCompletionStatus): string {
-  if (status === "full" || status === "partial") {
-    return "date-strip-day-circle--done";
-  }
-  return "date-strip-day-circle--idle";
-}
-
-function InactiveDay({
+function DateStripDay({
   iso,
-  status,
-  isRealToday = false,
+  isSelected,
+  isToday,
 }: {
   iso: string;
-  status: DayCompletionStatus;
-  isRealToday?: boolean;
+  isSelected: boolean;
+  isToday: boolean;
 }) {
   const num = dayNumber(iso);
+  const label = dayLabelShort(iso);
 
   return (
     <Link
       href={`/?date=${iso}`}
       scroll={false}
       className={[
-        "date-strip-inactive-day",
-        isRealToday ? "date-strip-inactive-day--real-today" : "",
+        "date-strip-day motion-press-subtle",
+        isToday ? "date-strip-day--today" : "",
+        isSelected && !isToday ? "date-strip-day--selected" : "",
       ].join(" ")}
-      aria-label={
-        isRealToday
-          ? `Aujourd'hui, ${dayLabelInactive(iso)} ${num}`
-          : `${dayLabelInactive(iso)} ${num}`
-      }
+      aria-current={isSelected ? "date" : undefined}
+      aria-label={`${label} ${num}`}
+      onClick={() => {
+        if (!isSelected) {
+          triggerMotionHaptic("selection", { key: "date-strip" });
+        }
+      }}
     >
-      <span className="date-strip-inactive-day__label">{dayLabelInactive(iso)}</span>
-      <span className="date-strip-inactive-day__circle-wrap">
+      <span
+        className={[
+          "date-strip-day__label",
+          isToday ? "date-strip-day__label--today" : "",
+          isSelected && !isToday ? "date-strip-day__label--selected" : "",
+        ].join(" ")}
+      >
+        {label}
+      </span>
+      {isToday ? (
+        <DateStripTodayNum num={num} />
+      ) : (
         <span
           className={[
-            "date-strip-day-circle",
-            inactiveCircleClass(status),
-            isRealToday ? "date-strip-day-circle--real-today" : "",
+            "date-strip-day__num",
+            isSelected ? "date-strip-day__num--selected" : "date-strip-day__num--idle",
           ].join(" ")}
         >
-          {num}
+          <span className="date-strip-day__num-text">{num}</span>
         </span>
-        {isRealToday ? (
-          <span className="date-strip-today-mark" title="Aujourd'hui" aria-hidden />
-        ) : null}
-      </span>
+      )}
     </Link>
   );
 }
 
-function ActiveDay({
-  iso,
-  selectedDayCompletionPct,
-}: {
-  iso: string;
-  selectedDayCompletionPct: number;
-}) {
-  const num = dayNumber(iso);
-  const pct = Math.min(100, Math.max(0, selectedDayCompletionPct));
-  const rounded = Math.round(pct);
-
-  return (
-    <Link
-      href={`/?date=${iso}`}
-      scroll={false}
-      className="date-strip-active-day"
-      aria-current="date"
-      aria-label={`${dayLabelActive(iso)} ${num}, ${rounded} %`}
-    >
-      <div className="date-capsule-halo" aria-hidden />
-      <div
-        className="date-capsule-active"
-        role="progressbar"
-        aria-valuenow={rounded}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <LiquidGlassCanvas tint={[0.31, 0.27, 0.9]} distortion={0.8} />
-        <span className="date-capsule-day-label">{dayLabelActive(iso)}</span>
-        <span className="date-capsule-day-num">{num}</span>
-        <div className="date-capsule-progress-track" aria-hidden>
-          <div className="date-capsule-bar-fill" style={{ width: `${pct}%` }} />
-        </div>
-        <span className="date-capsule-pct-label">{rounded}%</span>
-      </div>
-    </Link>
-  );
-}
-
-export function DateStrip({
-  selectedDate,
-  completionByDay = {},
-  selectedDayCompletionPct = 0,
-}: DateStripProps) {
-  const { before, after } = useMemo(() => {
-    const past: string[] = [];
-    const future: string[] = [];
-    for (let i = -DAYS_EACH_SIDE; i < 0; i++) {
-      past.push(addDaysUtc(selectedDate, i));
-    }
-    for (let i = 1; i <= DAYS_EACH_SIDE; i++) {
-      future.push(addDaysUtc(selectedDate, i));
-    }
-    return { before: past, after: future };
+export function DateStrip({ selectedDate, completionByDay }: DateStripProps) {
+  const today = todayUtcString();
+  const days = useMemo(() => {
+    const center = selectedDate;
+    return Array.from({ length: DAYS_EACH_SIDE * 2 + 1 }, (_, i) =>
+      addDaysUtc(center, i - DAYS_EACH_SIDE),
+    );
   }, [selectedDate]);
 
-  const todayIso = todayUtcString();
-
   return (
-    <div className="date-strip w-full min-w-0 px-3 pb-1 pt-1">
+    <nav className="date-strip w-full min-w-0" aria-label="Jours de la semaine">
       <div className="date-strip__row">
-        {before.map((iso) => (
-          <InactiveDay
+        {days.map((iso) => (
+          <DateStripDay
             key={iso}
             iso={iso}
-            status={completionByDay[iso] ?? "empty"}
-            isRealToday={iso === todayIso}
-          />
-        ))}
-        <ActiveDay iso={selectedDate} selectedDayCompletionPct={selectedDayCompletionPct} />
-        {after.map((iso) => (
-          <InactiveDay
-            key={iso}
-            iso={iso}
-            status={completionByDay[iso] ?? "empty"}
-            isRealToday={iso === todayIso}
+            isSelected={iso === selectedDate}
+            isToday={iso === today}
           />
         ))}
       </div>
-    </div>
+    </nav>
   );
 }

@@ -201,6 +201,20 @@ export function isTargetReached(current: number, target: number): boolean {
   return current >= target;
 }
 
+/** Timer intégré : uniquement pour les habitudes « durée », pas les coches simples. */
+export function shouldShowHabitTimer(
+  habit: {
+    duration_minutes?: number | null;
+    tracking_mode?: HabitTrackingMode | null;
+  },
+  onceConfig: OnceHabitConfig,
+): boolean {
+  if (habit.duration_minutes == null) return false;
+  if (onceConfig.simpleCheck) return false;
+  if (habit.tracking_mode === "boolean") return false;
+  return onceConfig.trackingMode === "duration" || isDurationHabit(habit);
+}
+
 export function formatIncrementToast(
   step: number,
   unit: string | null | undefined,

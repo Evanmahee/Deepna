@@ -132,10 +132,9 @@ export function HabitDurationDetailBody({
             ].join(" ")}
             style={{
               width: `${progressBarWidth}%`,
-              backgroundColor: accentColor,
               boxShadow:
                 animatedPct > 0
-                  ? `0 0 12px ${habitColorTint(accentColor, 0.45)}`
+                  ? `0 0 14px ${habitColorTint(accentColor, 0.5)}`
                   : undefined,
             }}
           />

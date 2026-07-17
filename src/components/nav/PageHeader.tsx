@@ -23,8 +23,7 @@ type PageHeaderProps = {
   closeHref?: string;
 };
 
-const PRIMARY_BTN =
-  "app-page-header__btn app-page-header__btn--primary text-2xl font-light leading-none";
+const PRIMARY_BTN = "app-page-header__btn app-page-header__btn--primary";
 const GLASS_BTN = "app-page-header__btn app-page-header__btn--glass";
 
 function PageHeaderTitleBlock({
@@ -42,7 +41,7 @@ function PageHeaderTitleBlock({
     <div className="flex min-w-0 items-center gap-3">
       {Icon ? (
         <span className="app-page-header__icon" aria-hidden>
-          <Icon className="h-[19px] w-[19px]" strokeWidth={2.35} />
+          <Icon className="h-[22px] w-[22px]" strokeWidth={2.2} />
         </span>
       ) : null}
       <div className="min-w-0">
@@ -69,7 +68,7 @@ export function PageHeader({
 
   if (centerTitle) {
     return (
-      <header className="app-page-header">
+      <header className="app-page-header app-page-header--centered">
         <div className="app-page-header__inner mx-auto max-w-lg px-4">
           <div className="relative flex h-[38px] items-center justify-between py-4">
             <div className="relative z-10 shrink-0">
@@ -81,7 +80,7 @@ export function PageHeader({
                 <span className="inline-block h-[38px] w-[38px]" aria-hidden />
               )}
             </div>
-            <h1 className="pointer-events-none absolute inset-x-0 text-center text-xl font-semibold leading-[38px] text-white">
+            <h1 className="title-safe-center pointer-events-none absolute inset-x-0 text-center text-xl font-semibold leading-[38px] text-white">
               {title}
             </h1>
             <div className="relative z-10 shrink-0">
@@ -101,7 +100,7 @@ export function PageHeader({
   return (
     <header className="app-page-header">
       <div className="app-page-header__inner mx-auto max-w-lg px-4">
-        <div className="flex items-center justify-between gap-3 py-4">
+        <div className="app-page-header__pill">
           <PageHeaderTitleBlock title={title} subtitle={sub} icon={icon} />
           <div className="shrink-0">
             {action === "add" && useAddMenu ? (
@@ -112,9 +111,7 @@ export function PageHeader({
                 onClick={onAction}
                 className={PRIMARY_BTN}
                 aria-label="Ajouter"
-              >
-                +
-              </button>
+              ></button>
             ) : action === "search" ? (
               <button
                 type="button"
@@ -137,7 +134,6 @@ export function PageHeader({
           </div>
         </div>
       </div>
-      <div className="app-page-header__rule" aria-hidden />
     </header>
   );
 }

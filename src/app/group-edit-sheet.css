@@ -1,0 +1,309 @@
+/* Feuille « Modifier / Transformer le groupe » — thème clair */
+
+html[data-theme="light"] .group-edit-modal__overlay {
+  cursor: pointer;
+}
+
+html[data-theme="light"] .group-edit-sheet {
+  --ges-label: rgba(60, 60, 67, 0.6);
+  --ges-text: #1c1c1e;
+  --ges-secondary: rgba(60, 60, 67, 0.62);
+  --ges-fill: #ffffff;
+  --ges-inset: rgba(118, 118, 128, 0.1);
+  --ges-border: rgba(20, 21, 30, 0.08);
+  --ges-blue: #007aff;
+  --ges-violet: #6d5ff0;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.95);
+  background: #f2f2f7;
+  box-shadow:
+    0 -8px 40px rgba(15, 20, 25, 0.14),
+    0 -1px 0 rgba(255, 255, 255, 0.98) inset;
+  animation: group-edit-sheet-in 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes group-edit-sheet-in {
+  from {
+    opacity: 0.94;
+    transform: translateY(100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html[data-theme="light"] .group-edit-sheet__grabber {
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin: 0.25rem auto 0.875rem;
+  border-radius: 9999px;
+  background: rgba(60, 60, 67, 0.28);
+}
+
+html[data-theme="light"] .group-edit-sheet__title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  color: var(--ges-text);
+}
+
+html[data-theme="light"] .group-edit-sheet__subtitle {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ges-secondary);
+}
+
+html[data-theme="light"] .group-edit-sheet__close {
+  border: none;
+  background: rgba(118, 118, 128, 0.12);
+  color: rgba(60, 60, 67, 0.65);
+}
+
+html[data-theme="light"] .group-edit-sheet__close:hover {
+  background: rgba(118, 118, 128, 0.18);
+  color: var(--ges-text);
+}
+
+html[data-theme="light"] .group-edit-sheet__section {
+  margin-top: 0.875rem;
+  padding: 1rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--ges-border);
+  background: var(--ges-fill);
+  box-shadow: 0 2px 10px rgba(15, 20, 25, 0.04);
+}
+
+html[data-theme="light"] .group-edit-sheet__section-label,
+html[data-theme="light"] .group-edit-sheet__field-label {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: -0.006em;
+  text-transform: none;
+  color: var(--ges-label);
+}
+
+html[data-theme="light"] .group-edit-sheet__field-label {
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+html[data-theme="light"] .group-edit-suggestions-collapse {
+  color: var(--ges-blue);
+}
+
+html[data-theme="light"] .group-edit-suggestions-collapse:hover {
+  color: #0066d6;
+}
+
+html[data-theme="light"] .group-edit-suggestions-block__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ges-label);
+}
+
+html[data-theme="light"] .group-edit-chip {
+  border: 1px solid rgba(20, 21, 30, 0.1);
+  background: var(--ges-inset);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ges-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="light"] .group-edit-chip:hover {
+  background: rgba(118, 118, 128, 0.14);
+}
+
+html[data-theme="light"] .group-edit-chip--more {
+  border-style: dashed;
+  color: var(--ges-secondary);
+}
+
+html[data-theme="light"] .group-edit-habit-card {
+  min-height: 6.25rem;
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 14px rgba(15, 20, 25, 0.05);
+}
+
+html[data-theme="light"] .group-edit-habit-card--new {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: linear-gradient(
+    155deg,
+    rgba(214, 226, 255, 0.95) 0%,
+    rgba(196, 214, 255, 0.88) 100%
+  );
+}
+
+html[data-theme="light"] .group-edit-habit-card--new .group-edit-habit-card__icon {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ges-blue);
+}
+
+html[data-theme="light"] .group-edit-habit-card--new .group-edit-habit-card__title {
+  color: #0066d6;
+}
+
+html[data-theme="light"] .group-edit-habit-card--existing {
+  border-color: rgba(109, 95, 240, 0.28);
+  background: linear-gradient(
+    155deg,
+    rgba(228, 224, 255, 0.95) 0%,
+    rgba(210, 204, 255, 0.88) 100%
+  );
+}
+
+html[data-theme="light"] .group-edit-habit-card--existing .group-edit-habit-card__icon {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ges-violet);
+}
+
+html[data-theme="light"] .group-edit-habit-card--existing .group-edit-habit-card__title {
+  color: #5b4fe8;
+}
+
+html[data-theme="light"] .group-edit-habit-card__hint {
+  color: var(--ges-secondary);
+}
+
+html[data-theme="light"] .group-edit-picker {
+  border: 1px solid var(--ges-border);
+  background: rgba(248, 249, 252, 0.98);
+}
+
+html[data-theme="light"] .group-edit-picker__empty {
+  color: var(--ges-secondary);
+}
+
+html[data-theme="light"] .group-edit-picker__item {
+  color: var(--ges-text);
+}
+
+html[data-theme="light"] .group-edit-picker__item:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .group-edit-name-row {
+  border: 1px solid var(--ges-border);
+  background: var(--ges-inset);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .group-edit-name-row__folder {
+  background: rgba(109, 95, 240, 0.14);
+  color: var(--ges-violet);
+}
+
+html[data-theme="light"] .group-edit-name-row__input {
+  color: var(--ges-text);
+}
+
+html[data-theme="light"] .group-edit-name-row__input::placeholder {
+  color: rgba(60, 60, 67, 0.38);
+}
+
+html[data-theme="light"] .group-edit-name-row__edit {
+  color: rgba(60, 60, 67, 0.45);
+}
+
+html[data-theme="light"] .group-edit-name-row__edit:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ges-text);
+}
+
+html[data-theme="light"] .group-edit-time-field {
+  border: 1px solid var(--ges-border);
+  background: var(--ges-inset);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .group-edit-time-field__clock {
+  color: rgba(60, 60, 67, 0.45);
+}
+
+html[data-theme="light"] .group-edit-time-field__input {
+  color: var(--ges-text);
+}
+
+html[data-theme="light"] .group-edit-time-field__step {
+  color: rgba(60, 60, 67, 0.55);
+}
+
+html[data-theme="light"] .group-edit-time-field__step:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ges-text);
+}
+
+html[data-theme="light"] .group-edit-schedule-arrow {
+  color: rgba(60, 60, 67, 0.35);
+}
+
+html[data-theme="light"] .group-edit-timeline__dash {
+  border-top-color: rgba(60, 60, 67, 0.18);
+}
+
+html[data-theme="light"] .group-edit-timeline__fill {
+  background: linear-gradient(90deg, #007aff 0%, #5ac8fa 100%);
+  box-shadow: 0 0 10px rgba(0, 122, 255, 0.28);
+}
+
+html[data-theme="light"] .group-edit-timeline__handle {
+  border-color: #007aff;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.35);
+}
+
+html[data-theme="light"] .group-edit-timeline__mark {
+  color: rgba(60, 60, 67, 0.45);
+}
+
+html[data-theme="light"] .group-edit-schedule-summary {
+  color: var(--ges-secondary);
+}
+
+html[data-theme="light"] .group-edit-sheet__error {
+  margin-top: 0.875rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 59, 48, 0.08);
+  color: #d70015;
+  text-align: center;
+}
+
+html[data-theme="light"] .group-edit-sheet__footer {
+  margin-top: 1.25rem;
+  padding-top: 0.25rem;
+}
+
+html[data-theme="light"] .group-edit-save-btn {
+  border: none;
+  background: var(--ges-blue);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 122, 255, 0.28);
+}
+
+html[data-theme="light"] .group-edit-save-btn__icon {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+html[data-theme="light"] .group-edit-delete-btn {
+  color: #ff3b30;
+}
+
+html[data-theme="light"] .group-edit-delete-btn:hover:not(:disabled) {
+  background: rgba(255, 59, 48, 0.08);
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="light"] .group-edit-sheet {
+    animation: none;
+  }
+}

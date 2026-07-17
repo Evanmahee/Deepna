@@ -1,4 +1,4 @@
-import { theme } from "@/lib/theme";
+import { BeamsBackground } from "@/components/ui/beams-background";
 
 type GlobalScoreRingProps = {
   pct: number;
@@ -12,14 +12,33 @@ export function GlobalScoreRing({ pct, subtitle }: GlobalScoreRingProps) {
 
   return (
     <div className="stats-ring-card">
+      <BeamsBackground
+        className="stats-ring-card__beams"
+        fillContainer
+        intensity="strong"
+        variant="light"
+      />
       <div className="relative mx-auto h-[9.5rem] w-[9.5rem]">
         <svg className="h-full w-full -rotate-90" viewBox="0 0 140 140" aria-hidden>
+          <defs>
+            <linearGradient
+              id="stats-ring-gradient"
+              gradientUnits="userSpaceOnUse"
+              x1="70"
+              y1="8"
+              x2="132"
+              y2="72"
+            >
+              <stop offset="0%" stopColor="var(--stats-ring-accent, #4d9fff)" />
+              <stop offset="100%" stopColor="var(--stats-ring-accent-end, #6366f1)" />
+            </linearGradient>
+          </defs>
           <circle
             cx="70"
             cy="70"
             r={r}
             fill="none"
-            stroke="rgba(255,255,255,0.07)"
+            className="stats-ring-track"
             strokeWidth="11"
           />
           <circle
@@ -27,16 +46,17 @@ export function GlobalScoreRing({ pct, subtitle }: GlobalScoreRingProps) {
             cy="70"
             r={r}
             fill="none"
-            stroke={theme.primary}
+            stroke="url(#stats-ring-gradient)"
             strokeWidth="11"
             strokeLinecap="round"
             strokeDasharray={c}
             strokeDashoffset={offset}
-            className="stats-ring-progress transition-[stroke-dashoffset] duration-700 ease-out"
+            className="stats-ring-progress transition-[stroke-dashoffset] ease-out"
+            style={{ transitionDuration: "var(--motion-emphasis)" }}
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-[2.75rem] font-bold leading-none tracking-tight text-white">
+          <span className="stats-ring-pct text-[2.75rem] font-bold leading-none tracking-tight">
             {pct}%
           </span>
         </div>

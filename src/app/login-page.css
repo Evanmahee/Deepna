@@ -1,0 +1,154 @@
+/* Login — styles critiques (complète le Tailwind des composants) */
+
+.login-screen {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 100dvh;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: calc(2rem + var(--safe-top, env(safe-area-inset-top, 0px)));
+  padding-right: 1.25rem;
+  padding-bottom: calc(1.75rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding-left: 1.25rem;
+}
+
+.login-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 22.5rem;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 18px 48px rgba(36, 44, 68, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  padding: 1.25rem;
+}
+
+.login-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(72, 78, 96, 0.18);
+  background: #ffffff;
+  padding: 0.75rem 0.875rem;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: #141620;
+  outline: none;
+}
+
+.login-input::placeholder {
+  color: rgba(90, 98, 118, 0.55);
+}
+
+.login-input:focus {
+  border-color: #4d61ff;
+  box-shadow: 0 0 0 3px rgba(77, 97, 255, 0.18);
+}
+
+.login-primary-btn {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-height: 3.125rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.875rem;
+  background: #141620;
+  padding: 0.875rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #ffffff !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.login-primary-btn:disabled {
+  opacity: 0.55;
+}
+
+.login-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  background: rgba(72, 78, 96, 0.08);
+  padding: 0.25rem;
+}
+
+.login-tabs__btn {
+  flex: 1;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgba(72, 78, 96, 0.75);
+}
+
+.login-tabs__btn--active {
+  background: #141620;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(20, 22, 32, 0.22);
+}
+
+.login-google-btn {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-height: 3.125rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  border: 1px solid rgba(72, 78, 96, 0.16);
+  border-radius: 0.875rem;
+  background: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #141620;
+}
+
+.login-google-btn svg {
+  width: 1.125rem !important;
+  height: 1.125rem !important;
+  flex-shrink: 0;
+}
+
+html[data-theme="light"] .login-primary-btn,
+html[data-theme="light"] .login-tabs__btn--active {
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .login-card {
+  background: rgba(22, 24, 32, 0.88);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] .login-input {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f4f6fa;
+}
+
+html[data-theme="dark"] .login-google-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f4f6fa;
+}
+
+html[data-theme="dark"] .login-tabs {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .login-tabs__btn {
+  color: rgba(210, 216, 230, 0.72);
+}

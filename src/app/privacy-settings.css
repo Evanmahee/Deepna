@@ -1,0 +1,59 @@
+/* Confidentialité et données — page pédagogique */
+
+.privacy-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.privacy-settings__intro {
+  margin: 0;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(235, 235, 245, 0.58);
+}
+
+.privacy-settings__block {
+  padding: 0.875rem 1rem;
+}
+
+.privacy-settings__block + .privacy-settings__block {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.privacy-settings__block-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  color: #fff;
+}
+
+.privacy-settings__block-intro {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.58);
+}
+
+.privacy-settings__list {
+  margin: 0.625rem 0 0;
+  padding-left: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.privacy-settings__list-item {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.78);
+}
+
+.privacy-settings__legal-note {
+  margin: 0.75rem 0 0;
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.45);
+}

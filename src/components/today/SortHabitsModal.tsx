@@ -3,11 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, GripHorizontal, Minus, X } from "lucide-react";
+import { GripVertical, Minus, X } from "lucide-react";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import { createClient } from "@/lib/supabase/client";
 import type { HabitRowData, TimeBlockRow } from "@/types/today";
 import { confirmDestructiveAction } from "@/lib/confirm-destructive";
+import { dispatchHabitsOrderChanged } from "@/lib/habit-order-preview";
+import {
+  authedFetch,
+  formatApiError,
+  toActionErrorMessage,
+} from "@/lib/ensure-server-session";
 import { useMounted } from "@/lib/use-mounted";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type SortGroup = {
   timeBlockId: string | null;
@@ -26,36 +35,20 @@ type DragTarget =
   | { kind: "habit"; groupIdx: number; habitIdx: number }
   | { kind: "group"; groupIdx: number };
 
-const BLOCK_COLORS = [
-  "bg-neutral-600",
-  "bg-emerald-500",
-  "bg-rose-500",
-  "bg-blue-500",
-] as const;
+const GROUP_VARIANTS = ["purple", "red", "blue", "amber"] as const;
+type GroupVariant = (typeof GROUP_VARIANTS)[number];
 
-const HABIT_NAME_CLASS: Record<HabitRowData["habit_type"], string> = {
-  good: "text-emerald-400",
-  bad: "text-rose-400",
-  neutral: "text-violet-400",
-};
-
-function formatBlockTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(11, 16);
-  return d.toLocaleTimeString("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
+function groupVariant(groupIdx: number): GroupVariant {
+  return GROUP_VARIANTS[groupIdx % GROUP_VARIANTS.length]!;
 }
 
-function blockTimeLabel(block: TimeBlockRow): string {
-  const start = formatBlockTime(block.starts_at);
-  const end = formatBlockTime(block.ends_at);
-  return `${start}–${end}`;
+function habitRowClass(habit: HabitRowData): string {
+  if (habit.habit_type === "good") return "sort-habits-row--habit-good";
+  if (habit.habit_type === "bad") return "sort-habits-row--habit-bad";
+  return "sort-habits-row--habit-neutral";
 }
 
-function DeleteButton({
+function SortDeleteButton({
   onClick,
   label,
 }: {
@@ -66,21 +59,28 @@ function DeleteButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500 text-white transition-transform active:scale-95"
+      className="sort-habits-row__delete"
       aria-label={label}
+      title="Supprimer"
     >
-      <Minus className="h-3.5 w-3.5" strokeWidth={3} />
+      <Minus className="sort-habits-row__delete-icon" strokeWidth={2.5} aria-hidden />
     </button>
   );
 }
 
-function DragHandle() {
+function SortDragHandle({ label }: { label: string }) {
   return (
-    <GripHorizontal
-      className="h-5 w-5 shrink-0 text-neutral-500"
-      strokeWidth={2}
-      aria-hidden
-    />
+    <span
+      className="sort-habits-row__handle"
+      aria-label={label}
+      title="Déplacer"
+    >
+      <GripVertical
+        className="sort-habits-row__handle-icon"
+        strokeWidth={2.2}
+        aria-hidden
+      />
+    </span>
   );
 }
 
@@ -92,6 +92,7 @@ export function SortHabitsModal({ open, onClose }: SortHabitsModalProps) {
 
 function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  useHideBottomNav();
   const [groups, setGroups] = useState<SortGroup[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("habits");
   const [loading, setLoading] = useState(true);
@@ -203,9 +204,9 @@ function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
 
     setErr(null);
     try {
-      const res = await fetch(`/api/habits/${habit.id}`, { method: "DELETE" });
+      const res = await authedFetch(`/api/habits/${habit.id}`, { method: "DELETE" });
       const j = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(j.error ?? "Suppression impossible");
+      if (!res.ok) throw new Error(formatApiError(res, j.error, "Suppression impossible"));
 
       setGroups((prev) => {
         const copy = prev.map((g) => ({
@@ -216,7 +217,7 @@ function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
         return copy;
       });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     }
   }
 
@@ -227,11 +228,11 @@ function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
 
     setErr(null);
     try {
-      const res = await fetch(`/api/time-blocks/${block.id}`, {
+      const res = await authedFetch(`/api/time-blocks/${block.id}`, {
         method: "DELETE",
       });
       const j = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(j.error ?? "Suppression impossible");
+      if (!res.ok) throw new Error(formatApiError(res, j.error, "Suppression impossible"));
 
       setGroups((prev) => {
         const copy = prev.map((g) => ({
@@ -249,7 +250,7 @@ function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
         return copy;
       });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     }
   }
 
@@ -262,15 +263,15 @@ function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
           .map((g) => g.block?.id)
           .filter((id): id is string => Boolean(id));
 
-        const res = await fetch("/api/time-blocks/reorder", {
+        const res = await authedFetch("/api/time-blocks/reorder", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ block_ids: blockIds }),
         });
         const j = (await res.json()) as { error?: string };
-        if (!res.ok) throw new Error(j.error ?? "Enregistrement impossible");
+        if (!res.ok) throw new Error(formatApiError(res, j.error, "Enregistrement impossible"));
       } else {
-        const res = await fetch("/api/habits/reorder", {
+        const res = await authedFetch("/api/habits/reorder", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -281,13 +282,14 @@ function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
           }),
         });
         const j = (await res.json()) as { error?: string };
-        if (!res.ok) throw new Error(j.error ?? "Enregistrement impossible");
+        if (!res.ok) throw new Error(formatApiError(res, j.error, "Enregistrement impossible"));
       }
 
+      dispatchHabitsOrderChanged();
       onClose();
       router.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -298,192 +300,208 @@ function SortHabitsModalContent({ onClose }: { onClose: () => void }) {
   const canSave =
     viewMode === "groups" ? blockGroups.length > 0 : totalHabits > 0;
 
+  function renderGroupRow(
+    groupIdx: number,
+    block: TimeBlockRow,
+    draggable: boolean,
+  ) {
+    const variant = groupVariant(groupIdx);
+    const isDragging =
+      drag?.kind === "group" && drag.groupIdx === groupIdx;
+
+    return (
+      <li
+        key={block.id}
+        draggable={draggable}
+        onDragStart={() => draggable && setDrag({ kind: "group", groupIdx })}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={() => {
+          if (!drag || drag.kind !== "group") return;
+          moveGroup(drag.groupIdx, groupIdx);
+          setDrag(null);
+        }}
+        onDragEnd={() => setDrag(null)}
+        className={[
+          "sort-habits-row sort-habits-row--group",
+          `sort-habits-row--group-${variant}`,
+          isDragging ? "sort-habits-row--dragging" : "",
+          draggable ? "cursor-grab" : "",
+        ].join(" ")}
+      >
+        <SortDeleteButton
+          label={`Supprimer le groupe ${block.title}`}
+          onClick={() => void deleteBlock(groupIdx)}
+        />
+        <span className="sort-habits-row__emoji" aria-hidden>
+          <HabitEmojiDisplay emoji={block.icon_emoji ?? "📁"} size={20} />
+        </span>
+        <div className="sort-habits-row__body">
+          <p className="sort-habits-row__title truncate">{block.title}</p>
+          <p className="sort-habits-row__subtitle">Groupe horaire</p>
+        </div>
+        {draggable ? (
+          <SortDragHandle label={`Déplacer le groupe ${block.title}`} />
+        ) : (
+          <span className="sort-habits-row__handle sort-habits-row__handle--static" aria-hidden />
+        )}
+      </li>
+    );
+  }
+
+  function renderHabitRow(groupIdx: number, habitIdx: number, habit: HabitRowData) {
+    const isDragging =
+      drag?.kind === "habit" &&
+      drag.groupIdx === groupIdx &&
+      drag.habitIdx === habitIdx;
+
+    return (
+      <li
+        key={habit.id}
+        draggable
+        onDragStart={() => setDrag({ kind: "habit", groupIdx, habitIdx })}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={() => {
+          if (!drag || drag.kind !== "habit") return;
+          moveHabit(drag.groupIdx, drag.habitIdx, groupIdx, habitIdx);
+          setDrag(null);
+        }}
+        onDragEnd={() => setDrag(null)}
+        className={[
+          "sort-habits-row sort-habits-row--habit cursor-grab",
+          habitRowClass(habit),
+          isDragging ? "sort-habits-row--dragging" : "",
+        ].join(" ")}
+      >
+        <SortDeleteButton
+          label={`Supprimer ${habit.name}`}
+          onClick={() => void deleteHabit(groupIdx, habitIdx)}
+        />
+        <span className="sort-habits-row__emoji" aria-hidden>
+          <HabitEmojiDisplay emoji={habit.icon_emoji ?? "•"} size={20} />
+        </span>
+        <div className="sort-habits-row__body">
+          <p className="sort-habits-row__title truncate">{habit.name}</p>
+          <p className="sort-habits-row__subtitle">Habitude</p>
+        </div>
+        <SortDragHandle label={`Déplacer ${habit.name}`} />
+      </li>
+    );
+  }
+
   const habitRows = groups.flatMap((group, groupIdx) => {
     const rows = [];
-
     if (group.block) {
-      const color = BLOCK_COLORS[groupIdx % BLOCK_COLORS.length];
-      rows.push(
-        <li
-          key={`block-${group.block.id}`}
-          className={[
-            "flex items-center gap-3 border-b border-black/10 px-3 py-3",
-            color,
-          ].join(" ")}
-        >
-          <DeleteButton
-            label={`Supprimer le groupe ${blockTimeLabel(group.block)}`}
-            onClick={() => void deleteBlock(groupIdx)}
-          />
-          <span className="text-lg leading-none" aria-hidden>
-            {group.block.icon_emoji ?? "📁"}
-          </span>
-          <p className="min-w-0 flex-1 truncate text-base font-medium text-white">
-            {blockTimeLabel(group.block)}
-          </p>
-          <DragHandle />
-        </li>,
-      );
+      rows.push(renderGroupRow(groupIdx, group.block, false));
     }
-
     for (let habitIdx = 0; habitIdx < group.habits.length; habitIdx++) {
-      const habit = group.habits[habitIdx];
-      rows.push(
-        <li
-          key={habit.id}
-          draggable
-          onDragStart={() => setDrag({ kind: "habit", groupIdx, habitIdx })}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={() => {
-            if (!drag || drag.kind !== "habit") return;
-            moveHabit(drag.groupIdx, drag.habitIdx, groupIdx, habitIdx);
-            setDrag(null);
-          }}
-          onDragEnd={() => setDrag(null)}
-          className="flex cursor-grab items-center gap-3 border-b border-neutral-700/50 px-3 py-3 last:border-b-0 active:cursor-grabbing"
-        >
-          <DeleteButton
-            label={`Supprimer ${habit.name}`}
-            onClick={() => void deleteHabit(groupIdx, habitIdx)}
-          />
-          <span className="text-lg leading-none" aria-hidden>
-            {habit.icon_emoji ?? "•"}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p
-              className={[
-                "truncate text-base font-medium",
-                HABIT_NAME_CLASS[habit.habit_type],
-              ].join(" ")}
-            >
-              {habit.name}
-            </p>
-            <p className="text-xs text-neutral-500">Chaque jour</p>
-          </div>
-          <DragHandle />
-        </li>,
-      );
+      rows.push(renderHabitRow(groupIdx, habitIdx, group.habits[habitIdx]!));
     }
-
     return rows;
   });
 
   return (
-    <div className="glass-sheet-dark fixed inset-0 z-[200] flex flex-col">
-      <header className="grid shrink-0 grid-cols-[2.5rem_1fr_auto] items-center gap-2 px-4 pb-3 pt-4">
-        <button
-          type="button"
-          onClick={onClose}
-          className="glass-dark flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/20 active:scale-95"
-          aria-label="Fermer"
-        >
-          <X className="h-5 w-5" strokeWidth={2.2} />
-        </button>
+    <div className="sort-habits-modal motion-sheet-host fixed inset-0 z-[200] flex flex-col justify-end" data-motion-phase="enter">
+      <button
+        type="button"
+        className="sort-habits-modal__overlay motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
+        aria-label="Fermer"
+        onClick={onClose}
+      />
+      <AppSheetBody expanded className="sort-habits-modal__sheet flex w-full flex-col rounded-t-[32px]">
+        <div className="sort-habits-modal__grabber" aria-hidden />
 
-        <h2 className="truncate text-center text-lg font-semibold text-white">
-          Trier les habitudes
-        </h2>
+        <header className="sort-habits-modal__header sort-habits-modal__header--sticky">
+          <button
+            type="button"
+            onClick={onClose}
+            className="sort-habits-modal__close"
+            aria-label="Fermer"
+          >
+            <X className="h-[1.125rem] w-[1.125rem]" strokeWidth={2.2} />
+          </button>
 
-        <div className="flex items-center justify-end gap-2">
+          <div className="sort-habits-modal__header-center">
+            <h2 className="sort-habits-modal__title">Réorganiser</h2>
+            <div
+              className="sort-habits-modal__segment"
+              role="tablist"
+              aria-label="Vue de réorganisation"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "habits"}
+                className={[
+                  "sort-habits-modal__segment-btn",
+                  viewMode === "habits"
+                    ? "sort-habits-modal__segment-btn--active"
+                    : "",
+                ].join(" ")}
+                onClick={() => setViewMode("habits")}
+              >
+                Habitudes
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "groups"}
+                className={[
+                  "sort-habits-modal__segment-btn",
+                  viewMode === "groups"
+                    ? "sort-habits-modal__segment-btn--active"
+                    : "",
+                ].join(" ")}
+                onClick={() => setViewMode("groups")}
+              >
+                Groupes
+              </button>
+            </div>
+          </div>
+
+          <span className="sort-habits-modal__header-spacer" aria-hidden />
+        </header>
+
+        <div className="sort-habits-modal__body">
+          {loading ? (
+            <p className="sort-habits-modal__empty">Chargement…</p>
+          ) : viewMode === "groups" ? (
+            blockGroups.length === 0 ? (
+              <p className="sort-habits-modal__empty">Aucun groupe à organiser.</p>
+            ) : (
+              <ul className="sort-habits-modal__list">
+                {blockGroups.map((group) =>
+                  renderGroupRow(groups.indexOf(group), group.block!, true),
+                )}
+              </ul>
+            )
+          ) : totalHabits === 0 && blockGroups.length === 0 ? (
+            <div className="sort-habits-modal__empty">
+              Aucune habitude à organiser.
+              <p className="sort-habits-modal__empty-hint">
+                Crée une habitude avec le bouton + pour commencer.
+              </p>
+            </div>
+          ) : habitRows.length === 0 ? (
+            <p className="sort-habits-modal__empty">
+              Aucune habitude dans ces groupes.
+            </p>
+          ) : (
+            <ul className="sort-habits-modal__list">{habitRows}</ul>
+          )}
+        </div>
+
+        <footer className="sort-habits-modal__footer sort-habits-modal__footer--sticky">
+          {err ? <p className="sort-habits-modal__error">{err}</p> : null}
           <button
             type="button"
             disabled={saving || !canSave}
             onClick={() => void save()}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-500 text-white transition-transform active:scale-95 disabled:opacity-40"
-            aria-label="Enregistrer"
+            className="sort-habits-modal__save-btn"
           >
-            <Check className="h-5 w-5" strokeWidth={2.5} />
+            {saving ? "Enregistrement…" : "Enregistrer"}
           </button>
-          <button
-            type="button"
-            onClick={() =>
-              setViewMode((m) => (m === "groups" ? "habits" : "groups"))
-            }
-            className={[
-              "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
-              viewMode === "groups"
-                ? "border-sky-400/60 bg-neutral-800 text-sky-400"
-                : "border-neutral-600 bg-neutral-800/80 text-sky-400/80",
-            ].join(" ")}
-          >
-            Groupes
-          </button>
-        </div>
-      </header>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-        {loading ? (
-          <p className="py-12 text-center text-sm text-neutral-400">
-            Chargement…
-          </p>
-        ) : viewMode === "groups" ? (
-          blockGroups.length === 0 ? (
-            <p className="py-12 text-center text-sm text-neutral-400">
-              Aucun groupe à organiser.
-            </p>
-          ) : (
-            <ul className="glass-dark-subtle overflow-hidden rounded-3xl">
-              {blockGroups.map((group) => {
-                const groupIdx = groups.indexOf(group);
-                const block = group.block!;
-                const color = BLOCK_COLORS[groupIdx % BLOCK_COLORS.length];
-
-                return (
-                  <li
-                    key={block.id}
-                    draggable
-                    onDragStart={() =>
-                      setDrag({ kind: "group", groupIdx })
-                    }
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => {
-                      if (!drag || drag.kind !== "group") return;
-                      moveGroup(drag.groupIdx, groupIdx);
-                      setDrag(null);
-                    }}
-                    onDragEnd={() => setDrag(null)}
-                    className={[
-                      "flex cursor-grab items-center gap-3 border-b border-black/10 px-3 py-3 last:border-b-0 active:cursor-grabbing",
-                      color,
-                    ].join(" ")}
-                  >
-                    <DeleteButton
-                      label={`Supprimer le groupe ${blockTimeLabel(block)}`}
-                      onClick={() => void deleteBlock(groupIdx)}
-                    />
-                    <span className="text-lg leading-none" aria-hidden>
-                      {block.icon_emoji ?? "📁"}
-                    </span>
-                    <p className="min-w-0 flex-1 truncate text-base font-medium text-white">
-                      {blockTimeLabel(block)}
-                    </p>
-                    <DragHandle />
-                  </li>
-                );
-              })}
-            </ul>
-          )
-        ) : totalHabits === 0 && blockGroups.length === 0 ? (
-          <div className="glass-dark-subtle rounded-3xl px-4 py-12 text-center text-sm text-neutral-400">
-            Aucune habitude à organiser.
-            <p className="mt-2 text-xs text-neutral-500">
-              Crée une habitude avec le bouton + pour commencer.
-            </p>
-          </div>
-        ) : habitRows.length === 0 ? (
-          <div className="glass-dark-subtle rounded-3xl px-4 py-12 text-center text-sm text-neutral-400">
-            Aucune habitude dans ces groupes.
-          </div>
-        ) : (
-          <ul className="glass-dark-subtle overflow-hidden rounded-3xl">
-            {habitRows}
-          </ul>
-        )}
-
-        {err ? (
-          <p className="mt-4 text-center text-sm text-rose-400">{err}</p>
-        ) : null}
-      </div>
+        </footer>
+      </AppSheetBody>
     </div>
   );
 }

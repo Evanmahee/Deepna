@@ -1,0 +1,110 @@
+/* ── Palette Notion — thème clair par défaut ─────────────── */
+
+:root {
+  /* Fonds */
+  --notion-bg: #fbfbf9;
+  --notion-bg-alt: #f7f7f5;
+  --notion-surface: #ffffff;
+
+  /* Texte */
+  --notion-text: #1f1f1f;
+  --notion-text-secondary: #787774;
+  --notion-text-tertiary: #9b9a97;
+
+  /* Bordures */
+  --notion-border: rgba(0, 0, 0, 0.08);
+  --notion-border-strong: rgba(0, 0, 0, 0.12);
+
+  /* Accent marque — indigo/violet, usage parcimonieux */
+  --notion-accent: #5b5bd6;
+  --notion-accent-hover: #4f46e5;
+  --notion-accent-soft: rgba(91, 91, 214, 0.12);
+  --notion-accent-glow: rgba(91, 91, 214, 0.28);
+
+  /* Espacement généreux (référence Notion) */
+  --notion-space-page-x: 1.25rem;
+  --notion-space-section: 1.5rem;
+  --notion-space-card: 1rem;
+}
+
+/* Map vers tokens globaux — :root = clair Notion */
+:root {
+  --background: var(--notion-bg);
+  --foreground: var(--notion-text);
+  --border: var(--notion-border);
+  --input-bg: rgba(0, 0, 0, 0.03);
+  --muted: var(--notion-text-secondary);
+  --muted-light: var(--notion-text-tertiary);
+  --caption: var(--notion-text-tertiary);
+  --card: var(--notion-surface);
+  --card-elevated: var(--notion-surface);
+  --habit-card: var(--notion-surface);
+  --accent: var(--notion-accent);
+  --accent-hover: var(--notion-accent-hover);
+  --primary: var(--notion-accent);
+  --primary-deep: #4338ca;
+  --primary-glow: #818cf8;
+  --primary-fg: #ffffff;
+  --focus: var(--notion-text-secondary);
+  --glass-fill: rgba(255, 255, 255, 0.65);
+  --glass-fill-strong: rgba(255, 255, 255, 0.85);
+  --glass-border: var(--notion-border);
+  --glass-blur: 24px;
+  --glass-saturate: 150%;
+  --liquid-highlight: rgba(255, 255, 255, 0.9);
+  --liquid-border: var(--notion-border);
+  --liquid-rim: inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04);
+  --liquid-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 20px 60px rgba(0, 0, 0, 0.08);
+  --sheet-dark: var(--notion-surface);
+  --clarte-card-dark-end: rgba(255, 255, 255, 0.96);
+}
+
+html {
+  color-scheme: light;
+}
+
+/* Thème sombre legacy — opt-in via réglages */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --notion-bg: #0b0d12;
+  --notion-bg-alt: #14181f;
+  --notion-surface: #14181f;
+  --notion-text: #f4f6fa;
+  --notion-text-secondary: #8b95a8;
+  --notion-text-tertiary: #5b6478;
+  --notion-border: rgba(255, 255, 255, 0.09);
+  --notion-border-strong: rgba(255, 255, 255, 0.14);
+  --notion-accent: #4d9fff;
+  --notion-accent-hover: #7fcbff;
+  --notion-accent-soft: rgba(77, 159, 255, 0.16);
+  --notion-accent-glow: rgba(77, 159, 255, 0.38);
+
+  --background: #0b0d12;
+  --foreground: #f4f6fa;
+  --border: rgba(255, 255, 255, 0.09);
+  --input-bg: rgba(255, 255, 255, 0.05);
+  --muted: #8b95a8;
+  --muted-light: #c7cdd9;
+  --caption: #7a8296;
+  --card: #14181f;
+  --card-elevated: #14181f;
+  --habit-card: #14181f;
+  --accent: #4d9fff;
+  --accent-hover: #7fcbff;
+  --primary: #4d9fff;
+  --primary-deep: #2e7fd6;
+  --primary-glow: #7fcbff;
+  --glass-fill: rgba(255, 255, 255, 0.06);
+  --glass-fill-strong: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-blur: 40px;
+  --glass-saturate: 140%;
+  --liquid-highlight: rgba(255, 255, 255, 0.32);
+  --liquid-border: rgba(255, 255, 255, 0.12);
+  --liquid-rim: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  --liquid-float: 0 8px 32px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04);
+  --sheet-dark: #14181f;
+  --clarte-card-dark-end: rgba(21, 24, 32, 0.9);
+}

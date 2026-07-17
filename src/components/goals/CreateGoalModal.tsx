@@ -5,6 +5,8 @@ import { useState } from "react";
 import type { GoalTerm } from "@/types/goals";
 
 import { glassInputClass } from "@/lib/glass";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 const inputClass = `${glassInputClass} placeholder:text-neutral-500`;
 
@@ -28,6 +30,8 @@ function CreateGoalModalForm({
   const [targetDate, setTargetDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useHideBottomNav();
 
   async function submit() {
     setErr(null);
@@ -60,14 +64,14 @@ function CreateGoalModalForm({
   }
 
   return (
-    <div className="glass-overlay fixed inset-0 z-50 flex flex-col justify-end">
+    <div className="glass-overlay motion-sheet-host fixed inset-0 z-50 flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
         className="flex-1 cursor-default"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div className="glass-sheet-dark max-h-[85vh] overflow-y-auto rounded-t-2xl px-4 pb-8 pt-4">
+      <AppSheetBody expanded className="overflow-y-auto rounded-t-2xl px-4 pb-8 pt-4">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
         <h3 className="mb-3 text-lg font-semibold text-white">Nouvel objectif</h3>
         <div className="space-y-3">
@@ -116,7 +120,7 @@ function CreateGoalModalForm({
             {loading ? "…" : "Créer"}
           </button>
         </div>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

@@ -1,0 +1,444 @@
+/* UX roadmap — compteurs envie, recovery, revue hebdo, encouragements */
+
+/* ── Compteurs : carte + bouton Envie (hors du bouton carte) ── */
+.counter-card-wrap {
+  position: relative;
+}
+
+.counter-card-urge-btn {
+  position: absolute;
+  top: 0.875rem;
+  right: 0.875rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-height: 2rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.08)
+  );
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #fff;
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.counter-card-urge-btn:active {
+  transform: scale(0.94);
+}
+
+html[data-theme="light"] .compteurs-page .counter-card-urge-btn {
+  border-color: rgba(77, 97, 255, 0.28);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.82),
+    rgba(244, 246, 252, 0.58)
+  );
+  color: #4d61ff;
+  box-shadow:
+    0 4px 14px rgba(36, 44, 68, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* ── Urge sheet : anneau respiration ── */
+.urge-breath-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 9rem;
+  height: 9rem;
+}
+
+.urge-breath-ring__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.08);
+}
+
+.urge-breath-ring__pulse {
+  position: absolute;
+  inset: 0.625rem;
+  border-radius: 50%;
+  opacity: 0.35;
+  animation: urge-breath-pulse 4s ease-in-out infinite;
+}
+
+.urge-breath-ring--running .urge-breath-ring__pulse {
+  animation-duration: 4s;
+}
+
+.urge-breath-ring__value {
+  position: relative;
+  z-index: 1;
+  font-size: 2.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  line-height: 1;
+}
+
+@keyframes urge-breath-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.55;
+  }
+}
+
+.urge-sheet-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.urge-sheet-step {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.urge-sheet-step--active {
+  transform: scale(1.15);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+/* ── Recovery sheet ── */
+.recovery-sheet {
+  border-top-left-radius: 1.75rem;
+  border-top-right-radius: 1.75rem;
+}
+
+.recovery-action-card {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.875rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: linear-gradient(
+    145deg,
+    rgba(52, 211, 153, 0.16),
+    rgba(52, 211, 153, 0.08)
+  );
+  padding: 0.875rem 1rem;
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+
+.recovery-action-card:active {
+  transform: scale(0.98);
+}
+
+.recovery-action-card__icon {
+  display: flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background: rgba(52, 211, 153, 0.2);
+  color: #6ee7b7;
+}
+
+.recovery-trigger-chip {
+  border-radius: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.recovery-trigger-chip--active {
+  border-color: rgba(52, 211, 153, 0.42);
+  background: rgba(52, 211, 153, 0.18);
+  color: #fff;
+}
+
+/* ── Stats : bandeau revue hebdo ── */
+.stats-weekly-review-cta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: 0.75rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.875rem 1rem;
+  text-align: left;
+  transition: transform 0.15s ease;
+}
+
+.stats-weekly-review-cta:active {
+  transform: scale(0.99);
+}
+
+.stats-weekly-review-cta__icon {
+  display: flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  background: rgba(251, 191, 36, 0.15);
+  color: #fcd34d;
+}
+
+.stats-weekly-review-cta__chevron {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+html[data-theme="light"] .stats-screen .stats-weekly-review-cta {
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(236, 241, 252, 0.5) 46%,
+    rgba(222, 230, 248, 0.44) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+  box-shadow:
+    0 10px 32px rgba(36, 44, 68, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+}
+
+html[data-theme="light"] .stats-screen .stats-weekly-review-cta .text-white {
+  color: #1a1c3d;
+}
+
+html[data-theme="light"] .stats-screen .stats-weekly-review-cta .text-neutral-400 {
+  color: rgba(72, 78, 96, 0.68) !important;
+}
+
+html[data-theme="light"] .stats-screen .stats-weekly-review-cta__icon {
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.1));
+  color: #d97706;
+}
+
+html[data-theme="light"] .stats-screen .stats-weekly-review-cta__chevron {
+  color: rgba(72, 78, 96, 0.45);
+}
+
+/* ── Weekly review sheet ── */
+.weekly-review-sheet {
+  border-top-left-radius: 1.75rem;
+  border-top-right-radius: 1.75rem;
+}
+
+.weekly-review-progress {
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.weekly-review-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fbbf24 0%, #f59e0b 55%, #4d61ff 100%);
+  transition: width 0.35s ease;
+}
+
+.weekly-review-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border-radius: 0.875rem;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.weekly-review-insight--positive {
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  background: rgba(52, 211, 153, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.weekly-review-insight--adjust {
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  background: rgba(251, 191, 36, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.weekly-review-insight--neutral {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.weekly-review-insight__icon {
+  margin-top: 0.125rem;
+  flex-shrink: 0;
+}
+
+.weekly-review-commit {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.8125rem 0.875rem;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #fff;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.weekly-review-commit--active {
+  border-color: rgba(77, 97, 255, 0.45);
+  background: linear-gradient(145deg, #4d61ff, #6366f1);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(77, 97, 255, 0.35);
+}
+
+/* ── Encouragements ── */
+.encourage-member-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.encourage-member-actions--full {
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.encourage-member-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-weight: 600;
+  color: #fff;
+  transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+}
+
+.encourage-member-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.encourage-member-btn:disabled {
+  opacity: 0.45;
+}
+
+.encourage-member-btn--compact {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.375rem;
+}
+
+.encourage-member-btn--full {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.6875rem;
+}
+
+.encourage-member-btn--bravo {
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.28), rgba(251, 191, 36, 0.12));
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fcd34d;
+}
+
+.encourage-member-btn--force {
+  background: linear-gradient(145deg, rgba(96, 165, 250, 0.28), rgba(96, 165, 250, 0.12));
+  border-color: rgba(96, 165, 250, 0.32);
+  color: #93c5fd;
+}
+
+.encourage-member-btn--on_y_croit {
+  background: linear-gradient(145deg, rgba(244, 114, 182, 0.28), rgba(244, 114, 182, 0.12));
+  border-color: rgba(244, 114, 182, 0.32);
+  color: #f9a8d4;
+}
+
+.encourage-member-btn--sent {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+html[data-theme="light"] .today-team-rank-row .encourage-member-btn--bravo,
+html[data-theme="light"] .team-settings-member-row .encourage-member-btn--bravo {
+  color: #b45309;
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.35), rgba(251, 191, 36, 0.15));
+}
+
+html[data-theme="light"] .today-team-rank-row .encourage-member-btn--force,
+html[data-theme="light"] .team-settings-member-row .encourage-member-btn--force {
+  color: #2563eb;
+  background: linear-gradient(145deg, rgba(96, 165, 250, 0.35), rgba(96, 165, 250, 0.15));
+}
+
+html[data-theme="light"] .today-team-rank-row .encourage-member-btn--on_y_croit,
+html[data-theme="light"] .team-settings-member-row .encourage-member-btn--on_y_croit {
+  color: #db2777;
+  background: linear-gradient(145deg, rgba(244, 114, 182, 0.35), rgba(244, 114, 182, 0.15));
+}
+
+html[data-theme="light"] .habit-detail-sheet .weekly-review-insight--positive {
+  color: #065f46;
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+html[data-theme="light"] .habit-detail-sheet .weekly-review-insight--adjust {
+  color: #92400e;
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.28);
+}
+
+html[data-theme="light"] .habit-detail-sheet .weekly-review-insight--neutral {
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .habit-detail-sheet .recovery-action-card {
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+html[data-theme="light"] .habit-detail-sheet .recovery-action-card__icon {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+}
+
+html[data-theme="light"] .habit-detail-sheet .recovery-trigger-chip {
+  color: var(--text-primary);
+  background: var(--surface-control);
+  border-color: var(--border-subtle);
+}
+
+html[data-theme="light"] .habit-detail-sheet .recovery-trigger-chip--active {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.14);
+}

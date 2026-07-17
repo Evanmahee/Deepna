@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import {
   TODO_SECTION_EMOJI_OPTIONS,
   TODO_SECTION_EMOJI_QUICK,
@@ -9,7 +10,7 @@ import {
   TODO_SECTION_QUICK_PRESETS,
   type TodoSectionPreset,
 } from "@/lib/todo-section-titles";
-import { soft, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 
 type TodoSectionIdentityFieldsProps = {
   title: string;
@@ -46,7 +47,7 @@ export function TodoSectionIdentityFields({
   const hasMoreEmojis = TODO_SECTION_EMOJI_OPTIONS.length > TODO_SECTION_EMOJI_QUICK.length;
 
   function applyPreset(preset: TodoSectionPreset) {
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     onTitleChange(preset.title);
     onEmojiChange(preset.emoji);
     onApplyPreset?.(preset);
@@ -57,7 +58,7 @@ export function TodoSectionIdentityFields({
 
   function pickEmoji(next: string) {
     if (next === emoji) return;
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     onEmojiChange(next);
     onSelectionFeedback?.();
   }
@@ -103,7 +104,7 @@ export function TodoSectionIdentityFields({
                   className="team-settings-share-icon team-settings-share-icon--habit"
                   aria-hidden
                 >
-                  {preset.emoji}
+                  <HabitEmojiDisplay emoji={preset.emoji} size={18} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="team-settings-share-title truncate">{preset.title}</p>
@@ -120,7 +121,7 @@ export function TodoSectionIdentityFields({
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(soft);
+                triggerMotionHaptic("light");
                 setShowAllPresets(true);
               }}
               className="team-settings-share-row team-settings-share-row--habit w-full text-left"
@@ -160,14 +161,14 @@ export function TodoSectionIdentityFields({
               aria-label={`Emoji ${e}`}
               aria-pressed={emoji === e}
             >
-              {e}
+              <HabitEmojiDisplay emoji={e} size={20} />
             </button>
           ))}
           {hasMoreEmojis && !showAllEmojis ? (
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(soft);
+                triggerMotionHaptic("light");
                 setShowAllEmojis(true);
               }}
               className="team-settings-emoji-btn text-lg font-semibold text-primary-glow"

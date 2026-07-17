@@ -6,13 +6,15 @@ import {
   ChevronDown,
   ChevronRight,
   Crown,
+  Globe,
   Plus,
   Settings2,
   Sparkles,
   UserPlus,
 } from "lucide-react";
 import { useFeedback } from "@/lib/use-feedback";
-import { success, triggerHaptic } from "@/lib/haptics";
+import { authedFetch, formatApiError, toActionErrorMessage } from "@/lib/ensure-server-session";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { PageEmptyState } from "@/components/ui/PageEmptyState";
 import { PageErrorState } from "@/components/ui/PageErrorState";
 import { PageLoadingState } from "@/components/ui/PageLoadingState";
@@ -23,6 +25,7 @@ import {
 } from "@/lib/motivation-groups";
 import { EditMotivationTeamSheet } from "@/components/today/EditMotivationTeamSheet";
 import { PageHeader } from "@/components/nav/PageHeader";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 
 function GroupCard({
   group,
@@ -38,54 +41,69 @@ function GroupCard({
   const you = group.members.find((m) => m.is_you);
 
   return (
-    <article className="glass overflow-hidden rounded-2xl">
+    <article className="partage-team-card glass overflow-hidden rounded-2xl">
       <button
         type="button"
-        onClick={onToggle}
-        className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-white/[0.03]"
+        onClick={() => {
+          triggerMotionHaptic("light", { key: "partage-accordion" });
+          onToggle();
+        }}
+        className="partage-team-card__header motion-press-subtle flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors"
       >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/8 text-2xl">
-          {group.emoji}
+        <span className="partage-team-card__emoji flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+          <HabitEmojiDisplay emoji={group.emoji} size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate text-base font-semibold text-white">{group.name}</h3>
+          <div className="flex items-center gap-1.5">
+            <h3 className="partage-team-card__name truncate text-sm font-semibold">
+              {group.name}
+            </h3>
             {group.your_rank === 1 ? (
-              <Crown className="h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+              <Crown className="partage-team-card__crown h-3.5 w-3.5 shrink-0" aria-hidden />
             ) : null}
           </div>
-          <p className="mt-0.5 text-xs text-neutral-400">
+          <p className="partage-team-card__meta mt-0.5 text-[0.6875rem] leading-tight">
             {group.member_count} membre{group.member_count > 1 ? "s" : ""}
             {you ? ` · toi ${you.today_pct}%` : ""}
           </p>
         </div>
         <ChevronDown
-          className={`h-5 w-5 shrink-0 text-neutral-500 transition-transform ${expanded ? "rotate-180" : ""}`}
+          className={`partage-team-card__chevron today-section-label__chevron h-4 w-4 shrink-0 ${
+            expanded ? "today-section-label__chevron--open" : ""
+          }`}
         />
       </button>
 
-      {expanded ? (
-        <div className="border-t border-white/8 px-4 pb-4 pt-3">
+      <div
+        className={[
+          "motion-accordion-content",
+          expanded ? "motion-accordion-content--open" : "",
+        ].join(" ")}
+        aria-hidden={!expanded}
+      >
+        <div className="motion-accordion-content__inner partage-team-card__panel border-t px-3 pb-3 pt-2.5">
           <button
             type="button"
             onClick={onEdit}
-            className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.07]"
+            className="partage-team-card__settings motion-press-subtle flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <Settings2 className="h-5 w-5" strokeWidth={2} />
+            <span className="partage-team-card__settings-icon partage-icon-well flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
+              <Settings2 className="h-4 w-4" strokeWidth={2} />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-white">
+            <span className="partage-team-card__settings-copy min-w-0 flex-1">
+              <span className="partage-team-card__settings-title block text-sm font-semibold">
                 Réglages de l&apos;équipe
               </span>
-              <span className="mt-0.5 block text-xs text-neutral-500">
-                Membres, code d&apos;invitation, partages, notifications…
+              <span className="partage-team-card__settings-desc mt-0.5 block text-[0.6875rem] leading-snug">
+                Membres, code, partages…
               </span>
             </span>
-            <ChevronRight className="h-5 w-5 shrink-0 text-neutral-500" strokeWidth={2} />
+            <span className="partage-team-card__settings-chevron-wrap partage-inset-well partage-inset-well--round flex h-7 w-7 shrink-0 items-center justify-center">
+              <ChevronRight className="partage-team-card__settings-chevron h-3.5 w-3.5" strokeWidth={2} />
+            </span>
           </button>
         </div>
-      ) : null}
+      </div>
     </article>
   );
 }
@@ -109,6 +127,31 @@ export function PartagePageClient() {
   const [editTeamGroup, setEditTeamGroup] = useState<MotivationGroupWithMembers | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+
+  /** Annule le zoom résiduel iOS après focus d’un champ < 16px / fermeture de formulaire. */
+  function resetIosInputZoom() {
+    if (typeof document === "undefined") return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+    const y = window.scrollY;
+    window.scrollTo(0, y + 1);
+    window.scrollTo(0, y);
+  }
+
+  useEffect(() => {
+    if (!createOpen) resetIosInputZoom();
+  }, [createOpen]);
+
+  useEffect(() => {
+    const onPageShow = () => resetIosInputZoom();
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("focus", onPageShow);
+    resetIosInputZoom();
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("focus", onPageShow);
+    };
+  }, []);
 
   const loadGroups = useCallback(async () => {
     setErr(null);
@@ -176,22 +219,22 @@ export function PartagePageClient() {
 
   const heroCopy = useMemo(() => {
     if (hasGroups) {
-      return "Compare ta journée avec tes proches et garde le rythme ensemble.";
+      return "Compare ta journée avec tes proches et avancez ensemble.";
     }
-    return "Crée une équipe, invite tes potes et transformez la discipline en jeu collectif.";
+    return "Crée une équipe et transformez la discipline en jeu collectif.";
   }, [hasGroups]);
 
   function startCreate() {
     const name = createName.trim();
     if (name.length < 2) {
-      showToast("Choisis un nom d'au moins 2 caractères");
+      showToast("Choisis un nom d'au moins 2 caractères", { type: "error" });
       return;
     }
-    triggerHaptic(success);
+    triggerMotionHaptic("success");
     setCreating(true);
     void (async () => {
       try {
-        const res = await fetch("/api/groups", {
+        const res = await authedFetch("/api/groups", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, emoji: createEmoji }),
@@ -204,9 +247,13 @@ export function PartagePageClient() {
         if (!res.ok) {
           const detail = json.supabase?.message;
           throw new Error(
-            detail
-              ? `${json.error ?? "Création impossible"} (${detail})`
-              : (json.error ?? "Création impossible"),
+            formatApiError(
+              res,
+              detail
+                ? `${json.error ?? "Création impossible"} (${detail})`
+                : json.error,
+              "Création impossible",
+            ),
           );
         }
         if (json.group) {
@@ -215,9 +262,9 @@ export function PartagePageClient() {
         }
         setCreateName("");
         setCreateOpen(false);
-        showToast("Groupe créé — partage le code à tes potes");
+        showToast("Groupe créé — partage le code à tes potes", { type: "success" });
       } catch (e) {
-        showError(e instanceof Error ? e.message : "Erreur");
+        showError(toActionErrorMessage(e));
       } finally {
         setCreating(false);
       }
@@ -229,11 +276,11 @@ export function PartagePageClient() {
   }
 
   function startJoin() {
-    triggerHaptic(success);
+    triggerMotionHaptic("success");
     setJoining(true);
     void (async () => {
       try {
-        const res = await fetch("/api/groups/join", {
+        const res = await authedFetch("/api/groups/join", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ code: normalizeInviteCode(joinCode) }),
@@ -244,7 +291,7 @@ export function PartagePageClient() {
           group_name?: string;
           error?: string;
         };
-        if (!res.ok) throw new Error(json.error ?? "Impossible de rejoindre");
+        if (!res.ok) throw new Error(formatApiError(res, json.error, "Impossible de rejoindre"));
         await load();
         if (json.group_id) setExpandedId(json.group_id);
         setJoinCode("");
@@ -254,7 +301,7 @@ export function PartagePageClient() {
             : `Bienvenue dans ${json.group_name ?? "le groupe"} !`,
         );
       } catch (e) {
-        showError(e instanceof Error ? e.message : "Erreur");
+        showError(toActionErrorMessage(e));
       } finally {
         setJoining(false);
       }
@@ -264,7 +311,7 @@ export function PartagePageClient() {
   async function handleJoin() {
     const code = normalizeInviteCode(joinCode);
     if (code.length < 4) {
-      showToast("Entre un code valide");
+      showToast("Entre un code valide", { type: "error" });
       return;
     }
     startJoin();
@@ -286,7 +333,7 @@ export function PartagePageClient() {
         }}
       />
 
-    <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-6 pb-28">
+    <div className="partage-page-body mx-auto flex w-full max-w-lg flex-col gap-3 pt-3 pb-24">
       {searchOpen ? (
         <input
           type="search"
@@ -294,19 +341,18 @@ export function PartagePageClient() {
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Rechercher une équipe…"
           autoFocus
-          className="glass-input w-full rounded-xl px-3 py-2.5 text-sm"
+          className="partage-search-input glass-input w-full rounded-xl px-3 py-2 text-base"
         />
       ) : null}
 
-      <section className="glass relative overflow-hidden rounded-2xl p-5">
-        <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-primary/15 blur-2xl" />
-        <div className="relative flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/20 text-primary">
-            <Sparkles className="h-5 w-5" strokeWidth={2} />
+      <section className="partage-hero-card">
+        <div className="partage-hero-card__body">
+          <span className="partage-hero-card__icon partage-icon-well flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
+            <Sparkles className="h-4 w-4" strokeWidth={2} />
           </span>
-          <div>
-            <h2 className="text-lg font-semibold text-white">Motivation collective</h2>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-400">{heroCopy}</p>
+          <div className="partage-hero-card__copy min-w-0">
+            <h2 className="partage-hero-card__title">Motivation collective</h2>
+            <p className="partage-hero-card__desc">{heroCopy}</p>
           </div>
         </div>
       </section>
@@ -331,10 +377,8 @@ export function PartagePageClient() {
           retrying={retrying}
         />
       ) : hasGroups ? (
-        <div className="space-y-3">
-          <h3 className="px-1 text-xs font-medium uppercase tracking-wide text-neutral-500">
-            Tes équipes
-          </h3>
+        <div className="partage-teams-section space-y-2">
+          <h3 className="partage-section-label px-1">Tes équipes</h3>
           {visibleGroups.map((group) => (
             <GroupCard
               key={group.id}
@@ -355,25 +399,27 @@ export function PartagePageClient() {
         />
       ) : null}
 
-      <section className="glass rounded-2xl p-4">
-        <div className="flex items-center gap-2 text-white">
-          <UserPlus className="h-4 w-4 text-primary" />
-          <h3 className="text-sm font-semibold">Rejoindre avec un code</h3>
+      <section className="partage-join-card glass rounded-2xl px-3.5 py-3">
+        <div className="partage-join-card__head flex items-center gap-2">
+          <UserPlus className="partage-join-card__icon h-3.5 w-3.5" />
+          <h3 className="partage-join-card__title text-sm font-semibold">
+            Rejoindre avec un code
+          </h3>
         </div>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-2 flex min-w-0 gap-2">
           <input
             type="text"
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            placeholder="Ex. AB12CD"
+            placeholder="EX. 123456"
             maxLength={8}
-            className="glass-input min-w-0 flex-1 rounded-xl px-3 py-2.5 font-mono text-sm uppercase tracking-widest"
+            className="partage-join-card__input glass-input min-w-0 flex-1 rounded-xl px-3 py-2 font-mono text-base uppercase tracking-widest"
           />
           <button
             type="button"
             disabled={joining}
             onClick={() => void handleJoin()}
-            className="btn-primary shrink-0 px-4 py-2.5 text-sm disabled:opacity-50"
+            className="partage-join-card__btn shrink-0"
           >
             {joining ? "…" : "Rejoindre"}
           </button>
@@ -381,7 +427,7 @@ export function PartagePageClient() {
       </section>
 
       {createOpen ? (
-        <section className="glass rounded-2xl p-4">
+        <section className="glass rounded-2xl px-3.5 py-3">
           <h3 className="text-sm font-semibold text-white">Nouvelle équipe</h3>
           <input
             type="text"
@@ -389,30 +435,32 @@ export function PartagePageClient() {
             onChange={(e) => setCreateName(e.target.value)}
             placeholder="Nom du groupe (ex. Run Club)"
             maxLength={40}
-            className="glass-input mt-3 w-full rounded-xl px-3 py-2.5 text-sm"
+            className="glass-input mt-2 w-full rounded-xl px-3 py-2 text-base"
           />
-          <p className="mt-3 text-xs text-neutral-500">Emoji du groupe</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <p className="mt-2 text-xs text-neutral-500">Emoji du groupe</p>
+          <div className="mt-1.5 grid grid-cols-7 gap-1.5">
             {GROUP_EMOJI_OPTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => setCreateEmoji(emoji)}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl transition-all ${
+                className={`flex aspect-square w-full items-center justify-center rounded-xl transition-all ${
                   createEmoji === emoji
                     ? "bg-primary/20 ring-2 ring-primary"
                     : "bg-white/5 hover:bg-white/10"
                 }`}
+                aria-label={`Emoji ${emoji}`}
+                aria-pressed={createEmoji === emoji}
               >
-                {emoji}
+                <HabitEmojiDisplay emoji={emoji} size={18} />
               </button>
             ))}
           </div>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-3 flex gap-2">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="flex-1 rounded-xl border border-white/10 py-2.5 text-sm text-neutral-300"
+              className="flex-1 rounded-xl border border-white/10 py-2 text-sm text-neutral-300"
             >
               Annuler
             </button>
@@ -420,7 +468,7 @@ export function PartagePageClient() {
               type="button"
               disabled={creating}
               onClick={() => void handleCreate()}
-              className="btn-primary flex-1 py-2.5 text-sm disabled:opacity-50"
+              className="btn-primary flex-1 py-2 text-sm disabled:opacity-50"
             >
               {creating ? "Création…" : "Créer"}
             </button>
@@ -430,22 +478,28 @@ export function PartagePageClient() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="btn-primary flex w-full items-center justify-center gap-2 py-3 text-sm font-medium"
+          className="partage-create-btn"
         >
-          <Plus className="h-4 w-4" />
+          <span className="partage-create-btn__icon" aria-hidden>
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+          </span>
           Créer une équipe
         </button>
       )}
 
-      <section className="glass rounded-2xl p-4">
-        <p className="text-sm font-medium text-white">Partage public</p>
-        <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-          En dehors des équipes, tu peux aussi générer un lien public pour montrer ta progression.
-        </p>
-        <Link
-          href="/share"
-          className="mt-3 inline-flex text-sm font-medium text-primary hover:text-primary/90"
-        >
+      <section className="partage-public-card glass rounded-2xl px-3.5 py-3">
+        <div className="partage-public-card__head flex items-start gap-2.5">
+          <span className="partage-public-card__icon" aria-hidden>
+            <Globe className="h-4 w-4" strokeWidth={2} />
+          </span>
+          <div className="min-w-0">
+            <p className="partage-public-card__title text-sm font-medium">Partage public</p>
+            <p className="partage-public-card__desc mt-0.5 text-[0.6875rem] leading-snug">
+              Génère un lien public pour montrer ta progression.
+            </p>
+          </div>
+        </div>
+        <Link href="/share" className="partage-public-card__link mt-2 inline-flex text-sm font-medium">
           Ouvrir les réglages de partage →
         </Link>
       </section>

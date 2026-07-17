@@ -20,14 +20,21 @@ import {
   onceCardLabel,
   onceProgressLabel,
   resolveOnceHabit,
+  shouldShowHabitTimer,
 } from "@/lib/habit-measurable";
 import { findDurationTemplateMatch } from "@/lib/habit-templates";
 import { resolveVividHabitColor } from "@/lib/habit-colors";
 import { celebrateHabitCompletion } from "@/lib/habit-confetti";
 import { confirmDestructiveAction } from "@/lib/confirm-destructive";
-import { confirm, micro, success, triggerHaptic, warning } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+import {
+  authedFetch,
+  formatApiError,
+  toActionErrorMessage,
+} from "@/lib/ensure-server-session";
 import { clearHabitDayMarker, setHabitDayMarker } from "@/lib/habit-day-markers";
-import { habitCardSurfaceStyle, habitEmojiRingPastelStyle, habitPastelAccentHex } from "@/lib/habit-color-utils";
+import { habitEmojiRingPastelStyle } from "@/lib/habit-color-utils";
+import { TodayHabitGlassCardRow } from "@/components/ui/TodayHabitGlassCardRow";
 import { useLongPress } from "@/lib/use-long-press";
 import type { HabitRowData } from "@/types/today";
 
@@ -46,6 +53,8 @@ type HabitRowProps = {
   onDragOver?: (e: React.DragEvent) => void;
   onDrop?: (e: React.DragEvent) => void;
   isDragOver?: boolean;
+  /** Index dans la liste — WebGL limité aux 6 premières cartes visibles. */
+  webGlPriority?: number;
 };
 
 const SWIPE_THRESHOLD = 72;
@@ -66,7 +75,7 @@ async function logAction(
   action: LogAction,
   value?: number,
 ) {
-  const res = await fetch("/api/habits/log", {
+  const res = await authedFetch("/api/habits/log", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ habitId, loggedOn, action, value }),
@@ -77,7 +86,7 @@ async function logAction(
     error?: string;
   };
   if (!res.ok) {
-    throw new Error(json.error ?? "Erreur");
+    throw new Error(formatApiError(res, json.error, "Impossible d'enregistrer"));
   }
   return json;
 }
@@ -96,9 +105,19 @@ export function HabitRow({
   onDragOver,
   onDrop,
   isDragOver = false,
+  webGlPriority,
 }: HabitRowProps) {
   const router = useRouter();
   const { showToast } = useToast();
+
+  const showActionError = useCallback(
+    (error: unknown, fallback = "Impossible d'enregistrer. Réessaie.") => {
+      showToast(toActionErrorMessage(error, fallback), { type: "error" });
+      triggerMotionHaptic("error");
+    },
+    [showToast],
+  );
+
   const colorScheme = useResolvedColorScheme();
   const [pending, setPending] = useState(false);
   const [sweep, setSweep] = useState<"in" | "out" | null>(null);
@@ -115,16 +134,8 @@ export function HabitRow({
   const touchStartX = useRef(0);
   const rowRef = useRef<HTMLDivElement>(null);
   const accentColor = accentColorProp ?? resolveVividHabitColor(habit.icon_color);
-  const cardSurfaceStyle = useMemo(
-    () => ({
-      ...habitCardSurfaceStyle(accentColor, true),
-      ["--habit-accent" as string]: accentColor,
-      ["--habit-accent-pastel" as string]: habitPastelAccentHex(accentColor),
-    }),
-    [accentColor, colorScheme],
-  );
   const emojiRingStyle = useMemo(
-    () => habitEmojiRingPastelStyle(accentColor),
+    () => habitEmojiRingPastelStyle(accentColor, colorScheme),
     [accentColor, colorScheme],
   );
   const completed = completedToday;
@@ -237,9 +248,10 @@ export function HabitRow({
               : 0;
       applyLogResult(confirmedValue, confirmed);
       showToast(confirmed ? "Habitude cochée ✓" : "Habitude décochée");
-    } catch {
+    } catch (e) {
       applyLogResult(prevV, prevC);
       setSweep(null);
+      showActionError(e);
     } finally {
       setPending(false);
     }
@@ -252,6 +264,7 @@ export function HabitRow({
     isMeasurable,
     isOnce,
     showToast,
+    showActionError,
     target,
     fireConfettiIfCompleted,
   ]);
@@ -272,7 +285,7 @@ export function HabitRow({
     }
 
     applyLogResult(optimistic, optimisticDone);
-    triggerHaptic(confirm);
+    triggerMotionHaptic("medium");
     if (optimisticDone && !prevC) {
       fireConfettiIfCompleted(true, false);
     }
@@ -284,15 +297,16 @@ export function HabitRow({
         typeof json.completed === "boolean" ? json.completed : optimisticDone;
       applyLogResult(confirmedValue, confirmed);
       if (confirmed && !prevC) {
-        showToast("Objectif atteint ✓");
+        showToast("Objectif atteint ✓", { type: "success" });
       } else {
         showToast(formatIncrementToast(step, unit));
       }
-    } catch {
+    } catch (e) {
       applyLogResult(prevV, prevC);
       setSweep(null);
       setIncrementFlash(false);
       setPlusCompleteFlash(false);
+      showActionError(e);
     } finally {
       setPending(false);
     }
@@ -304,6 +318,7 @@ export function HabitRow({
     incrementStep,
     logDate,
     showToast,
+    showActionError,
     target,
     unit,
     fireConfettiIfCompleted,
@@ -317,7 +332,7 @@ export function HabitRow({
       if (done && !prevC) {
         fireConfettiIfCompleted(true, false);
       } else if (done && prevC) {
-        triggerHaptic(success);
+        triggerMotionHaptic("success");
       }
       try {
         const json = await logAction(habit.id, logDate, "set_value", value);
@@ -328,15 +343,16 @@ export function HabitRow({
         if (confirmed && !prevC) {
           triggerSweep("in");
           setCheckPop(true);
-          showToast("Objectif atteint ✓");
+          showToast("Objectif atteint ✓", { type: "success" });
         } else if (!confirmed && prevC) {
           triggerSweep("out");
         }
-      } catch {
+      } catch (e) {
         applyLogResult(prevV, prevC);
+        showActionError(e);
       }
     },
-    [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, fireConfettiIfCompleted],
+    [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, showActionError, fireConfettiIfCompleted],
   );
 
   const finishOnce = useCallback(
@@ -347,7 +363,7 @@ export function HabitRow({
       if (!prevC) {
         fireConfettiIfCompleted(true, false);
       } else {
-        triggerHaptic(success);
+        triggerMotionHaptic("success");
       }
       setPending(true);
       try {
@@ -360,22 +376,23 @@ export function HabitRow({
           triggerSweep("in");
           setCheckPop(true);
         }
-        showToast("Habitude terminée ✓");
+        showToast("Habitude terminée ✓", { type: "success" });
         setDetailOpen(false);
-      } catch {
+      } catch (e) {
         applyLogResult(prevV, prevC);
+        showActionError(e);
       } finally {
         setPending(false);
       }
     },
-    [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, fireConfettiIfCompleted],
+    [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, showActionError, fireConfettiIfCompleted],
   );
 
   const skipDay = useCallback(async () => {
     const prevC = completedToday;
     const prevV = currentValue;
     applyLogResult(0, false);
-    triggerHaptic(micro);
+    triggerMotionHaptic("light");
     try {
       const json = await logAction(habit.id, logDate, "skip");
       const confirmed =
@@ -383,28 +400,29 @@ export function HabitRow({
       const confirmedValue = typeof json.value === "number" ? json.value : 0;
       applyLogResult(confirmedValue, confirmed);
       setHabitDayMarker(habit.id, logDate, "skipped");
-      showToast("Journée sautée");
+      showToast("Journée sautée", { type: "warning" });
       setActionSheetOpen(false);
-    } catch {
+    } catch (e) {
       applyLogResult(prevV, prevC);
+      showActionError(e);
     }
-  }, [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast]);
+  }, [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, showActionError]);
 
   const resetDay = useCallback(async () => {
     await setQuantity(0, false);
-    showToast("Valeur réinitialisée");
+    showToast("Valeur réinitialisée", { type: "info" });
   }, [setQuantity, showToast]);
 
   const completeDay = useCallback(async () => {
     await setQuantity(target, true);
-    showToast("Objectif atteint ✓");
+    showToast("Objectif atteint ✓", { type: "success" });
   }, [setQuantity, showToast, target]);
 
   const failDay = useCallback(async () => {
     const prevC = completedToday;
     const prevV = currentValue;
     applyLogResult(0, false);
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     try {
       const json = await logAction(habit.id, logDate, "fail");
       const confirmedValue = typeof json.value === "number" ? json.value : 0;
@@ -412,16 +430,17 @@ export function HabitRow({
         typeof json.completed === "boolean" ? json.completed : false;
       applyLogResult(confirmedValue, confirmed);
       setHabitDayMarker(habit.id, logDate, "failed");
-      showToast("Progression annulée");
+      showToast("Progression annulée", { type: "warning" });
       setActionSheetOpen(false);
-    } catch {
+    } catch (e) {
       applyLogResult(prevV, prevC);
+      showActionError(e);
     }
-  }, [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast]);
+  }, [applyLogResult, completedToday, currentValue, habit.id, logDate, showToast, showActionError]);
 
   async function duplicateHabit() {
-    triggerHaptic(confirm);
-    const res = await fetch("/api/habits", {
+    triggerMotionHaptic("medium");
+    const res = await authedFetch("/api/habits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -443,41 +462,41 @@ export function HabitRow({
     });
     const j = (await res.json()) as { error?: string };
     if (!res.ok) {
-      throw new Error(j.error ?? "Duplication impossible");
+      throw new Error(formatApiError(res, j.error, "Duplication impossible"));
     }
-    showToast("Habitude dupliquée");
+    showToast("Habitude dupliquée", { type: "success" });
     router.refresh();
   }
 
   async function resetHistory() {
-    triggerHaptic(warning);
-    const res = await fetch(`/api/habits/${habit.id}/history`, {
+    triggerMotionHaptic("warning");
+    const res = await authedFetch(`/api/habits/${habit.id}/history`, {
       method: "DELETE",
     });
     const j = (await res.json()) as { error?: string };
     if (!res.ok) {
-      throw new Error(j.error ?? "Réinitialisation impossible");
+      throw new Error(formatApiError(res, j.error, "Réinitialisation impossible"));
     }
-    showToast("Historique réinitialisé");
+    showToast("Historique réinitialisé", { type: "warning" });
     router.refresh();
   }
 
   async function archiveHabit() {
     setBusy(true);
     try {
-      const res = await fetch(`/api/habits/${habit.id}`, {
+      const res = await authedFetch(`/api/habits/${habit.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ archived: true }),
       });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) {
-        throw new Error(j.error ?? "Archivage impossible");
+        throw new Error(formatApiError(res, j.error, "Archivage impossible"));
       }
-      showToast("Habitude archivée");
+      showToast("Habitude archivée", { type: "warning" });
       router.refresh();
-    } catch {
-      /* silencieux */
+    } catch (e) {
+      showActionError(e, "Archivage impossible");
     } finally {
       setBusy(false);
     }
@@ -485,18 +504,18 @@ export function HabitRow({
 
   async function deleteHabit() {
     if (!confirmDestructiveAction("supprimer", `« ${habit.name} »`)) return;
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     setBusy(true);
     try {
-      const res = await fetch(`/api/habits/${habit.id}`, { method: "DELETE" });
+      const res = await authedFetch(`/api/habits/${habit.id}`, { method: "DELETE" });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) {
-        throw new Error(j.error ?? "Suppression impossible");
+        throw new Error(formatApiError(res, j.error, "Suppression impossible"));
       }
-      showToast("Habitude supprimée");
+      showToast("Habitude supprimée", { type: "warning" });
       router.refresh();
-    } catch {
-      /* silencieux */
+    } catch (e) {
+      showActionError(e, "Suppression impossible");
     } finally {
       setBusy(false);
     }
@@ -511,7 +530,7 @@ export function HabitRow({
     const endX = e.changedTouches[0]?.clientX ?? 0;
     const deltaX = endX - touchStartX.current;
     if (deltaX < -SWIPE_THRESHOLD && !didLongPress()) {
-      triggerHaptic(micro);
+      triggerMotionHaptic("light");
       setMenuOpen(true);
     }
     longPressProps.onTouchEnd?.(e);
@@ -523,7 +542,7 @@ export function HabitRow({
     }
     setBusy(true);
     try {
-      const res = await fetch(`/api/habits/${habit.id}`, {
+      const res = await authedFetch(`/api/habits/${habit.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -535,9 +554,14 @@ export function HabitRow({
       });
       if (res.ok) {
         router.refresh();
+      } else {
+        const j = (await res.json()) as { error?: string };
+        showActionError(
+          new Error(formatApiError(res, j.error, "Enregistrement impossible")),
+        );
       }
-    } catch {
-      /* ouvre le sheet quand même avec les valeurs résolues */
+    } catch (e) {
+      showActionError(e, "Enregistrement impossible");
     } finally {
       setBusy(false);
     }
@@ -590,18 +614,7 @@ export function HabitRow({
     void increment();
   }
 
-  const progressPct =
-    target > 0 ? Math.min(100, Math.max(0, (currentValue / target) * 100)) : 0;
-
-  const cardClassName = `today-surface-card today-surface-card--habit relative select-none text-white ${dimmed ? "opacity-55 saturate-[0.4]" : ""} ${busy ? "pointer-events-none opacity-40" : ""} ${isDragOver ? "ring-2 ring-primary" : ""}`;
-
-  const displayProgressPct = isMeasurable
-    ? progressPct
-    : completed
-      ? 100
-      : currentValue > 0 && target > 0
-        ? Math.min(100, (currentValue / target) * 100)
-        : 0;
+  const cardClassName = `${dimmed ? "opacity-55 saturate-[0.4]" : ""} ${busy ? "pointer-events-none opacity-40" : ""} ${isDragOver ? "ring-2 ring-primary" : ""}`.trim();
 
   const sweepOverlay = sweep ? (
     <span
@@ -617,15 +630,7 @@ export function HabitRow({
     />
   ) : null;
 
-  const iconBlock = (
-    <span
-      className="relative z-10 today-habit-icon"
-      style={emojiRingStyle}
-      aria-hidden
-    >
-      {habit.icon_emoji || "•"}
-    </span>
-  );
+  const iconBlock = habit.icon_emoji || "•";
 
   const subtitleText = isMeasurable
     ? measurableProgressLabel(currentValue, target, unit)
@@ -637,35 +642,7 @@ export function HabitRow({
           : onceCardLabel(onceConfig)
       : "Chaque jour";
 
-  const textBlock = (
-    <div className="relative z-10 min-w-0 flex-1">
-      <p className="truncate text-[0.9375rem] font-semibold leading-tight tracking-tight text-white">
-        {habit.name}
-      </p>
-      <p className="today-habit-subtitle today-habit-subtitle--accent truncate">
-        {subtitleText}
-      </p>
-      <div className="today-habit-card__progress" aria-hidden>
-        <span
-          className="today-habit-card__progress-fill"
-          style={{
-            width: `${displayProgressPct}%`,
-            backgroundColor:
-              displayProgressPct >= 100
-                ? "rgba(255, 255, 255, 0.72)"
-                : accentColor,
-            boxShadow:
-              displayProgressPct > 0
-                ? `0 0 8px color-mix(in srgb, ${accentColor} 45%, transparent)`
-                : undefined,
-          }}
-        />
-      </div>
-    </div>
-  );
-
-  const timerButton =
-    habit.duration_minutes != null ? (
+  const timerButton = shouldShowHabitTimer(habit, onceConfig) ? (
       <button
         type="button"
         data-no-long-press
@@ -717,31 +694,35 @@ export function HabitRow({
   return (
     <>
       {opensDetailSheet ? (
-        <div
+        <TodayHabitGlassCardRow
           ref={rowRef}
-          {...longPressProps}
-          draggable={draggable}
-          onDragStart={onDragStart}
-          onDragOver={onDragOver}
-          onDrop={onDrop}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
+          accentColor={accentColor}
+          liquidKind="habit"
+          webGlPriority={webGlPriority}
+          emoji={iconBlock}
+          emojiStyle={emojiRingStyle}
+          title={habit.name}
+          subtitle={subtitleText}
           className={cardClassName}
-          style={cardSurfaceStyle}
-        >
-          {sweepOverlay}
-          <button
-            type="button"
-            className="relative z-10 flex min-w-0 flex-1 items-center gap-[0.75rem] text-left"
-            aria-label={`${habit.name}. Clic pour ouvrir le détail, appui long pour modifier.`}
-            onClick={handleBodyClick}
-          >
-            {iconBlock}
-            {textBlock}
-          </button>
-          {timerButton}
-          {actionButton}
-        </div>
+          overlay={sweepOverlay}
+          shellProps={{
+            ...longPressProps,
+            draggable,
+            onDragStart,
+            onDragOver,
+            onDrop,
+            onTouchStart: handleTouchStart,
+            onTouchEnd: handleTouchEnd,
+          }}
+          bodyAriaLabel={`${habit.name}. Clic pour ouvrir le détail, appui long pour modifier.`}
+          onBodyClick={handleBodyClick}
+          trailing={
+            <>
+              {timerButton}
+              {actionButton}
+            </>
+          }
+        />
       ) : null}
 
       <HabitContextMenu

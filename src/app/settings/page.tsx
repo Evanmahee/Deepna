@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsPageHeader } from "@/components/settings/SettingsPageHeader";
 import { SettingsClient } from "@/components/settings/SettingsClient";
+import { PageLoadingState } from "@/components/ui/PageLoadingState";
 
 export const metadata: Metadata = {
   title: "Paramètres — Deepna",
@@ -28,7 +29,9 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
     <div className="min-h-full flex-1">
       <SettingsPageHeader />
       <div className="mx-auto max-w-lg px-3 py-4 pb-28">
-        <Suspense fallback={<p className="text-sm text-neutral-500">…</p>}>
+        <Suspense
+          fallback={<PageLoadingState variant="list" label="Chargement des paramètres…" />}
+        >
           <SettingsClient />
         </Suspense>
       </div>

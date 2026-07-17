@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { ProfileAccountClient } from "@/components/profile/ProfileAccountClient";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type ProfileAccountSheetProps = {
   open: boolean;
@@ -20,10 +21,12 @@ export function ProfileAccountSheet({
   email,
   emailVerified,
 }: ProfileAccountSheetProps) {
+  useHideBottomNav(open);
+
   if (!open) return null;
 
   return (
-    <div className="glass-overlay fixed inset-0 z-[220] flex flex-col justify-end">
+    <div className="glass-overlay motion-sheet-host fixed inset-0 z-[220] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
         className="absolute inset-0"

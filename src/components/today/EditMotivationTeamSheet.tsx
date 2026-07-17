@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { MoreVertical, Plus, Trash2, X } from "lucide-react";
 import {
   GROUP_EMOJI_OPTIONS,
@@ -8,11 +9,23 @@ import {
   type MotivationGroupWithMembers,
 } from "@/lib/motivation-groups";
 import { UserAvatar } from "@/components/profile/UserAvatar";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
+import { GradientButton } from "@/components/ui/gradient-button";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { useFeedback } from "@/lib/use-feedback";
 import { confirmDestructiveAction } from "@/lib/confirm-destructive";
-import { confirm, soft, triggerHaptic, warning } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+import {
+  authedFetch,
+  formatApiError,
+  toActionErrorMessage,
+} from "@/lib/ensure-server-session";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
+import { useMounted } from "@/lib/use-mounted";
 import { CreateHabitModal } from "@/components/today/CreateHabitModal";
 import { CreateCounterModal } from "@/components/compteurs/CreateCounterModal";
+import { EncourageMemberButtons } from "@/components/partage/EncourageMemberButtons";
+import { SettingsIosSwitch } from "@/components/settings/SettingsIos";
 
 type EditMotivationTeamSheetProps = {
   group: MotivationGroupWithMembers | null;
@@ -44,32 +57,6 @@ function shareKindShortLabel(share: MotivationGroupShare): string {
   return "Habitude";
 }
 
-function IosToggle({
-  checked,
-  disabled,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (next: boolean) => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`team-settings-toggle ${checked ? "team-settings-toggle--on" : ""}`}
-    >
-      <span className="team-settings-toggle-knob" aria-hidden />
-    </button>
-  );
-}
-
 export function EditMotivationTeamSheet({
   group,
   onClose,
@@ -87,6 +74,9 @@ export function EditMotivationTeamSheet({
   const [memberMenuId, setMemberMenuId] = useState<string | null>(null);
 
   const open = Boolean(group);
+  const mounted = useMounted();
+
+  useHideBottomNav(open);
 
   useEffect(() => {
     if (!group) return;
@@ -104,7 +94,7 @@ export function EditMotivationTeamSheet({
     setSettingsLoading(true);
     void (async () => {
       try {
-        const settingsRes = await fetch(`/api/groups/${group.id}/settings`, {
+        const settingsRes = await authedFetch(`/api/groups/${group.id}/settings`, {
           signal: controller.signal,
         });
         if (cancelled) return;
@@ -133,26 +123,26 @@ export function EditMotivationTeamSheet({
   const viewerId = group?.members.find((m) => m.is_you)?.user_id;
   const isGroupOwner = viewerId === group?.owner_id;
 
-  if (!open || !group) return null;
-
   const canEditName = isGroupOwner;
 
+  if (!open || !group || !mounted) return null;
+
   async function shareCreatedHabit(habitId: string) {
-    triggerHaptic(confirm);
-    const res = await fetch(`/api/groups/${group!.id}/shares`, {
+    triggerMotionHaptic("medium");
+    const res = await authedFetch(`/api/groups/${group!.id}/shares`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ share_kind: "existing_habit", habit_id: habitId }),
     });
     const json = (await res.json()) as { error?: string };
-    if (!res.ok) throw new Error(json.error ?? "Erreur");
+    if (!res.ok) throw new Error(formatApiError(res, json.error, "Erreur"));
     showToast("Habitude ajoutée au groupe");
     onUpdated();
   }
 
   async function shareCreatedCounter(counterId: string) {
-    triggerHaptic(confirm);
-    const res = await fetch(`/api/groups/${group!.id}/shares`, {
+    triggerMotionHaptic("medium");
+    const res = await authedFetch(`/api/groups/${group!.id}/shares`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -161,7 +151,7 @@ export function EditMotivationTeamSheet({
       }),
     });
     const json = (await res.json()) as { error?: string };
-    if (!res.ok) throw new Error(json.error ?? "Erreur");
+    if (!res.ok) throw new Error(formatApiError(res, json.error, "Erreur"));
     showToast("Compteur ajouté au groupe");
     onUpdated();
   }
@@ -171,15 +161,15 @@ export function EditMotivationTeamSheet({
     if (!confirmDestructiveAction("retirer", `« ${share.title} » du groupe`)) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/groups/${group!.id}/shares/${share.id}`, {
+      const res = await authedFetch(`/api/groups/${group!.id}/shares/${share.id}`, {
         method: "DELETE",
       });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Erreur");
+      if (!res.ok) throw new Error(formatApiError(res, json.error, "Erreur"));
       showToast("Retiré du groupe");
       onUpdated();
     } catch (e) {
-      showError(e instanceof Error ? e.message : "Erreur");
+      showError(toActionErrorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -190,15 +180,15 @@ export function EditMotivationTeamSheet({
     setMemberMenuId(null);
     setSaving(true);
     try {
-      const res = await fetch(`/api/groups/${group!.id}/members/${userId}`, {
+      const res = await authedFetch(`/api/groups/${group!.id}/members/${userId}`, {
         method: "DELETE",
       });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Erreur");
+      if (!res.ok) throw new Error(formatApiError(res, json.error, "Erreur"));
       showToast(`${displayName} a été retiré(e)`);
       onUpdated();
     } catch (e) {
-      showError(e instanceof Error ? e.message : "Erreur");
+      showError(toActionErrorMessage(e));
     } finally {
       setSaving(false);
     }
@@ -206,38 +196,38 @@ export function EditMotivationTeamSheet({
 
   function handleExpelMember(userId: string, displayName: string) {
     if (!confirmDestructiveAction("retirer", `${displayName} du groupe`)) return;
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     void expelMember(userId, displayName);
   }
 
   function handleLeaveGroup() {
     if (!confirmDestructiveAction("quitter", "cette équipe")) return;
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     void leaveGroup();
   }
 
   async function leaveGroup() {
     setSaving(true);
     try {
-      const res = await fetch(`/api/groups/${group!.id}`, { method: "DELETE" });
+      const res = await authedFetch(`/api/groups/${group!.id}`, { method: "DELETE" });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? "Erreur");
+      if (!res.ok) throw new Error(formatApiError(res, json.error, "Erreur"));
       showToast("Tu as quitté l'équipe");
       onUpdated();
       onClose();
     } catch (e) {
-      showError(e instanceof Error ? e.message : "Erreur");
+      showError(toActionErrorMessage(e));
     } finally {
       setSaving(false);
     }
   }
 
   function copyInviteCode() {
-    triggerHaptic(confirm);
+    triggerMotionHaptic("medium");
     void (async () => {
       try {
         await navigator.clipboard.writeText(group!.invite_code);
-        showToast("Code d'invitation copié");
+        showToast("Code d'invitation copié", { type: "success" });
       } catch {
         showToast(group!.invite_code);
       }
@@ -245,7 +235,7 @@ export function EditMotivationTeamSheet({
   }
 
   function handleSaveAll() {
-    triggerHaptic(soft);
+    triggerMotionHaptic("light");
     void saveAll();
   }
 
@@ -257,13 +247,13 @@ export function EditMotivationTeamSheet({
       if (canEditName && (name.trim() !== group!.name || emoji !== group!.emoji)) {
         const trimmed = name.trim();
         if (trimmed.length < 2) {
-          showToast("Nom trop court");
+          showToast("Nom trop court", { type: "error" });
           setSaving(false);
           return;
         }
         tasks.push({
           label: "groupe",
-          promise: fetch(`/api/groups/${group!.id}`, {
+          promise: authedFetch(`/api/groups/${group!.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: trimmed, emoji }),
@@ -274,7 +264,7 @@ export function EditMotivationTeamSheet({
       if (settingsAvailable) {
         tasks.push({
           label: "notifications",
-          promise: fetch(`/api/groups/${group!.id}/settings`, {
+          promise: authedFetch(`/api/groups/${group!.id}/settings`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ notify_peer_complete: notifyPeers }),
@@ -307,38 +297,43 @@ export function EditMotivationTeamSheet({
 
       if (failures.length > 0) {
         const json = (await failures[0]!.res.json()) as { error?: string };
-        showToast(json.error ?? "Une partie n'a pas pu être enregistrée");
+        showToast(json.error ?? "Une partie n'a pas pu être enregistrée", { type: "error" });
       } else {
-        showToast("Modifications enregistrées");
+        showToast("Modifications enregistrées", { type: "success" });
       }
 
       onUpdated();
       onClose();
     } catch (e) {
-      showError(e instanceof Error ? e.message : "Erreur");
+      showError(toActionErrorMessage(e));
     } finally {
       setSaving(false);
     }
   }
 
-  return (
+  return createPortal(
     <>
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+    <div
+      className="motion-sheet-host glass-overlay fixed inset-0 z-[300] flex flex-col justify-end sm:items-center sm:justify-center"
+      data-motion-phase="enter"
+    >
       <button
         type="button"
-        className="absolute inset-0 bg-black/60"
+        className="motion-sheet-backdrop team-settings-overlay absolute inset-0 z-0 bg-black/60"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div className="team-settings-sheet">
+      <AppSheetBody
+        expanded
+        scrollable
+        className="team-settings-sheet relative z-[1] w-full max-w-lg"
+      >
+        <div className="team-settings-sheet__grabber" aria-hidden />
         <header className="team-settings-header">
           <span className="team-settings-header__icon" aria-hidden>
-            {group.emoji}
+            <HabitEmojiDisplay emoji={emoji} size={22} />
           </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="team-settings-header__title truncate">{group.name}</h2>
-            <p className="team-settings-header__subtitle">Réglages de l&apos;équipe</p>
-          </div>
+          <h2 className="team-settings-header__title">Réglages de l&apos;équipe</h2>
           <button
             type="button"
             className="team-settings-close"
@@ -351,131 +346,142 @@ export function EditMotivationTeamSheet({
 
         <section className="team-settings-section">
           <p className="team-settings-section-label">Habitudes & compteurs</p>
-          {group.shares.length > 0 ? (
-            <ul className="team-settings-shares">
-              {group.shares.map((share) => {
-                const visual = shareVisualKind(share);
-                const removable = canRemoveShare(share, viewerId, isGroupOwner);
-                return (
-                  <li
-                    key={share.id}
-                    className={`team-settings-share-row team-settings-share-row--${visual}`}
-                  >
-                    <span
-                      className={`team-settings-share-icon team-settings-share-icon--${visual}`}
-                      aria-hidden
+          <div className="team-settings-section-card team-settings-section-card--flush">
+            {group.shares.length > 0 ? (
+              <ul className="team-settings-shares team-settings-shares--grouped">
+                {group.shares.map((share) => {
+                  const visual = shareVisualKind(share);
+                  const removable = canRemoveShare(share, viewerId, isGroupOwner);
+                  return (
+                    <li
+                      key={share.id}
+                      className={`team-settings-share-row team-settings-share-row--${visual}`}
                     >
-                      {share.icon_emoji ?? "⭐"}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="team-settings-share-title truncate">{share.title}</p>
-                      <p
-                        className={`team-settings-share-kind team-settings-share-kind--${visual}`}
+                      <span
+                        className={`team-settings-share-icon team-settings-share-icon--${visual}`}
+                        aria-hidden
                       >
-                        {shareKindShortLabel(share)}
-                      </p>
-                    </div>
-                    {removable ? (
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void removeShare(share)}
-                        className="team-settings-share-remove"
-                        aria-label={`Retirer ${share.title}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
-                      </button>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="team-settings-empty">Aucun élément dans ce groupe.</p>
-          )}
+                        <HabitEmojiDisplay emoji={share.icon_emoji ?? "⭐"} size={18} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="team-settings-share-title truncate">{share.title}</p>
+                        <p
+                          className={`team-settings-share-kind team-settings-share-kind--${visual}`}
+                        >
+                          {shareKindShortLabel(share)}
+                        </p>
+                      </div>
+                      {removable ? (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void removeShare(share)}
+                          className="team-settings-share-remove"
+                          aria-label={`Retirer ${share.title}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="team-settings-empty">Aucun élément dans ce groupe.</p>
+            )}
+          </div>
         </section>
 
         <section className="team-settings-section">
           <p className="team-settings-section-label">Ajouter au groupe</p>
-          <div className="team-settings-add-grid team-settings-add-grid--two">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                triggerHaptic(confirm);
-                setCreateHabitOpen(true);
-              }}
-              className="team-settings-add-btn team-settings-add-btn--habit"
-            >
-              <span className="team-settings-add-btn__icon" aria-hidden>
-                <Plus className="h-4 w-4" strokeWidth={2} />
-              </span>
-              <span className="team-settings-add-btn__label">Habitude</span>
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                triggerHaptic(confirm);
-                setCreateCounterOpen(true);
-              }}
-              className="team-settings-add-btn team-settings-add-btn--counter"
-            >
-              <span className="team-settings-add-btn__icon" aria-hidden>
-                <Plus className="h-4 w-4" strokeWidth={2} />
-              </span>
-              <span className="team-settings-add-btn__label">Compteur</span>
-            </button>
+          <div className="team-settings-section-card">
+            <div className="team-settings-add-grid team-settings-add-grid--two">
+              <GradientButton
+                type="button"
+                variant="habit"
+                disabled={saving}
+                onClick={() => {
+                  triggerMotionHaptic("medium");
+                  setCreateHabitOpen(true);
+                }}
+                className="team-settings-gradient-btn"
+              >
+                <span className="team-settings-gradient-btn__icon" aria-hidden>
+                  <Plus className="h-4 w-4" strokeWidth={2} />
+                </span>
+                <span className="team-settings-gradient-btn__label">Habitude</span>
+              </GradientButton>
+              <GradientButton
+                type="button"
+                variant="counter"
+                disabled={saving}
+                onClick={() => {
+                  triggerMotionHaptic("medium");
+                  setCreateCounterOpen(true);
+                }}
+                className="team-settings-gradient-btn"
+              >
+                <span className="team-settings-gradient-btn__icon" aria-hidden>
+                  <Plus className="h-4 w-4" strokeWidth={2} />
+                </span>
+                <span className="team-settings-gradient-btn__label">Compteur</span>
+              </GradientButton>
+            </div>
           </div>
         </section>
 
         {canEditName ? (
           <section className="team-settings-section">
             <p className="team-settings-section-label">Nom & emoji</p>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={40}
-              className="team-settings-name-input"
-              aria-label="Nom du groupe"
-            />
-            <div className="team-settings-emoji-grid">
-              {GROUP_EMOJI_OPTIONS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => setEmoji(e)}
-                  className={`team-settings-emoji-btn ${
-                    emoji === e ? "team-settings-emoji-btn--selected" : ""
-                  }`}
-                  aria-label={`Emoji ${e}`}
-                  aria-pressed={emoji === e}
-                >
-                  {e}
-                </button>
-              ))}
+            <div className="team-settings-section-card">
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                className="team-settings-name-input"
+                aria-label="Nom du groupe"
+                placeholder="Nom de l'équipe"
+              />
+              <div className="team-settings-emoji-grid">
+                {GROUP_EMOJI_OPTIONS.map((e) => (
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => setEmoji(e)}
+                    className={`team-settings-emoji-btn ${
+                      emoji === e ? "team-settings-emoji-btn--selected" : ""
+                    }`}
+                    aria-label={`Emoji ${e}`}
+                    aria-pressed={emoji === e}
+                  >
+                    <HabitEmojiDisplay emoji={e} size={20} />
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
         ) : null}
 
         <section className="team-settings-section">
           <p className="team-settings-section-label">Notifications</p>
-          <div className="team-settings-toggle-row">
-            <span className="team-settings-toggle-label">
-              Alerte quand un membre termine ses tâches
-            </span>
-            <IosToggle
-              checked={notifyPeers}
-              disabled={settingsLoading || saving || !settingsAvailable}
-              onChange={setNotifyPeers}
-              label="Alerte quand un membre termine ses tâches"
-            />
+          <div className="team-settings-section-card team-settings-section-card--flush">
+            <div className="team-settings-toggle-row">
+              <span className="team-settings-toggle-label">
+                Alerte quand un membre termine ses tâches
+              </span>
+              <SettingsIosSwitch
+                checked={notifyPeers}
+                disabled={settingsLoading || saving || !settingsAvailable}
+                onChange={setNotifyPeers}
+                label="Alerte quand un membre termine ses tâches"
+              />
+            </div>
+            {!settingsLoading && !settingsAvailable ? (
+              <p className="team-settings-hint">
+                Réglages indisponibles — exécute la migration SQL des équipes dans Supabase.
+              </p>
+            ) : null}
           </div>
-          {!settingsLoading && !settingsAvailable ? (
-            <p className="team-settings-hint">
-              Réglages indisponibles — exécute la migration SQL des équipes dans Supabase.
-            </p>
-          ) : null}
         </section>
 
         <section className="team-settings-section">
@@ -491,68 +497,86 @@ export function EditMotivationTeamSheet({
               Inviter
             </button>
           </div>
-          <ul className="team-settings-members">
-            {group.members.map((member) => {
-              const isOwner = member.user_id === group.owner_id;
-              const showMenu = canEditName && !member.is_you && !isOwner;
-              return (
-                <li
-                  key={member.user_id}
-                  className={`team-settings-member-row ${
-                    member.is_you ? "team-settings-member-row--you" : ""
-                  }`}
-                >
-                  <UserAvatar
-                    name={member.display_name}
-                    avatarUrl={member.avatar_url}
-                    size={32}
-                    highlight={member.is_you}
-                  />
-                  <p className="team-settings-member-name truncate">
-                    {member.display_name}
-                    {member.is_you ? (
-                      <span className="text-[var(--ts-muted)]"> (toi)</span>
-                    ) : null}
-                  </p>
-                  {isOwner ? (
-                    <span className="team-settings-creator-badge">Créateur</span>
-                  ) : showMenu ? (
-                    <div className="team-settings-member-menu">
-                      <button
-                        type="button"
-                        className="team-settings-member-menu-btn"
-                        aria-label={`Options pour ${member.display_name}`}
-                        onClick={() =>
-                          setMemberMenuId((id) =>
-                            id === member.user_id ? null : member.user_id,
-                          )
-                        }
-                      >
-                        <MoreVertical className="h-4 w-4" strokeWidth={2} />
-                      </button>
-                      {memberMenuId === member.user_id ? (
-                        <div className="team-settings-member-menu-pop">
-                          <button
-                            type="button"
-                            disabled={saving}
-                            className="team-settings-member-menu-item"
-                            onClick={() =>
-                              handleExpelMember(member.user_id, member.display_name)
-                            }
-                          >
-                            Retirer du groupe
-                          </button>
-                        </div>
+          <div className="team-settings-section-card team-settings-section-card--flush">
+            <ul className="team-settings-members team-settings-members--grouped">
+              {group.members.map((member) => {
+                const isOwner = member.user_id === group.owner_id;
+                const showMenu = canEditName && !member.is_you && !isOwner;
+                return (
+                  <li
+                    key={member.user_id}
+                    className={`team-settings-member-row ${
+                      member.is_you ? "team-settings-member-row--you" : ""
+                    }`}
+                  >
+                    <UserAvatar
+                      name={member.display_name}
+                      avatarUrl={member.avatar_url}
+                      size={32}
+                      highlight={member.is_you}
+                    />
+                    <p className="team-settings-member-name truncate">
+                      {member.display_name}
+                      {member.is_you ? (
+                        <span className="team-settings-member-you"> (toi)</span>
                       ) : null}
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+                    </p>
+                    {!member.is_you ? (
+                      <EncourageMemberButtons
+                        groupId={group.id}
+                        targetUserId={member.user_id}
+                        targetName={member.display_name}
+                        compact
+                      />
+                    ) : null}
+                    {isOwner ? (
+                      <span className="team-settings-creator-badge">Créateur</span>
+                    ) : showMenu ? (
+                      <div className="team-settings-member-menu">
+                        <button
+                          type="button"
+                          className="team-settings-member-menu-btn"
+                          aria-label={`Options pour ${member.display_name}`}
+                          onClick={() =>
+                            setMemberMenuId((id) =>
+                              id === member.user_id ? null : member.user_id,
+                            )
+                          }
+                        >
+                          <MoreVertical className="h-4 w-4" strokeWidth={2} />
+                        </button>
+                        {memberMenuId === member.user_id ? (
+                          <div className="team-settings-member-menu-pop">
+                            <button
+                              type="button"
+                              disabled={saving}
+                              className="team-settings-member-menu-item"
+                              onClick={() =>
+                                handleExpelMember(member.user_id, member.display_name)
+                              }
+                            >
+                              Retirer du groupe
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </section>
 
         <div className="team-settings-actions">
+          <button
+            type="button"
+            disabled={settingsLoading || saving}
+            onClick={handleSaveAll}
+            className="team-settings-save"
+          >
+            Enregistrer
+          </button>
           <button
             type="button"
             disabled={saving}
@@ -561,24 +585,8 @@ export function EditMotivationTeamSheet({
           >
             Quitter l&apos;équipe
           </button>
-          <button
-            type="button"
-            disabled={settingsLoading || saving}
-            onClick={handleSaveAll}
-            className="team-settings-save"
-          >
-            Enregistrer les modifications
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onClose}
-            className="team-settings-close-bottom"
-          >
-            Fermer
-          </button>
         </div>
-      </div>
+      </AppSheetBody>
     </div>
 
     <CreateHabitModal
@@ -589,7 +597,7 @@ export function EditMotivationTeamSheet({
         try {
           await shareCreatedHabit(habit.id);
         } catch (e) {
-          showError(e instanceof Error ? e.message : "Erreur");
+          showError(toActionErrorMessage(e));
         }
       }}
     />
@@ -600,10 +608,11 @@ export function EditMotivationTeamSheet({
         try {
           await shareCreatedCounter(counter.id);
         } catch (e) {
-          showError(e instanceof Error ? e.message : "Erreur");
+          showError(toActionErrorMessage(e));
         }
       }}
     />
-    </>
+    </>,
+    document.body,
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Archive, Flame, Trash2, Wind, X } from "lucide-react";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 import { useMounted } from "@/lib/use-mounted";
 import {
   bestPeriodMs,
@@ -26,25 +27,34 @@ import type { QuitCounterWithPeriods } from "@/types/quit-counters";
 import { LiveCounterDisplay } from "@/components/compteurs/LiveCounterDisplay";
 import { CounterPeriodHistory } from "@/components/compteurs/CounterPeriodHistory";
 import { UrgeSheet, triggerUrgeSheetOpenHaptic } from "@/components/compteurs/UrgeSheet";
-import { warning, confirm, triggerHaptic } from "@/lib/haptics";
+import { RecoverySheet } from "@/components/compteurs/RecoverySheet";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { confirmDestructiveMessage } from "@/lib/confirm-destructive";
+import { useFeedback } from "@/lib/use-feedback";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { authedFetch, formatApiError, toActionErrorMessage } from "@/lib/ensure-server-session";
 
 type CounterDetailSheetProps = {
   counter: QuitCounterWithPeriods | null;
   onClose: () => void;
+  /** Après confirmation de rechute — ouvre Recovery côté page parent ou local. */
+  onRelapseComplete?: (counterId: string) => void;
 };
 
 function CounterDetailContent({
   counter,
   onClose,
+  onRelapseComplete,
 }: {
   counter: QuitCounterWithPeriods;
   onClose: () => void;
+  onRelapseComplete?: (counterId: string) => void;
 }) {
   const router = useRouter();
   const { showToast, showError } = useFeedback();
   const [urgeOpen, setUrgeOpen] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [relapseOpen, setRelapseOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -70,17 +80,23 @@ function CounterDetailContent({
     setBusy(true);
     setErr(null);
     try {
-      const res = await fetch(`/api/quit-counters/${counter.id}/relapse`, {
+      const res = await authedFetch(`/api/quit-counters/${counter.id}/relapse`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ note: note.trim() || null }),
       });
       const j = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(j.error ?? "Erreur");
-      onClose();
+      if (!res.ok) throw new Error(formatApiError(res, j.error, "Erreur"));
+      showToast("Compteur remis à zéro — ton historique reste", { type: "warning" });
+      if (onRelapseComplete) {
+        onRelapseComplete(counter.id);
+      } else {
+        setRecoveryOpen(true);
+        setRelapseOpen(false);
+      }
       router.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -88,7 +104,7 @@ function CounterDetailContent({
 
   function confirmRelapse() {
     if (busy) return;
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     void handleRelapse();
   }
 
@@ -112,7 +128,7 @@ function CounterDetailContent({
 
   function confirmDelete() {
     if (busy) return;
-    triggerHaptic(warning);
+    triggerMotionHaptic("warning");
     void handleDelete();
   }
 
@@ -127,7 +143,7 @@ function CounterDetailContent({
       });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(j.error ?? "Erreur");
-      triggerHaptic(confirm);
+      triggerMotionHaptic("medium");
       showToast(archived ? "Compteur archivé" : "Compteur restauré");
       onClose();
       router.refresh();
@@ -140,16 +156,20 @@ function CounterDetailContent({
 
   return (
     <>
-      <div className="fixed inset-0 z-[220] flex flex-col justify-end">
+      <div
+        className="habit-detail-sheet-portal motion-sheet-host fixed inset-0 z-[220] flex flex-col justify-end"
+        data-motion-phase="enter"
+      >
         <button
           type="button"
-          className="absolute inset-0 glass-overlay"
+          className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
           aria-label="Fermer"
           onClick={onClose}
         />
 
-        <div
-          className="habit-detail-sheet relative mx-auto w-full max-w-lg px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-1.5"
+        <AppSheetBody
+          scrollable
+          className="habit-detail-sheet relative z-10 mx-auto w-full max-w-lg shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-1.5 [-webkit-overflow-scrolling:touch]"
           style={counterSheetStyle(counter)}
           role="dialog"
           aria-modal="true"
@@ -412,7 +432,7 @@ function CounterDetailContent({
               </div>
             )}
           </div>
-        </div>
+        </AppSheetBody>
       </div>
 
       <UrgeSheet
@@ -421,13 +441,41 @@ function CounterDetailContent({
         counter={counter}
         counterLabel={label}
         onClose={() => setUrgeOpen(false)}
+        onHeld={() => {
+          showToast("Belle tenue — tu as géré l'envie", { type: "success" });
+        }}
+        onWantRelapse={() => {
+          setUrgeOpen(false);
+          setRelapseOpen(true);
+        }}
       />
+      {!onRelapseComplete ? (
+        <RecoverySheet
+          open={recoveryOpen}
+          counterLabel={label}
+          onClose={() => {
+            setRecoveryOpen(false);
+            onClose();
+          }}
+          onRestartNow={() => {
+            setRecoveryOpen(false);
+            triggerUrgeSheetOpenHaptic();
+            setUrgeOpen(true);
+          }}
+        />
+      ) : null}
     </>
   );
 }
 
-export function CounterDetailSheet({ counter, onClose }: CounterDetailSheetProps) {
+export function CounterDetailSheet({
+  counter,
+  onClose,
+  onRelapseComplete,
+}: CounterDetailSheetProps) {
   const mounted = useMounted();
+
+  useHideBottomNav(Boolean(counter));
 
   useEffect(() => {
     if (!counter) return;
@@ -441,7 +489,12 @@ export function CounterDetailSheet({ counter, onClose }: CounterDetailSheetProps
   if (!counter || !mounted) return null;
 
   return createPortal(
-    <CounterDetailContent key={counter.id} counter={counter} onClose={onClose} />,
+    <CounterDetailContent
+      key={counter.id}
+      counter={counter}
+      onClose={onClose}
+      onRelapseComplete={onRelapseComplete}
+    />,
     document.body,
   );
 }

@@ -3,7 +3,7 @@ import { PageLoadingState } from "@/components/ui/PageLoadingState";
 
 export default function PartageLoading() {
   return (
-    <div className="min-h-full flex-1">
+    <div className="partage-screen min-h-full flex-1">
       <PageHeader
         title="Partage"
         subtitle="Équipes & motivation collective"

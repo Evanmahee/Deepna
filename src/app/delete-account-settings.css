@@ -1,0 +1,150 @@
+/* Suppression du compte — danger sobre */
+
+.delete-account-sheet__intro {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(235, 235, 245, 0.62);
+}
+
+.delete-account-sheet__section-label {
+  margin: 1rem 0 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(235, 235, 245, 0.42);
+}
+
+.delete-account-sheet__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.delete-account-sheet__list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(235, 235, 245, 0.82);
+}
+
+.delete-account-sheet__list-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: rgba(248, 113, 113, 0.78);
+}
+
+.delete-account-sheet__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(248, 113, 113, 0.22);
+  background: rgba(248, 113, 113, 0.07);
+  padding: 0.75rem 0.875rem;
+}
+
+.delete-account-sheet__warning-icon {
+  flex-shrink: 0;
+  margin-top: 0.0625rem;
+  color: rgba(248, 113, 113, 0.82);
+}
+
+.delete-account-sheet__warning-text {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(255, 220, 220, 0.9);
+}
+
+.delete-account-sheet__export-hint {
+  margin: 0.875rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.52);
+}
+
+.delete-account-sheet__link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--primary-glow);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.delete-account-sheet__confirm-label {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.58);
+}
+
+.delete-account-sheet__confirm-code {
+  font-weight: 650;
+  color: rgba(255, 220, 220, 0.95);
+}
+
+.delete-account-sheet__input {
+  margin-top: 0.625rem;
+}
+
+.delete-account-sheet__error {
+  margin: 0.75rem 0 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  background: rgba(248, 113, 113, 0.08);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+  color: #fca5a5;
+}
+
+.delete-account-sheet__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.delete-account-sheet__btn {
+  flex: 1;
+  border-radius: 0.75rem;
+  padding: 0.6875rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.delete-account-sheet__btn:disabled {
+  opacity: 0.48;
+}
+
+.delete-account-sheet__btn--secondary {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: rgba(235, 235, 245, 0.78);
+}
+
+.delete-account-sheet__btn--primary {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.delete-account-sheet__btn--danger {
+  border: 1px solid rgba(248, 113, 113, 0.32);
+  background: rgba(127, 29, 29, 0.38);
+  color: #fecaca;
+}
+
+.delete-account-sheet__btn--back {
+  flex: 0 1 auto;
+  min-width: 5.5rem;
+}

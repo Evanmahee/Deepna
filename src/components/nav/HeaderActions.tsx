@@ -28,6 +28,9 @@ export function HeaderActions({
 
   const [addOpen, setAddOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
+  const usesHeaderPrimaryPlus = addButtonClassName.includes(
+    "app-page-header__btn--primary",
+  );
 
   function onAdd() {
     if (isProfile) {
@@ -46,7 +49,7 @@ export function HeaderActions({
           className={addButtonClassName}
           aria-label={isProfile ? "Ajouter un objectif" : "Ajouter"}
         >
-          +
+          {usesHeaderPrimaryPlus ? null : "+"}
         </button>
         {showSearch ? (
           <button

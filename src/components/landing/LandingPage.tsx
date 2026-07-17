@@ -42,7 +42,7 @@ const steps = [
 export function LandingPage() {
   return (
     <div className="min-h-full text-white">
-      <section className="landing-hero mx-auto max-w-3xl px-4 pb-16 pt-20 text-center">
+      <section className="landing-hero mx-auto max-w-3xl px-4 pb-16 text-center">
         <h1 className="landing-fade text-5xl font-bold tracking-tight text-white sm:text-6xl">
           Deepna
         </h1>

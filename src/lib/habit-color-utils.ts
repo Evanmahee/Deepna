@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
 import {
+  CLARTE_HABIT_HEX_PALETTE,
   clarteHabitCardBorder,
-  clarteHabitCardGradient,
   clarteHabitCategoryByHex,
 } from "@/lib/clarte-palette";
-import { isLightColorScheme } from "@/lib/color-scheme-runtime";
+import type { ResolvedColorScheme } from "@/lib/color-scheme-prefs";
 import { HABIT_CARD_PALETTE, resolveVividHabitColor } from "@/lib/habit-colors";
 
 export type Rgb = { r: number; g: number; b: number };
@@ -12,8 +12,8 @@ export type Rgb = { r: number; g: number; b: number };
 export const COLOR_SIMILARITY_THRESHOLD = 42;
 
 /** Fond de base pour anneaux emoji — adapté au thème. */
-function habitIconMatteBase(): Rgb {
-  if (isLightColorScheme()) return { r: 255, g: 255, b: 255 };
+function habitIconMatteBase(scheme: ResolvedColorScheme): Rgb {
+  if (scheme === "light") return { r: 255, g: 255, b: 255 };
   return { r: 11, g: 13, b: 18 };
 }
 
@@ -31,6 +31,12 @@ export function hexToRgb(hex: string): Rgb {
     g: Number.parseInt(value.slice(2, 4), 16),
     b: Number.parseInt(value.slice(4, 6), 16),
   };
+}
+
+/** Teinte RGB 0–1 pour LiquidGlassCanvas. */
+export function hexToRgb01(hex: string): [number, number, number] {
+  const { r, g, b } = hexToRgb(resolveVividHabitColor(hex));
+  return [r / 255, g / 255, b / 255];
 }
 
 export function rgbToHex({ r, g, b }: Rgb): string {
@@ -92,10 +98,13 @@ export function pickDistinctHabitColor(options: {
 }
 
 /** Dégradé carte — saturé comme les anciennes cartes pilier. */
-export function habitCardGradientStyle(hex: string): CSSProperties {
+export function habitCardGradientStyle(
+  hex: string,
+  scheme: ResolvedColorScheme = "dark",
+): CSSProperties {
   const vivid = resolveVividHabitColor(hex);
   const { r, g, b } = hexToRgb(vivid);
-  const light = isLightColorScheme();
+  const light = scheme === "light";
 
   if (light) {
     const midR = Math.round(r * 0.35 + 255 * 0.65);
@@ -124,52 +133,112 @@ export function habitCardGradientStyle(hex: string): CSSProperties {
   };
 }
 
-/** Dégradé carte — pastel glass Clarté (120deg, teinte 18–28 %). */
-export function habitCardPastelGradientStyle(hex: string): CSSProperties {
+/** Dégradé carte — liquid glass Clarté : verre translucide teinté.
+ *  Trois couches : reflet spéculaire blanc en haut, halo d'accent, puis
+ *  fumée sombre/claire très transparente pour laisser le backdrop-filter
+ *  et la réfraction SVG réfracter le fond de l'écran. */
+export function habitCardPastelGradientStyle(
+  hex: string,
+  scheme: ResolvedColorScheme = "dark",
+): CSSProperties {
   const vivid = resolveVividHabitColor(hex);
   const cat = clarteHabitCategoryByHex(vivid);
   const { r, g, b } = cat.tint;
-  const light = isLightColorScheme();
+  const light = scheme === "light";
+
+  const background = light ? "transparent" : `
+      radial-gradient(ellipse 90% 65% at 8% -18%, rgba(255, 255, 255, 0.16) 0%, transparent 54%),
+      radial-gradient(130% 145% at 14% -12%, rgba(${r}, ${g}, ${b}, 0.24) 0%, rgba(${r}, ${g}, ${b}, 0.07) 50%, transparent 78%),
+      linear-gradient(125deg, rgba(${r}, ${g}, ${b}, 0.16) 0%, rgba(21, 24, 32, 0.18) 42%, rgba(21, 24, 32, 0.28) 100%)
+    `;
 
   return {
-    background: clarteHabitCardGradient(cat),
-    borderColor: clarteHabitCardBorder(cat),
+    background,
+    /* Bordure double-ton : le haut capte la lumière, le bas ancre le verre */
+    ...(light
+      ? {
+          borderColor: "transparent",
+          borderTopColor: "transparent",
+          borderLeftColor: "transparent",
+          borderBottomColor: "transparent",
+          borderRightColor: "transparent",
+        }
+      : {
+          borderColor: clarteHabitCardBorder(cat),
+          borderTopColor: `rgba(${Math.round(r * 0.4 + 153)}, ${Math.round(g * 0.4 + 153)}, ${Math.round(b * 0.4 + 153)}, 0.58)`,
+          borderLeftColor: `rgba(${Math.round(r * 0.5 + 100)}, ${Math.round(g * 0.5 + 100)}, ${Math.round(b * 0.5 + 100)}, 0.3)`,
+          borderBottomColor: "rgba(0, 0, 0, 0.42)",
+          borderRightColor: `rgba(${Math.round(r * 0.3)}, ${Math.round(g * 0.3)}, ${Math.round(b * 0.3)}, 0.38)`,
+        }),
     boxShadow: light
       ? `
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-      inset 0 -1px 0 rgba(${r}, ${g}, ${b}, 0.06),
-      0 1px 1px rgba(15, 20, 25, 0.03),
-      0 4px 10px rgba(${r}, ${g}, ${b}, 0.1),
-      0 16px 32px rgba(15, 20, 25, 0.07)
+      inset 0 -1px 0 rgba(15, 20, 25, 0.02),
+      0 2px 8px rgba(15, 20, 25, 0.03)
     `
       : `
-      0 8px 26px rgba(0, 0, 0, 0.28),
-      0 2px 10px rgba(${r}, ${g}, ${b}, 0.1),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06)
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 1px 0 0 rgba(255, 255, 255, 0.07),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.34),
+      inset 0 0 28px rgba(${r}, ${g}, ${b}, 0.06),
+      0 1px 2px rgba(0, 0, 0, 0.32),
+      0 10px 28px rgba(0, 0, 0, 0.3),
+      0 4px 16px rgba(${r}, ${g}, ${b}, 0.14)
     `,
-    backdropFilter: light ? "blur(30px) saturate(200%)" : "blur(20px) saturate(118%)",
-    WebkitBackdropFilter: light ? "blur(30px) saturate(200%)" : "blur(20px) saturate(118%)",
+    backdropFilter: light
+      ? "blur(28px) saturate(190%) contrast(1.02)"
+      : "blur(28px) saturate(175%)",
+    WebkitBackdropFilter: light
+      ? "blur(28px) saturate(190%) contrast(1.02)"
+      : "blur(28px) saturate(175%)",
     ["--habit-accent" as string]: vivid,
     ["--habit-accent-pastel" as string]: cat.accentLabel,
+    ["--habit-tint-rgb" as string]: `${r}, ${g}, ${b}`,
   };
 }
 
-export function habitCardSurfaceStyle(hex: string, pastel: boolean): CSSProperties {
-  return pastel ? habitCardPastelGradientStyle(hex) : habitCardGradientStyle(hex);
+export function habitCardSurfaceStyle(
+  hex: string,
+  pastel: boolean,
+  scheme: ResolvedColorScheme = "dark",
+): CSSProperties {
+  return pastel
+    ? habitCardPastelGradientStyle(hex, scheme)
+    : habitCardGradientStyle(hex, scheme);
 }
 
-export function habitEmojiRingPastelStyle(hex: string): CSSProperties {
+/** Teinte stable pour en-têtes de section sans couleur dédiée. */
+export function resolveSectionAccentColor(
+  sectionId: string,
+  preferredHex?: string | null,
+): string {
+  if (preferredHex) return resolveVividHabitColor(preferredHex);
+  const palette = CLARTE_HABIT_HEX_PALETTE;
+  let hash = 0;
+  for (let i = 0; i < sectionId.length; i++) {
+    hash = (hash + sectionId.charCodeAt(i) * (i + 3)) % palette.length;
+  }
+  return palette[hash]!;
+}
+
+export function habitEmojiRingPastelStyle(
+  hex: string,
+  scheme: ResolvedColorScheme = "dark",
+): CSSProperties {
   const vivid = resolveVividHabitColor(hex);
   const cat = clarteHabitCategoryByHex(vivid);
   const { r, g, b } = cat.tint;
-  const base = habitIconMatteBase();
-  const light = isLightColorScheme();
+  const base = habitIconMatteBase(scheme);
+  const light = scheme === "light";
 
   return {
-    background: `radial-gradient(circle at 50% 38%, rgba(${r}, ${g}, ${b}, ${light ? 0.22 : 0.34}) 0%, rgba(${r}, ${g}, ${b}, ${light ? 0.1 : 0.14}) 55%, rgba(${base.r}, ${base.g}, ${base.b}, ${light ? 0.92 : 0.72}) 100%)`,
-    borderColor: `rgba(${r}, ${g}, ${b}, ${cat.borderOpacity})`,
+    background: `radial-gradient(circle at 50% 36%, rgba(${r}, ${g}, ${b}, ${light ? 0.36 : 0.34}) 0%, rgba(${r}, ${g}, ${b}, ${light ? 0.14 : 0.14}) 48%, rgba(${base.r}, ${base.g}, ${base.b}, ${light ? 0 : 0.72}) 100%)`,
+    borderColor: `rgba(${r}, ${g}, ${b}, ${light ? cat.borderOpacity * 1.15 : cat.borderOpacity})`,
     boxShadow: light
-      ? `inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 10px rgba(${r}, ${g}, ${b}, 0.08)`
+      ? `
+      0 0 22px rgba(${r}, ${g}, ${b}, 0.32),
+      0 0 10px rgba(${r}, ${g}, ${b}, 0.18),
+      0 4px 12px rgba(15, 20, 25, 0.04)
+    `
       : `
       inset 0 1px 0 rgba(255, 255, 255, 0.1),
       0 0 12px rgba(${r}, ${g}, ${b}, 0.12)

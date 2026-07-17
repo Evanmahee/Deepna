@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import {
   Check,
   ChevronRight,
@@ -30,8 +32,9 @@ import { getHabitTipForName } from "@/lib/habit-template-defaults";
 import { resolveVividHabitColor } from "@/lib/habit-colors";
 import { hexToRgb } from "@/lib/habit-color-utils";
 import { celebrateHabitCompletion } from "@/lib/habit-confetti";
-import { soft, success, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { isTimeBasedDetailHabit } from "@/lib/habit-duration-ui";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 import { useMounted } from "@/lib/use-mounted";
 import { HabitDurationDetailBody } from "@/components/today/HabitDurationDetailBody";
 import type { HabitRowData } from "@/types/today";
@@ -122,6 +125,8 @@ function HabitDetailSheetForm({
   const wasCompletedRef = useRef(isTargetReached(currentValue, resolveHabitTarget(habit)));
   const progressCardRef = useRef<HTMLDivElement>(null);
 
+  useHideBottomNav();
+
   const isMeasurable = isMeasurableHabit(habit);
   const durationTemplate = useMemo(
     () => findDurationTemplateMatch(habit),
@@ -154,14 +159,6 @@ function HabitDetailSheetForm({
   const remaining = measurableRemaining(value, target);
   const accentColor = accentColorProp ?? resolveVividHabitColor(habit.icon_color);
   const sheetAccentStyle = { "--habit-accent": accentColor } as React.CSSProperties;
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -265,7 +262,7 @@ function HabitDetailSheetForm({
     if (willCelebrate) {
       celebrateCompletion(true);
     } else {
-      triggerHaptic(soft);
+      triggerMotionHaptic("light");
     }
     await apply(rounded, { skipCelebrate: willCelebrate });
   }
@@ -276,7 +273,7 @@ function HabitDetailSheetForm({
     if (!wasAlreadyCompleted) {
       celebrateCompletion(true);
     } else {
-      triggerHaptic(success);
+      triggerMotionHaptic("success");
     }
     await apply(target, { skipCelebrate: true });
   }
@@ -294,16 +291,17 @@ function HabitDetailSheetForm({
       : `Ajouter ${formatMeasurableValue(remaining, unit)} ${formatUnitLabel(unit)}`;
 
   return createPortal(
-    <div className="fixed inset-0 z-[220] flex flex-col justify-end">
+    <div className="habit-detail-sheet-portal motion-sheet-host fixed inset-0 z-[220] flex flex-col" data-motion-phase="enter">
       <button
         type="button"
-        className="absolute inset-0 glass-overlay"
+        className="min-h-0 flex-1 glass-overlay glass-overlay--sheet"
         aria-label="Fermer"
         onClick={onClose}
       />
 
-      <div
-        className="habit-detail-sheet relative mx-auto w-full max-w-lg px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-1.5"
+      <AppSheetBody
+        scrollable
+        className="habit-detail-sheet relative z-10 mx-auto w-full max-w-lg shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-1.5 [-webkit-overflow-scrolling:touch]"
         style={sheetAccentStyle}
         role="dialog"
         aria-modal="true"
@@ -313,7 +311,7 @@ function HabitDetailSheetForm({
         <div className="habit-detail-grabber" aria-hidden />
 
         {/* Toolbar */}
-        <div className="flex items-center justify-between pt-4">
+        <div className="flex items-center justify-between pt-3">
           <button
             type="button"
             onClick={onClose}
@@ -346,12 +344,12 @@ function HabitDetailSheetForm({
         </div>
 
         {/* Identité */}
-        <div className="mt-5 flex items-start gap-3">
+        <div className="mt-3 flex items-start gap-3">
           <div
             className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/8 text-[1.75rem] leading-none"
             aria-hidden
           >
-            {habit.icon_emoji || "⭐"}
+            <HabitEmojiDisplay emoji={habit.icon_emoji || "⭐"} size={28} />
           </div>
           <div className="min-w-0 flex-1 pt-0.5">
             <h2
@@ -547,7 +545,7 @@ function HabitDetailSheetForm({
         <p className="sr-only">{logDate}</p>
           </>
         )}
-      </div>
+      </AppSheetBody>
     </div>,
     document.body,
   );

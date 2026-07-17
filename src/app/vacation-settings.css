@@ -1,0 +1,229 @@
+/* Mode vacances — accent ambre doux, rassurant */
+
+.vacation-sheet {
+  --vacation-amber: rgba(251, 191, 36, 0.88);
+  --vacation-amber-soft: rgba(251, 191, 36, 0.14);
+  --vacation-amber-border: rgba(251, 191, 36, 0.22);
+}
+
+.vacation-sheet__intro {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(235, 235, 245, 0.62);
+}
+
+.vacation-sheet__status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--vacation-amber-border);
+  background: var(--vacation-amber-soft);
+  padding: 0.625rem 0.875rem;
+}
+
+.vacation-sheet__status-dot {
+  height: 0.5rem;
+  width: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--vacation-amber);
+}
+
+.vacation-sheet__status-label {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(255, 244, 214, 0.95);
+}
+
+.vacation-sheet__block {
+  margin-top: 1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.875rem 1rem;
+}
+
+.vacation-sheet__block-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(235, 235, 245, 0.42);
+}
+
+.vacation-sheet__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.vacation-sheet__list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(235, 235, 245, 0.78);
+}
+
+.vacation-sheet__list-item--kept {
+  color: rgba(235, 235, 245, 0.88);
+}
+
+.vacation-sheet__list-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.vacation-sheet__summary {
+  margin-top: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--vacation-amber-border);
+  background: linear-gradient(
+    180deg,
+    rgba(251, 191, 36, 0.1) 0%,
+    rgba(251, 191, 36, 0.04) 100%
+  );
+  padding: 0.875rem 1rem;
+}
+
+.vacation-sheet__summary-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: rgba(255, 244, 214, 0.95);
+}
+
+.vacation-sheet__summary-text {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.62);
+}
+
+.vacation-sheet__confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0.5rem 0 0.25rem;
+}
+
+.vacation-sheet__confirm-icon {
+  display: flex;
+  height: 3rem;
+  width: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--vacation-amber-border);
+  background: var(--vacation-amber-soft);
+  color: var(--vacation-amber);
+}
+
+.vacation-sheet__confirm-title {
+  margin: 0.875rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  color: #fff;
+}
+
+.vacation-sheet__confirm-text {
+  margin: 0.5rem 0 0;
+  max-width: 18rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.62);
+}
+
+.vacation-sheet__btn {
+  margin-top: 1.25rem;
+  width: 100%;
+  min-height: 2.875rem;
+  border-radius: 9999px;
+  border: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.vacation-sheet__btn:active {
+  transform: scale(0.98);
+}
+
+.vacation-sheet__btn--primary {
+  background: linear-gradient(
+    180deg,
+    rgba(251, 191, 36, 0.95) 0%,
+    rgba(217, 119, 6, 0.92) 100%
+  );
+  color: #1a1408;
+  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.22);
+}
+
+.vacation-sheet__btn--primary:hover {
+  filter: brightness(1.04);
+}
+
+.vacation-sheet__btn--ghost {
+  margin-top: 0.625rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(235, 235, 245, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vacation-sheet__btn--deactivate {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 244, 214, 0.95);
+  border: 1px solid var(--vacation-amber-border);
+}
+
+.today-vacation-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 0 0.25rem 0.75rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  background: linear-gradient(
+    135deg,
+    rgba(251, 191, 36, 0.1) 0%,
+    rgba(251, 191, 36, 0.04) 100%
+  );
+  padding: 0.75rem 0.875rem;
+}
+
+.today-vacation-banner__icon {
+  flex-shrink: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.today-vacation-banner__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.today-vacation-banner__title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: rgba(255, 244, 214, 0.96);
+}
+
+.today-vacation-banner__text {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.58);
+}

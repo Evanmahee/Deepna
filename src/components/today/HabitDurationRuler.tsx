@@ -68,6 +68,11 @@ export function HabitDurationRuler({
         }}
       >
         <div className="habit-duration-ruler-rail" aria-hidden />
+        <div
+          className="habit-duration-ruler-fill"
+          style={{ width: `${pct}%` }}
+          aria-hidden
+        />
         <div className="habit-duration-ruler-ticks" aria-hidden>
           {ticks.map((tick) => (
             <span

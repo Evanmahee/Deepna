@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 
 type PageEmptyStateProps = {
   emoji: string;
@@ -20,8 +21,8 @@ export function PageEmptyState({
 }: PageEmptyStateProps) {
   return (
     <div className="page-state-empty glass rounded-[1.75rem] border border-white/10 px-5 py-12 text-center shadow-[0_16px_48px_rgba(0,0,0,0.35)]">
-      <p className="text-5xl leading-none" aria-hidden>
-        {emoji}
+      <p className="flex justify-center" aria-hidden>
+        <HabitEmojiDisplay emoji={emoji} size={48} />
       </p>
       <p className="mt-5 text-base font-semibold tracking-tight text-white">{title}</p>
       {description ? (

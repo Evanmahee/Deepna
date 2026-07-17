@@ -7,8 +7,9 @@ import { NEW_TIME_BLOCK } from "@/components/today/habit-form-constants";
 import { ensurePushSubscription } from "@/lib/push-client";
 import { normalizeHabitColor } from "@/lib/habit-colors";
 import { pickDefaultHabitColorForInsert } from "@/lib/habit-color-placement";
+import { authedFetch, formatApiError } from "@/lib/ensure-server-session";
 import { useFeedback } from "@/lib/use-feedback";
-import { success, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import type { HabitTrackingMode } from "@/types/today";
 import {
   ALL_NOTIFICATION_DAYS,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/todo-section-groups";
 import { HabitNotificationPicker } from "@/components/today/HabitNotificationPicker";
 import { HabitTargetPicker } from "@/components/today/HabitTargetPicker";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { SelectTodoSectionSheetContent } from "@/components/today/SelectTodoSectionSheetContent";
 import { HabitPillarPicker } from "@/components/today/HabitPillarPicker";
 
@@ -223,7 +225,7 @@ export function CreateHabitModalSheet({
     if (!blockId) return null;
     if (blockId !== NEW_TIME_BLOCK) return blockId;
     const block_date = new Date().toISOString().slice(0, 10);
-    const tb = await fetch("/api/time-blocks", {
+    const tb = await authedFetch("/api/time-blocks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -235,16 +237,16 @@ export function CreateHabitModalSheet({
     });
     const tbJson = (await tb.json()) as { id?: string; error?: string };
     if (!tb.ok || !tbJson.id) {
-      throw new Error(tbJson.error ?? "Groupe impossible");
+      throw new Error(formatApiError(tb, tbJson.error, "Groupe impossible"));
     }
-    const listRes = await fetch("/api/time-blocks");
+    const listRes = await authedFetch("/api/time-blocks");
     const listJson = (await listRes.json()) as { time_blocks?: TimeBlockRow[] };
     onTimeBlocksChange?.(listJson.time_blocks ?? timeBlocks);
     return tbJson.id;
   }
 
   async function assignHabitToBlock(habitId: string, resolvedBlockId: string) {
-    const res = await fetch(`/api/habits/${habitId}`, {
+    const res = await authedFetch(`/api/habits/${habitId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ time_block_id: resolvedBlockId }),
@@ -280,7 +282,7 @@ export function CreateHabitModalSheet({
       setErr("Lie ton habitude à un groupe avant de continuer.");
       return;
     }
-    triggerHaptic(success);
+    triggerMotionHaptic("success");
     setLoading(true);
     try {
       const resolved = groupExplicitlySet ? await resolveBlockIdForCreate() : null;
@@ -294,7 +296,7 @@ export function CreateHabitModalSheet({
         }
       }
 
-      const res = await fetch("/api/habits", {
+      const res = await authedFetch("/api/habits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -333,7 +335,7 @@ export function CreateHabitModalSheet({
       });
       const j = (await res.json()) as { id?: string; error?: string };
       if (!res.ok) {
-        throw new Error(j.error ?? "Création impossible");
+        throw new Error(formatApiError(res, j.error, "Création impossible"));
       }
 
       if (!resolved && j.id) {
@@ -357,7 +359,7 @@ export function CreateHabitModalSheet({
           taskOnceSteps > 1 &&
           taskInitialProgress > 0
         ) {
-          await fetch("/api/habits/log", {
+          const logRes = await authedFetch("/api/habits/log", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -366,6 +368,16 @@ export function CreateHabitModalSheet({
               value: taskInitialProgress,
             }),
           });
+          if (!logRes.ok) {
+            const logJson = (await logRes.json()) as { error?: string };
+            setErr(
+              formatApiError(
+                logRes,
+                logJson.error,
+                "Tâche créée, mais la progression initiale n'a pas pu être enregistrée.",
+              ),
+            );
+          }
         }
         await notifyHabitCreated(j.id);
       }
@@ -457,7 +469,7 @@ export function CreateHabitModalSheet({
   }
 
   async function refreshTimeBlocks(): Promise<TimeBlockRow[]> {
-    const res = await fetch("/api/time-blocks");
+    const res = await authedFetch("/api/time-blocks");
     const j = (await res.json()) as { time_blocks?: TimeBlockRow[] };
     const blocks = j.time_blocks ?? [];
     onTimeBlocksChange?.(blocks);
@@ -477,7 +489,7 @@ export function CreateHabitModalSheet({
 
   if (panel === "section" && isTask) {
     return (
-      <div className="glass-sheet-dark flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[32px]">
+      <AppSheetBody className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[32px]">
         <SelectTodoSectionSheetContent
           initialSectionId={taskSectionId}
           onBack={() => setPanel("main")}
@@ -485,13 +497,13 @@ export function CreateHabitModalSheet({
             setTaskSectionId(section.id);
           }}
         />
-      </div>
+      </AppSheetBody>
     );
   }
 
   if (panel === "group") {
     return (
-      <div className="glass-sheet-dark flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[32px]">
+      <AppSheetBody className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[32px]">
         <CreateGroupSheetContent
           embedded
           onBack={() => setPanel("main")}
@@ -501,7 +513,7 @@ export function CreateHabitModalSheet({
           onCreated={handleGroupCreated}
           saveLabel="Créer et lier le groupe"
         />
-      </div>
+      </AppSheetBody>
     );
   }
 
@@ -588,12 +600,12 @@ export function CreateHabitModalSheet({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center px-4 pb-2 pt-3">
+    <div className="create-habit-flow flex min-h-0 flex-1 flex-col">
+      <header className="create-habit-flow__header">
         <button
           type="button"
           onClick={handleHeaderLeft}
-          className="glass-dark flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/20 active:scale-95"
+          className="create-habit-flow__header-back"
           aria-label={headerLeftLabel}
         >
           {panel !== "main" || (embedded && onBack) ? (
@@ -607,24 +619,10 @@ export function CreateHabitModalSheet({
             </svg>
           )}
         </button>
-        <h2 className="truncate text-center text-lg font-semibold text-white">
+        <h2>
           {isTask ? "Nouvelle tâche" : "Nouvelle habitude"}
         </h2>
-        {embedded ? (
-          <button
-            type="button"
-            onClick={onClose}
-            className="glass-dark flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/20 active:scale-95"
-            aria-label="Fermer"
-          >
-            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-        ) : (
-          <span aria-hidden className="h-11 w-11" />
-        )}
+        <span aria-hidden />
       </header>
 
       <CreateHabitFormMain
@@ -675,39 +673,22 @@ export function CreateHabitModalSheet({
         todoSectionEmoji={taskSection?.emoji ?? "✅"}
       />
 
-      {err ? (
-        <p className="px-4 pb-2 text-center text-sm text-rose-400">{err}</p>
-      ) : groupRequired && !canSubmit && title.trim() ? (
-        <p className="px-4 pb-2 text-center text-sm text-amber-300/90">
-          Choisis ou crée un groupe pour valider.
-        </p>
-      ) : null}
-
-      <div className="shrink-0 space-y-2 px-4 pb-8 pt-3">
+      <div className="create-habit-modal__footer create-habit-flow__footer">
+        {err ? <p className="create-habit-flow__footer-error" role="alert">{err}</p> : null}
+        <button
+          type="button"
+          onClick={handleCancel}
+          className="create-habit-modal__cancel create-habit-flow__secondary"
+        >
+          Annuler
+        </button>
         <button
           type="button"
           disabled={!canSubmit}
           onClick={() => void submit()}
-          className={`w-full rounded-2xl py-3.5 text-sm font-semibold text-white transition-all hover:opacity-95 active:scale-[0.99] disabled:opacity-40 ${
-            !canSubmit ? "glass-primary" : ""
-          }`}
-          style={{
-            background: canSubmit
-              ? `linear-gradient(135deg, ${normalizeHabitColor(resolvedIconColor)} 0%, var(--primary-deep) 100%)`
-              : undefined,
-            boxShadow: canSubmit
-              ? `0 10px 28px ${normalizeHabitColor(resolvedIconColor)}44`
-              : undefined,
-          }}
+          className="create-habit-modal__submit create-habit-flow__primary"
         >
-          {loading ? "Création…" : isTask ? "Créer la tâche" : "Créer l'habitude"}
-        </button>
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 text-sm font-medium text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
-        >
-          Annuler
+          {loading ? "Création…" : isTask ? "Créer la tâche" : "Créer l’habitude"}
         </button>
       </div>
     </div>

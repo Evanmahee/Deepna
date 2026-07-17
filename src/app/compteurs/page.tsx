@@ -58,7 +58,7 @@ export default async function CompteursPage() {
   const archivedCounters = withPeriods.filter((c) => c.archived);
 
   return (
-    <div className="min-h-full flex-1">
+    <div className="compteurs-page min-h-full flex-1">
       <CompteursPageClient
         counters={activeCounters}
         archivedCounters={archivedCounters}

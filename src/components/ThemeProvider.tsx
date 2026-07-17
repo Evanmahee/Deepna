@@ -15,6 +15,11 @@ import {
   applyResolvedColorScheme,
   type ResolvedColorScheme,
 } from "@/lib/color-scheme-prefs";
+import {
+  APPEARANCE_PREFS_EVENT,
+  applyAppearancePreferences,
+  systemPrefersReducedMotion,
+} from "@/lib/appearance-prefs";
 
 const ThemeContext = createContext<ResolvedColorScheme>("dark");
 
@@ -29,26 +34,38 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     function sync() {
       const pref = readColorSchemePreference();
       applyColorSchemePreference(pref);
+      applyAppearancePreferences();
       setScheme(resolveColorScheme(pref));
     }
 
     sync();
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const motionMedia = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onSystemChange = () => {
       if (readColorSchemePreference() === "system") {
         applyResolvedColorScheme(resolveColorScheme("system"));
         setScheme(resolveColorScheme("system"));
       }
     };
+    const onMotionSystemChange = () => {
+      if (systemPrefersReducedMotion()) {
+        applyAppearancePreferences();
+      }
+    };
 
     const onPrefChange = () => sync();
+    const onAppearanceChange = () => applyAppearancePreferences();
 
     media.addEventListener("change", onSystemChange);
+    motionMedia.addEventListener("change", onMotionSystemChange);
     window.addEventListener(COLOR_SCHEME_PREF_EVENT, onPrefChange);
+    window.addEventListener(APPEARANCE_PREFS_EVENT, onAppearanceChange);
     return () => {
       media.removeEventListener("change", onSystemChange);
+      motionMedia.removeEventListener("change", onMotionSystemChange);
       window.removeEventListener(COLOR_SCHEME_PREF_EVENT, onPrefChange);
+      window.removeEventListener(APPEARANCE_PREFS_EVENT, onAppearanceChange);
     };
   }, []);
 

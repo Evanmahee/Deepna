@@ -24,9 +24,11 @@ import {
   getHabitTodoSectionId,
   readTodoSectionGroup,
 } from "@/lib/todo-section-groups";
-import { soft, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { useFeedback } from "@/lib/use-feedback";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { useMounted } from "@/lib/use-mounted";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 import type { HabitRowData, HabitTrackingMode } from "@/types/today";
 
 type Panel = "main" | "icon" | "color" | "section";
@@ -122,6 +124,8 @@ function QuickEditHabitSheetForm({
     [taskSectionId],
   );
 
+  useHideBottomNav();
+
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -207,10 +211,11 @@ function QuickEditHabitSheetForm({
     setErr(null);
     const trimmed = title.trim();
     if (!trimmed) {
-      showToast("Choisis un nom");
+      triggerMotionHaptic("error");
+      showToast("Choisis un nom", { type: "error" });
       return;
     }
-    triggerHaptic(soft);
+    triggerMotionHaptic("medium");
     setLoading(true);
     try {
       if (notifyEnabled) {
@@ -230,6 +235,7 @@ function QuickEditHabitSheetForm({
           icon_emoji: emoji.trim() || "⭐",
           icon_color: normalizeHabitColor(iconColor),
           tracking_mode: trackingMode,
+          ...(trackingMode !== "duration" ? { duration_minutes: null } : {}),
           ...(trackingMode === "measurable" || trackingMode === "duration"
             ? {
                 target_value: targetValue,
@@ -269,7 +275,7 @@ function QuickEditHabitSheetForm({
         assignHabitToTodoSection(habit.id, taskSectionId);
       }
 
-      showToast("Modifications enregistrées");
+      showToast("Modifications enregistrées", { type: "success" });
       onSaved?.();
       onClose();
       router.refresh();
@@ -421,16 +427,16 @@ function QuickEditHabitSheetForm({
   }
 
   return (
-    <div className="fixed inset-0 z-[230] flex flex-col justify-end">
+    <div className="motion-sheet-host fixed inset-0 z-[230] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
-        className="absolute inset-0 z-0 glass-overlay"
+        className="motion-sheet-backdrop absolute inset-0 z-0 glass-overlay glass-overlay--sheet"
         aria-label="Fermer"
         onClick={handleOverlayClick}
       />
-      <div className="glass-sheet-dark relative z-10 flex max-h-[92dvh] min-h-[50dvh] w-full flex-col overflow-hidden rounded-t-[32px]">
+      <AppSheetBody expanded className="flex w-full flex-col overflow-hidden rounded-t-[32px]">
         <div className="flex min-h-0 flex-1 flex-col">{panelBody}</div>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

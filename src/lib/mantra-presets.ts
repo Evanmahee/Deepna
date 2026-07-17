@@ -8,12 +8,18 @@ export type MantraCategory =
   | "serenite"
   | "confiance"
   | "identite"
-  | "gratitude";
+  | "gratitude"
+  | "philosophes"
+  | "cinema";
 
 export type MantraPreset = {
   id: string;
   text: string;
   category: MantraCategory;
+  /** Auteur, film, personnage… */
+  source?: string;
+  /** Mots-clés pour la recherche */
+  tags?: string[];
 };
 
 export const DEFAULT_MANTRA =
@@ -30,6 +36,8 @@ export const MANTRA_CATEGORY_ORDER: MantraCategory[] = [
   "serenite",
   "relations",
   "gratitude",
+  "philosophes",
+  "cinema",
 ];
 
 export const MANTRA_CATEGORY_LABELS: Record<MantraCategory, string> = {
@@ -43,6 +51,8 @@ export const MANTRA_CATEGORY_LABELS: Record<MantraCategory, string> = {
   serenite: "Sérénité",
   relations: "Relations",
   gratitude: "Gratitude",
+  philosophes: "Philosophes",
+  cinema: "Cinéma",
 };
 
 export const MANTRA_PRESETS: MantraPreset[] = [
@@ -171,10 +181,209 @@ export const MANTRA_PRESETS: MantraPreset[] = [
   { id: "g08", category: "gratitude", text: "La vie m'offre des opportunités que je choisis de saisir." },
   { id: "g09", category: "gratitude", text: "Je célèbre ce qui est déjà là avant de courir après le reste." },
   { id: "g10", category: "gratitude", text: "Merci à moi-même d'avoir continué jusqu'ici." },
+
+  // Philosophes
+  {
+    id: "ph01",
+    category: "philosophes",
+    text: "Une vie sans examen n'en vaut pas la peine.",
+    source: "Socrate",
+    tags: ["socrate", "socrates", "philosophie", "grec"],
+  },
+  {
+    id: "ph02",
+    category: "philosophes",
+    text: "Je sais que je ne sais rien.",
+    source: "Socrate",
+    tags: ["socrate", "socrates", "sagesse", "humilite"],
+  },
+  {
+    id: "ph03",
+    category: "philosophes",
+    text: "Le plus grand des biens, c'est chaque jour devenir meilleur.",
+    source: "Socrate",
+    tags: ["socrate", "socrates", "progres", "vertu"],
+  },
+  {
+    id: "ph04",
+    category: "philosophes",
+    text: "Tu as le pouvoir sur ton esprit, pas sur les événements extérieurs.",
+    source: "Marc Aurèle",
+    tags: ["marc aurele", "stoicisme", "controle", "esprit"],
+  },
+  {
+    id: "ph05",
+    category: "philosophes",
+    text: "La vie d'un homme est ce que ses pensées en font.",
+    source: "Marc Aurèle",
+    tags: ["marc aurele", "pensee", "stoicisme"],
+  },
+  {
+    id: "ph06",
+    category: "philosophes",
+    text: "Ce n'est pas parce que les choses sont difficiles que nous n'osons pas, c'est parce que nous n'osons pas qu'elles sont difficiles.",
+    source: "Sénèque",
+    tags: ["senèque", "seneca", "courage", "stoicisme"],
+  },
+  {
+    id: "ph07",
+    category: "philosophes",
+    text: "Ce qui ne me tue pas me rend plus fort.",
+    source: "Nietzsche",
+    tags: ["nietzsche", "resilience", "force"],
+  },
+  {
+    id: "ph08",
+    category: "philosophes",
+    text: "Deviens qui tu es.",
+    source: "Nietzsche",
+    tags: ["nietzsche", "identite", "authenticite"],
+  },
+  {
+    id: "ph09",
+    category: "philosophes",
+    text: "Ce n'est pas ce qui t'arrive qui compte, mais comment tu y réponds.",
+    source: "Épictète",
+    tags: ["epictete", "stoicisme", "reaction", "attitude"],
+  },
+  {
+    id: "ph10",
+    category: "philosophes",
+    text: "Ne demande pas que les événements arrivent comme tu le souhaites ; souhaite qu'ils arrivent comme ils arrivent.",
+    source: "Épictète",
+    tags: ["epictete", "acceptation", "stoicisme"],
+  },
+  {
+    id: "ph11",
+    category: "philosophes",
+    text: "Connais-toi toi-même.",
+    source: "Socrate",
+    tags: ["socrate", "socrates", "oracle", "delphes"],
+  },
+  {
+    id: "ph12",
+    category: "philosophes",
+    text: "L'homme est la mesure de toutes choses.",
+    source: "Protagoras",
+    tags: ["protagoras", "grec", "humanisme"],
+  },
+
+  // Cinéma
+  {
+    id: "ci01",
+    category: "cinema",
+    text: "N'oublie pas qui tu es.",
+    source: "Le Roi Lion",
+    tags: ["roi lion", "disney", "rafiki", "identite"],
+  },
+  {
+    id: "ci02",
+    category: "cinema",
+    text: "Fais-le ou ne le fais pas, il n'y a pas d'essayer.",
+    source: "Star Wars — Yoda",
+    tags: ["star wars", "yoda", "action", "discipline"],
+  },
+  {
+    id: "ci03",
+    category: "cinema",
+    text: "Il n'y a pas de cuillère.",
+    source: "Matrix",
+    tags: ["matrix", "enfant", "perception", "realite"],
+  },
+  {
+    id: "ci04",
+    category: "cinema",
+    text: "La vie, c'est comme une boîte de chocolats : on ne sait jamais sur quoi on va tomber.",
+    source: "Forrest Gump",
+    tags: ["forrest gump", "vie", "hasard"],
+  },
+  {
+    id: "ci05",
+    category: "cinema",
+    text: "Même la plus petite personne peut changer le cours de l'avenir.",
+    source: "Le Seigneur des Anneaux — Galadriel",
+    tags: ["seigneur des anneaux", "tolkien", "espoir", "galadriel"],
+  },
+  {
+    id: "ci06",
+    category: "cinema",
+    text: "Ce n'est qu'après avoir tout perdu qu'on est libre de tout faire.",
+    source: "Fight Club",
+    tags: ["fight club", "liberte", "tyler durden"],
+  },
+  {
+    id: "ci07",
+    category: "cinema",
+    text: "Une idée est comme un virus, résistante, hautement contagieuse.",
+    source: "Inception",
+    tags: ["inception", "idee", "cobb", "reves"],
+  },
+  {
+    id: "ci08",
+    category: "cinema",
+    text: "Le problème n'est pas le problème. Le problème, c'est ton attitude face au problème.",
+    source: "Pirates des Caraïbes — Jack Sparrow",
+    tags: ["pirates", "jack sparrow", "attitude"],
+  },
+  {
+    id: "ci09",
+    category: "cinema",
+    text: "Hakuna matata : pas de soucis pour le reste de tes jours.",
+    source: "Le Roi Lion",
+    tags: ["roi lion", "timon", "pumbaa", "serenite"],
+  },
+  {
+    id: "ci10",
+    category: "cinema",
+    text: "Avec de grands pouvoirs viennent de grandes responsabilités.",
+    source: "Spider-Man",
+    tags: ["spider-man", "spiderman", "responsabilite", "marvel"],
+  },
+  {
+    id: "ci11",
+    category: "cinema",
+    text: "Je reviendrai.",
+    source: "Terminator",
+    tags: ["terminator", "schwarzenegger", "determination"],
+  },
+  {
+    id: "ci12",
+    category: "cinema",
+    text: "Carpe diem : saisis le jour.",
+    source: "Le Cercle des poètes disparus",
+    tags: ["dead poets society", "keating", "present", "vie"],
+  },
 ];
 
 export function mantrasByCategory(category: MantraCategory): MantraPreset[] {
   return MANTRA_PRESETS.filter((m) => m.category === category);
+}
+
+function normalizeSearchText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
+}
+
+export function searchMantraPresets(query: string): MantraPreset[] {
+  const normalizedQuery = normalizeSearchText(query.trim());
+  if (!normalizedQuery) return [];
+
+  const terms = normalizedQuery.split(/\s+/).filter(Boolean);
+
+  return MANTRA_PRESETS.filter((preset) => {
+    const haystack = normalizeSearchText(
+      [
+        preset.text,
+        preset.source ?? "",
+        ...(preset.tags ?? []),
+        MANTRA_CATEGORY_LABELS[preset.category],
+      ].join(" "),
+    );
+
+    return terms.every((term) => haystack.includes(term));
+  });
 }
 
 export function formatMantraQuote(text: string): string {

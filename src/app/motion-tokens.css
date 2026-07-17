@@ -1,0 +1,57 @@
+/* ── Deepna — tokens de mouvement globaux ── */
+
+:root {
+  /* Durées */
+  --motion-instant: 100ms;
+  --motion-fast: 180ms;
+  --motion-base: 280ms;
+  --motion-slow: 420ms;
+  --motion-emphasis: 620ms;
+
+  /* Navigation */
+  --motion-nav-press: 150ms;
+  --motion-nav-slide: 380ms;
+  --motion-nav-color: 210ms;
+  --motion-page: 260ms;
+
+  /* Sheets & modales */
+  --motion-sheet-enter: 420ms;
+  --motion-sheet-exit: 250ms;
+
+  /* Toasts */
+  --motion-toast: 300ms;
+
+  /* Composants */
+  --motion-press: 160ms;
+  --motion-segment: 300ms;
+  --motion-accordion: 320ms;
+  --motion-stagger-step: 55ms;
+
+  /* Célébrations */
+  --motion-celebration-1: 520ms;
+  --motion-celebration-2: 860ms;
+  --motion-celebration-3: 1200ms;
+
+  /* Ambiant */
+  --motion-ambient-min: 6s;
+  --motion-ambient-max: 14s;
+
+  /* Easing */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-snappy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Déplacements */
+  --motion-shift-xs: 4px;
+  --motion-shift-sm: 8px;
+  --motion-shift-md: 12px;
+  --motion-shift-lg: 14px;
+
+  /* Échelles */
+  --motion-press-scale: 0.985;
+  --motion-press-scale-subtle: 0.992;
+  --motion-enter-scale: 0.985;
+}

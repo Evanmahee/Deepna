@@ -1,5 +1,7 @@
 "use client";
 
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 
@@ -202,8 +204,11 @@ export function IosSwitch({
       aria-checked={checked}
       aria-label={ariaLabel}
       data-state={checked ? "on" : "off"}
-      onClick={() => onChange(!checked)}
-      className="ios-switch"
+      onClick={() => {
+        triggerMotionHaptic("light", { key: "ios-switch" });
+        onChange(!checked);
+      }}
+      className="ios-switch motion-press-subtle"
     >
       <span className="ios-switch-thumb" aria-hidden />
     </button>

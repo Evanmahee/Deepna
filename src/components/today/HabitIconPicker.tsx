@@ -8,6 +8,7 @@ import {
   MAX_EMOJI_CHARS,
 } from "@/lib/habit-emojis";
 import { HabitCardPreview } from "@/components/today/HabitCardPreview";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import { SheetHeader } from "@/components/today/HabitFormUi";
 
 type Props = {
@@ -164,11 +165,11 @@ export function HabitIconPicker({
                       key={`${section.title}-${e}-${i}`}
                       type="button"
                       onClick={() => pick(e)}
-                      className={`flex aspect-square items-center justify-center rounded-2xl text-2xl transition-colors hover:bg-white/10 ${
+                      className={`flex aspect-square items-center justify-center rounded-2xl transition-colors hover:bg-white/10 ${
                         emoji === e ? "bg-white/15 ring-1 ring-white/30" : "bg-white/[0.04]"
                       }`}
                     >
-                      {e}
+                      <HabitEmojiDisplay emoji={e} size={24} />
                     </button>
                   ))}
                 </div>

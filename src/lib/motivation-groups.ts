@@ -38,6 +38,8 @@ export type ShareKind =
 export type MotivationGroupSharePayload = {
   habit_count?: number;
   habit_names?: string[];
+  starts_at?: string | null;
+  ends_at?: string | null;
   elapsed_label?: string;
 };
 
@@ -81,6 +83,11 @@ export function isCommonGroupShare(share: MotivationGroupShare): boolean {
     share.share_kind === "new_habit" ||
     share.share_kind === "existing_habit"
   );
+}
+
+/** Partage non validable dans l'équipe — proposer l'import dans le Today personnel. */
+export function isImportableGroupShare(share: MotivationGroupShare): boolean {
+  return !isCommonGroupShare(share);
 }
 
 /** Habitudes comptées dans le classement du jour (partagées dans le groupe). */
@@ -299,4 +306,12 @@ export function findYourRank(
   return idx >= 0 ? idx + 1 : null;
 }
 
-export const GROUP_EMOJI_OPTIONS = ["🔥", "💪", "🎯", "⚡", "🌱", "🏆", "🧠", "✨"] as const;
+export const GROUP_EMOJI_OPTIONS = [
+  "🔥",
+  "💪",
+  "🎯",
+  "⚡",
+  "🌱",
+  "🏆",
+  "🤝",
+] as const;

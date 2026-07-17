@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, FolderPlus, Plus, X } from "lucide-react";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { CreateHabitModal } from "@/components/today/CreateHabitModal";
 import { CreateGroupModal } from "@/components/today/CreateGroupModal";
 import type { TemplateCategory } from "@/lib/habit-templates";
 import { showTodoSection } from "@/lib/todo-section-groups";
 import { useMounted } from "@/lib/use-mounted";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type TodayAddMenuProps = {
   open: boolean;
@@ -26,15 +28,17 @@ function TodayAddMenuSheet({
   onPickTask: () => void;
   onPickGroup: () => void;
 }) {
+  useHideBottomNav();
+
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col justify-end">
+    <div className="motion-sheet-host fixed inset-0 z-[200] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
-        className="absolute inset-0 glass-overlay"
+        className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div className="glass-sheet-dark relative w-full rounded-t-[32px] px-4 pb-8 pt-4">
+      <AppSheetBody className="w-full rounded-t-[32px] px-4 pb-8 pt-4">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-white">Ajouter</h2>
           <button
@@ -96,7 +100,7 @@ function TodayAddMenuSheet({
             </span>
           </button>
         </div>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }
@@ -127,7 +131,7 @@ export function TodayAddMenu({
     setGroupOpen(false);
     setHabitCategory("bonnes");
     setHabitModalView(habitInitialView);
-  }, [open]);
+  }, [open, habitInitialView]);
 
   function closeAll() {
     setMenuOpen(false);
@@ -152,7 +156,7 @@ export function TodayAddMenu({
               }}
               onPickTask={() => {
                 setHabitCategory("afaire");
-                setHabitModalView("custom");
+                setHabitModalView("templates");
                 setMenuOpen(false);
                 setHabitOpen(true);
               }}

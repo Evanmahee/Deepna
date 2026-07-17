@@ -1,29 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clock, Search, X } from "lucide-react";
+import { Clock, Plus, Search, X } from "lucide-react";
 import { HeaderOrganizeButton } from "@/components/nav/HeaderOrganizeButton";
 import { TodayAddMenu } from "@/components/today/TodayAddMenu";
-import { LiquidGlassCanvas } from "@/components/ui/LiquidGlassCanvas";
 
 const DURATION_MS = 320;
-
-/** Boutons header Today — tailles explicites (Tailwind) pour garantir le rendu. */
-const HEADER_ICON_BTN =
-  "today-screen-icon-btn !size-[3.25rem] !min-h-[3.25rem] !min-w-[3.25rem] shrink-0 rounded-full [&_svg]:!size-6";
-const HEADER_ICON_BTN_PRIMARY =
-  "today-screen-icon-btn today-screen-icon-btn--primary !size-[3.25rem] !min-h-[3.25rem] !min-w-[3.25rem] shrink-0 rounded-full !text-[1.75rem] leading-none";
 
 type TodayPageHeaderProps = {
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
-  subtitle: string;
+  onSearchOpenChange?: (open: boolean) => void;
+  subtitle?: string | null;
   onOpenCheckin?: () => void;
 };
 
 export function TodayPageHeader({
   searchQuery,
   onSearchQueryChange,
+  onSearchOpenChange,
   subtitle,
   onOpenCheckin,
 }: TodayPageHeaderProps) {
@@ -31,14 +26,16 @@ export function TodayPageHeader({
   const [addOpen, setAddOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const openSearch = useCallback(() => {
+    setSearchOpen(true);
+    onSearchOpenChange?.(true);
+  }, [onSearchOpenChange]);
+
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
+    onSearchOpenChange?.(false);
     window.setTimeout(() => onSearchQueryChange(""), DURATION_MS);
-  }, [onSearchQueryChange]);
-
-  function openSearch() {
-    setSearchOpen(true);
-  }
+  }, [onSearchOpenChange, onSearchQueryChange]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -53,101 +50,94 @@ export function TodayPageHeader({
     };
   }, [searchOpen, closeSearch]);
 
+  useEffect(() => {
+    function onShortcut(e: KeyboardEvent) {
+      if (searchOpen) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      openSearch();
+    }
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, [searchOpen, openSearch]);
+
   return (
     <header className="today-screen-header">
-      <div className="relative mx-auto w-full max-w-md">
-        <div
-          className={[
-            "today-screen-header__toolbar transition-all ease-out",
-            searchOpen ? "pointer-events-none scale-[0.97] opacity-0" : "opacity-100",
-          ].join(" ")}
-          style={{ transitionDuration: `${DURATION_MS}ms` }}
-        >
-          <div className="today-screen-header__side today-screen-header__side--start">
-            {onOpenCheckin ? (
+      <div
+        className={[
+          "today-screen-header__surface transition-all ease-out",
+          searchOpen ? "pointer-events-none opacity-0" : "opacity-100",
+        ].join(" ")}
+        style={{ transitionDuration: `${DURATION_MS}ms` }}
+      >
+        <div className="today-screen-header__card">
+          <div className="today-screen-header__hero">
+            <HeaderOrganizeButton className="today-screen-header__organize today-screen-header__hero-organize" />
+            <div className="today-screen-header__hero-text">
+              <h1 className="today-screen-header__title">Aujourd&apos;hui</h1>
+              {subtitle ? <p className="today-screen-header__meta">{subtitle}</p> : null}
+            </div>
+            <div className="today-screen-header__hero-actions">
+              {onOpenCheckin ? (
+                <button
+                  type="button"
+                  onClick={onOpenCheckin}
+                  className="today-screen-header__btn"
+                  aria-label="Check-in horaire"
+                >
+                  <Clock strokeWidth={2} />
+                </button>
+              ) : null}
               <button
                 type="button"
-                onClick={onOpenCheckin}
-                className={HEADER_ICON_BTN}
-                aria-label="Check-in horaire"
+                onClick={openSearch}
+                className="today-screen-header__btn"
+                aria-label="Rechercher"
               >
-                <Clock strokeWidth={1.9} />
+                <Search strokeWidth={2} />
               </button>
-            ) : null}
-            <HeaderOrganizeButton className={HEADER_ICON_BTN} />
-          </div>
-
-          <h1 className="today-screen-header__title">Aujourd&apos;hui</h1>
-
-          <div className="today-screen-header__side today-screen-header__side--end">
-            <button
-              type="button"
-              onClick={openSearch}
-              className={HEADER_ICON_BTN}
-              aria-label="Rechercher"
-            >
-              <Search strokeWidth={1.9} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddOpen(true)}
-              className={`${HEADER_ICON_BTN_PRIMARY} relative isolate overflow-hidden`}
-              aria-label="Ajouter"
-            >
-              <LiquidGlassCanvas tint={[0.43, 0.37, 0.94]} distortion={0.6} />
-              <span className="relative z-10">+</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                className="today-screen-header__btn today-screen-header__btn--plus-sun"
+                aria-label="Ajouter"
+              >
+                <Plus strokeWidth={2} />
+              </button>
+            </div>
           </div>
         </div>
+      </div>
 
-        {!searchOpen ? (
-          <p className="today-screen-header__meta">{subtitle}</p>
-        ) : null}
-
-        <div
-          className={[
-            "absolute inset-x-0 top-0 flex items-center gap-2 transition-all ease-out",
-            searchOpen
-              ? "translate-x-0 opacity-100"
-              : "pointer-events-none translate-x-6 opacity-0",
-          ].join(" ")}
-          style={{
-            transitionDuration: `${DURATION_MS}ms`,
-            transitionDelay: searchOpen ? "100ms" : "0ms",
-          }}
-          aria-hidden={!searchOpen}
-        >
-          <label
-            className={[
-              "glass-dark flex h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full px-4 transition-all ease-out",
-              searchOpen ? "max-w-full opacity-100" : "max-w-[44px] opacity-0",
-            ].join(" ")}
-            style={{
-              transitionDuration: `${DURATION_MS}ms`,
-              transitionDelay: searchOpen ? "120ms" : "0ms",
-            }}
-          >
-            <Search className="h-[18px] w-[18px] shrink-0 text-white" strokeWidth={2.2} />
-            <input
-              ref={inputRef}
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchQueryChange(e.target.value)}
-              placeholder="Rechercher une habitude…"
-              tabIndex={searchOpen ? 0 : -1}
-              className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={closeSearch}
+      <div
+        className={[
+          "today-screen-header__search-overlay transition-all ease-out",
+          searchOpen ? "today-screen-header__search-overlay--open" : "",
+        ].join(" ")}
+        style={{ transitionDuration: `${DURATION_MS}ms` }}
+        aria-hidden={!searchOpen}
+      >
+        <label className="today-screen-header__search-overlay-field">
+          <Search className="today-screen-header__search-icon" strokeWidth={2.2} />
+          <input
+            ref={inputRef}
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchQueryChange(e.target.value)}
+            placeholder="Rechercher une habitude…"
             tabIndex={searchOpen ? 0 : -1}
-            className={HEADER_ICON_BTN}
-            aria-label="Fermer la recherche"
-          >
-            <X strokeWidth={1.9} />
-          </button>
-        </div>
+          />
+        </label>
+        <button
+          type="button"
+          onClick={closeSearch}
+          tabIndex={searchOpen ? 0 : -1}
+          className="today-screen-header__btn"
+          aria-label="Fermer la recherche"
+        >
+          <X strokeWidth={2} />
+        </button>
       </div>
 
       <TodayAddMenu open={addOpen} onClose={() => setAddOpen(false)} />

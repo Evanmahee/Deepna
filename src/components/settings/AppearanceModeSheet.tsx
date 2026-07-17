@@ -1,38 +1,13 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { X } from "lucide-react";
+import { AppearanceThemePicker } from "@/components/settings/AppearanceThemePicker";
 import {
   colorSchemePreferenceLabel,
   type ColorSchemePreference,
-  writeColorSchemePreference,
 } from "@/lib/color-scheme-prefs";
-import { soft, triggerHaptic } from "@/lib/haptics";
-
-const OPTIONS: {
-  id: ColorSchemePreference;
-  title: string;
-  description: string;
-  emoji: string;
-}[] = [
-  {
-    id: "system",
-    title: "Automatique",
-    description: "Suit les réglages de ton appareil",
-    emoji: "◐",
-  },
-  {
-    id: "light",
-    title: "Clair",
-    description: "Interface lumineuse",
-    emoji: "☀️",
-  },
-  {
-    id: "dark",
-    title: "Sombre",
-    description: "Interface sombre actuelle",
-    emoji: "🌙",
-  },
-];
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type AppearanceModeSheetProps = {
   open: boolean;
@@ -47,72 +22,53 @@ export function AppearanceModeSheet({
   onClose,
   onChange,
 }: AppearanceModeSheetProps) {
+  useHideBottomNav(open);
+
   if (!open) return null;
 
-  function select(next: ColorSchemePreference) {
-    if (next === value) {
-      onClose();
-      return;
-    }
-    triggerHaptic(soft);
-    writeColorSchemePreference(next);
-    onChange?.(next);
-    onClose();
-  }
-
   return (
-    <div className="fixed inset-0 z-[240] flex flex-col justify-end">
+    <div className="motion-sheet-host fixed inset-0 z-[240] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
-        className="absolute inset-0 glass-overlay"
+        className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div
-        className="glass-sheet-dark relative z-10 w-full rounded-t-[28px] px-4 pb-8 pt-3"
+      <AppSheetBody
+        shader={false}
+        className="w-full rounded-t-[36px] px-4 pb-8 pt-3"
         role="dialog"
         aria-modal="true"
         aria-labelledby="appearance-mode-sheet-title"
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
-        <h2
-          id="appearance-mode-sheet-title"
-          className="mb-4 text-center text-lg font-semibold text-white"
-        >
-          Apparence
-        </h2>
-        <div className="settings-ios-card">
-          {OPTIONS.map((option, index) => {
-            const active = value === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => select(option.id)}
-                className={[
-                  "settings-ios-row",
-                  index === OPTIONS.length - 1 ? "border-b-0" : "",
-                ].join(" ")}
-              >
-                <span className="settings-ios-icon bg-primary/90" aria-hidden>
-                  {option.emoji}
-                </span>
-                <span className="settings-ios-row-body min-w-0 flex-1 text-left">
-                  <span className="settings-ios-row-label block">
-                    {option.title}
-                  </span>
-                  <span className="settings-ios-row-subtitle block">
-                    {option.description}
-                  </span>
-                </span>
-                {active ? (
-                  <Check className="h-5 w-5 shrink-0 text-primary" strokeWidth={2.5} />
-                ) : null}
-              </button>
-            );
-          })}
+        <div className="sheet-drag-handle" aria-hidden />
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2
+            id="appearance-mode-sheet-title"
+            className="truncate text-lg font-semibold text-white"
+          >
+            Apparence
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/8 text-neutral-300 hover:bg-white/12 hover:text-white"
+            aria-label="Fermer"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      </div>
+        <p className="mb-3 text-center text-xs text-neutral-500">
+          Mode actuel : {colorSchemePreferenceLabel(value)}
+        </p>
+        <AppearanceThemePicker
+          value={value}
+          onChange={(next) => {
+            onChange?.(next);
+            onClose();
+          }}
+        />
+      </AppSheetBody>
     </div>
   );
 }

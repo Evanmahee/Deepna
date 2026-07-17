@@ -8,6 +8,7 @@ import {
   type OnboardingGoalId,
 } from "@/lib/onboarding-suggestions";
 import { glassInputClass, glassSectionClass } from "@/lib/glass";
+import { authedFetch, formatApiError, toActionErrorMessage } from "@/lib/ensure-server-session";
 
 const TOTAL_STEPS = 4;
 const inputClass = glassInputClass;
@@ -43,11 +44,10 @@ export default function OnboardingPage() {
       setError("Indique ton prénom.");
       return false;
     }
-    const res = await fetch("/api/profile", {
+    const res = await authedFetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ display_name: name }),
-      credentials: "same-origin",
     });
     const text = await res.text();
     let j: { error?: string } = {};
@@ -62,7 +62,7 @@ export default function OnboardingPage() {
       return false;
     }
     if (!res.ok) {
-      setError(j.error ?? "Erreur profil");
+      setError(formatApiError(res, j.error, "Erreur profil"));
       return false;
     }
     return true;
@@ -89,7 +89,7 @@ export default function OnboardingPage() {
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur réseau");
+      setError(toActionErrorMessage(e, "Erreur réseau"));
     } finally {
       setLoading(false);
     }
@@ -100,7 +100,7 @@ export default function OnboardingPage() {
     setLoading(true);
     try {
       const picks = suggestions.filter((s) => selected.has(s.id));
-      const res = await fetch("/api/onboarding/complete", {
+      const res = await authedFetch("/api/onboarding/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -108,16 +108,15 @@ export default function OnboardingPage() {
           wakeTime,
           sleepTime,
         }),
-        credentials: "same-origin",
       });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) {
-        throw new Error(j.error ?? "Finalisation impossible");
+        throw new Error(formatApiError(res, j.error, "Finalisation impossible"));
       }
       router.push("/");
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur réseau");
+      setError(toActionErrorMessage(e, "Erreur réseau"));
     } finally {
       setLoading(false);
     }
@@ -138,7 +137,7 @@ export default function OnboardingPage() {
   ];
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 py-8 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 page-safe-top">
       <header className="mb-6 text-center">
         <h1 className="text-2xl font-semibold tracking-tight text-white">
           Bienvenue

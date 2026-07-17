@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 pb-28 text-neutral-300">
+    <div className="mx-auto max-w-2xl px-4 pb-28 text-neutral-300 page-safe-top">
       <Link href="/" className="text-sm text-focus hover:underline">
         ← Retour
       </Link>

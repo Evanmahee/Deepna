@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { GoalRow, GoalStatus } from "@/types/goals";
+import { useToast } from "@/components/ui/ToastProvider";
+import { authedFetch, formatApiError, toActionErrorMessage } from "@/lib/ensure-server-session";
 
 const ORDER: GoalStatus[] = ["active", "completed", "abandoned"];
 
@@ -22,6 +24,7 @@ type GoalCardProps = { goal: GoalRow };
 
 export function GoalCard({ goal }: GoalCardProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [status, setStatus] = useState<GoalStatus>(goal.status);
   const [pending, setPending] = useState(false);
 
@@ -31,18 +34,20 @@ export function GoalCard({ goal }: GoalCardProps) {
     const next = ORDER[(i + 1) % ORDER.length];
     setPending(true);
     try {
-      const res = await fetch("/api/goals", {
+      const res = await authedFetch("/api/goals", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: goal.id, status: next }),
       });
+      const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        throw new Error("patch");
+        throw new Error(formatApiError(res, json.error, "Mise à jour impossible"));
       }
       setStatus(next);
       router.refresh();
-    } catch {
+    } catch (e) {
       setStatus(goal.status);
+      showToast(toActionErrorMessage(e), { type: "error" });
     } finally {
       setPending(false);
     }

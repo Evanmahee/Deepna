@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Users } from "lucide-react";
 import type { TimeBlockRow } from "@/types/today";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 
 /** Au-delà de ce seuil, on n'affiche que 4 groupes + « + » sur la ligne. */
 export const EXISTING_GROUPS_COLLAPSE_THRESHOLD = 5;
@@ -60,7 +61,9 @@ export function CreateGroupExistingRow({
                   .filter(Boolean)
                   .join(" ")}
               >
-                <span aria-hidden>{block.icon_emoji ?? "📁"}</span>
+                <span aria-hidden>
+                  <HabitEmojiDisplay emoji={block.icon_emoji ?? "📁"} size={18} />
+                </span>
                 {block.title}
               </Tag>
             );

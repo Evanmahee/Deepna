@@ -228,3 +228,21 @@ export function triggerCelebrationHaptic(): boolean {
 export function resetHapticDebounceForTests(): void {
   lastTriggeredAt.clear();
 }
+
+export function readHapticsUserPreference(): boolean {
+  if (typeof window === "undefined") return true;
+  return !isHapticsOffInStorage();
+}
+
+export function writeHapticsUserPreference(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(HAPTICS_STORAGE_KEY, enabled ? "on" : "off");
+  } catch {
+    // ignore
+  }
+}
+
+export function isHapticsToggleAvailable(): boolean {
+  return isHapticsSupported();
+}

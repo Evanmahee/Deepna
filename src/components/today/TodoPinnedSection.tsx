@@ -3,16 +3,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Settings2 } from "lucide-react";
-import { GroupChevronButton } from "@/components/today/GroupChevronButton";
+import { TodayHabitPlusButton } from "@/components/today/TodayHabitPlusButton";
 import { HabitRow } from "@/components/today/HabitRow";
 import { EditTodoSectionSheet } from "@/components/today/EditTodoSectionSheet";
+import { TodayHabitGlassCardRow } from "@/components/ui/TodayHabitGlassCardRow";
+import { useResolvedColorScheme } from "@/components/ThemeProvider";
+import {
+  habitEmojiRingPastelStyle,
+} from "@/lib/habit-color-utils";
 import { todoSectionSubtitle } from "@/lib/todo-section-titles";
+import { resolveTodaySectionAccent } from "@/lib/today-surface-styles";
 import {
   readTodoSectionGroup,
   TODO_SECTIONS_PREF_EVENT,
   updateTodoSectionGroup,
   type TodoSectionGroup,
 } from "@/lib/todo-section-groups";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+import { authedFetch, parseApiError } from "@/lib/ensure-server-session";
+import { useToast } from "@/components/ui/ToastProvider";
 import { applyHabitSortAndFilters } from "@/lib/sort-habits-display";
 import { useHabitSortPrefs } from "@/lib/use-habit-sort-prefs";
 import { useLongPress } from "@/lib/use-long-press";
@@ -44,8 +53,10 @@ export function TodoPinnedSection({
   focus = false,
 }: TodoPinnedSectionProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const sortPrefs = useHabitSortPrefs();
-  const sectionRef = useRef<HTMLElement>(null);
+  const colorScheme = useResolvedColorScheme();
+  const sectionRef = useRef<HTMLDivElement>(null);
   const [sectionState, setSectionState] = useState(section);
   const [open, setOpen] = useState(() => section.expanded || focus);
   const [editOpen, setEditOpen] = useState(false);
@@ -102,22 +113,33 @@ export function TodoPinnedSection({
   );
 
   const persistOrder = useCallback(
-    async (next: HabitRowData[]) => {
-      await fetch("/api/habits/reorder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          groups: [
-            {
-              time_block_id: null,
-              habit_ids: next.map((h) => h.id),
-            },
-          ],
-        }),
-      });
-      router.refresh();
+    async (next: HabitRowData[], previousIds: string[]) => {
+      try {
+        const res = await authedFetch("/api/habits/reorder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            groups: [
+              {
+                time_block_id: null,
+                habit_ids: next.map((h) => h.id),
+              },
+            ],
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(await parseApiError(res, "Impossible de réorganiser"));
+        }
+        router.refresh();
+      } catch (e) {
+        setLocalOrderIds(previousIds);
+        showToast(
+          e instanceof Error ? e.message : "Impossible de réorganiser",
+          { type: "error" },
+        );
+      }
     },
-    [router],
+    [router, showToast],
   );
 
   const openEdit = useCallback(() => setEditOpen(true), []);
@@ -144,6 +166,7 @@ export function TodoPinnedSection({
   }, [focus]);
 
   function handleOpenChange(next: boolean) {
+    triggerMotionHaptic("light", { key: "today-accordion" });
     setOpen(next);
     updateTodoSectionGroup(section.id, { expanded: next });
     setSectionState((prev) => ({ ...prev, expanded: next }));
@@ -155,49 +178,87 @@ export function TodoPinnedSection({
     const from = ids.indexOf(sourceId);
     const to = ids.indexOf(targetId);
     if (from < 0 || to < 0) return;
+    const previousIds = ids;
     const next = [...sortedHabits];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
     setLocalOrderIds(next.map((h) => h.id));
-    void persistOrder(next);
+    void persistOrder(next, previousIds);
   }
 
   const subtitle = todoSectionSubtitle(doneCount, habits.length);
+
+  const sectionAccent = useMemo(() => {
+    const first = sortedHabits[0];
+    return resolveTodaySectionAccent({
+      sectionId: sectionState.id,
+      accentByHabitId,
+      linkedHabitIds: sortedHabits.map((h) => h.id),
+      linkedHabits: sortedHabits,
+      fallbackEntityId: first?.id,
+    });
+  }, [sortedHabits, sectionState.id, accentByHabitId]);
+
+  const sectionIconStyle = useMemo(
+    () => habitEmojiRingPastelStyle(sectionAccent, colorScheme),
+    [sectionAccent, colorScheme],
+  );
 
   if (sectionState.hidden) return null;
 
   return (
     <>
-      <section
-        ref={sectionRef}
-        id={`today-todo-section-${section.id}`}
-        className={`today-team-section mb-2 ${open ? "today-team-section--open" : ""}`}
+      <div
+        className={[
+          "today-block-panel",
+          open ? "today-block-panel--open" : "today-block-panel--collapsed",
+        ].join(" ")}
       >
-        <button
-          type="button"
-          className="today-team-header"
-          onClick={() => {
+        <TodayHabitGlassCardRow
+          ref={sectionRef}
+          accentColor={sectionAccent}
+          liquidKind="task"
+          emoji={sectionState.emoji}
+          emojiStyle={sectionIconStyle}
+          title={sectionState.title}
+          subtitle={subtitle}
+          shellProps={{
+            ...longPressProps,
+            id: `today-todo-section-${section.id}`,
+          }}
+          bodyButtonProps={{ "aria-expanded": open }}
+          onBodyClick={() => {
             if (didLongPress()) {
               resetLongPress();
               return;
             }
             handleOpenChange(!open);
           }}
-          aria-expanded={open}
-          {...longPressProps}
-        >
-          <span className="today-group-card__icon" aria-hidden>
-            {sectionState.emoji}
-          </span>
-          <div className="min-w-0 flex-1 text-left">
-            <p className="today-group-card__title truncate">{sectionState.title}</p>
-            <p className="today-group-card__subtitle truncate">{subtitle}</p>
-          </div>
-          <GroupChevronButton expanded={open} />
-        </button>
+          trailing={
+            <TodayHabitPlusButton
+              variant="chevron"
+              expanded={open}
+              ariaLabel={open ? "Replier la section" : "Déplier la section"}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (didLongPress()) {
+                  resetLongPress();
+                  return;
+                }
+                handleOpenChange(!open);
+              }}
+            />
+          }
+        />
 
-        {open ? (
-          <div className="today-team-panel">
+        <div
+          className={[
+            "motion-accordion-content",
+            open ? "motion-accordion-content--open" : "",
+          ].join(" ")}
+          aria-hidden={!open}
+        >
+          <div className="motion-accordion-content__inner today-team-panel">
             <div className="today-team-panel-head">
               <p className="today-team-section-label">Tâches à cocher</p>
               <div className="today-team-panel-actions">
@@ -222,7 +283,7 @@ export function TodoPinnedSection({
               </div>
             </div>
 
-            <div className="today-habit-stack">
+            <div className="today-habit-stack motion-stagger">
               {sortedHabits.length === 0 ? (
                 onAddTask ? (
                   <button
@@ -239,10 +300,11 @@ export function TodoPinnedSection({
                   <p className="today-team-empty">Aucune tâche pour le moment.</p>
                 )
               ) : null}
-              {sortedHabits.map((h) => (
+              {sortedHabits.map((h, index) => (
                 <HabitRow
                   key={h.id}
                   habit={h}
+                  webGlPriority={index}
                   accentColor={accentByHabitId?.get(h.id)}
                   logDate={logDate}
                   completedToday={isHabitCompleted(h.id)}
@@ -272,8 +334,8 @@ export function TodoPinnedSection({
               ))}
             </div>
           </div>
-        ) : null}
-      </section>
+        </div>
+      </div>
 
       <EditTodoSectionSheet
         sectionId={section.id}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Deepna</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: system-ui, sans-serif;
+        background: #f4f6fa;
+        color: #14151a;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Chargement de Deepna…</p>
+    <script>
+      // En mode natif, Capacitor charge server.url défini dans capacitor.config.ts.
+      // Ce fichier sert uniquement de point d'entrée pour `cap sync`.
+      var fallback = "http://localhost:3000";
+      if (!window.location.href.includes("localhost") && !window.Capacitor) {
+        window.location.replace(fallback);
+      }
+    </script>
+  </body>
+</html>

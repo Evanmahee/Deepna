@@ -1,0 +1,708 @@
+/* Feuille « Réglages de l'équipe » — thème clair, style iOS / Apple */
+
+html[data-theme="light"] .team-settings-overlay {
+  background: rgba(15, 20, 25, 0.22);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+html[data-theme="light"] .team-settings-sheet {
+  --tss-label: rgba(60, 60, 67, 0.6);
+  --tss-text: #1c1c1e;
+  --tss-secondary: rgba(60, 60, 67, 0.6);
+  --tss-fill: #ffffff;
+  --tss-grouped: #f2f2f7;
+  --tss-separator: rgba(60, 60, 67, 0.12);
+  --tss-blue: #007aff;
+  --tss-orange: #ff9500;
+  --tss-red: #ff3b30;
+
+  position: relative;
+  isolation: isolate;
+  max-height: var(--app-sheet-expanded-max);
+  border: none;
+  border-radius: 38px 38px 0 0;
+  padding: 0.5rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-theme="light"] .team-settings-sheet.app-sheet--shader {
+  background: #b4bcc8 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.92),
+    0 -18px 60px rgba(38, 46, 80, 0.1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95) !important;
+}
+
+@media (min-width: 640px) {
+  html[data-theme="light"] .team-settings-sheet {
+    border-radius: 38px;
+  }
+}
+
+html[data-theme="light"] .team-settings-sheet::before {
+  display: none;
+}
+
+html[data-theme="light"] .team-settings-sheet .app-sheet__foreground > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="light"] .team-settings-sheet__grabber {
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin: 0.375rem auto 0.625rem;
+  border-radius: 9999px;
+  background: rgba(60, 60, 67, 0.28);
+}
+
+html[data-theme="light"] .team-settings-header {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0 0.75rem;
+}
+
+html[data-theme="light"] .team-settings-header__icon {
+  display: flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: none;
+  background: var(--tss-fill);
+  font-size: 1.375rem;
+  line-height: 1;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .team-settings-header__title {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.024em;
+  color: var(--tss-text);
+}
+
+html[data-theme="light"] .team-settings-close {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  height: 1.875rem;
+  width: 1.875rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(118, 118, 128, 0.12);
+  color: rgba(60, 60, 67, 0.6);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+html[data-theme="light"] .team-settings-close:hover {
+  background: rgba(118, 118, 128, 0.18);
+  color: var(--tss-text);
+}
+
+html[data-theme="light"] .team-settings-close:active {
+  transform: scale(0.94);
+}
+
+html[data-theme="light"] .team-settings-section {
+  margin-top: 1.25rem;
+}
+
+html[data-theme="light"] .team-settings-section-label {
+  margin: 0 0 0.375rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: -0.006em;
+  text-transform: none;
+  color: var(--tss-label);
+}
+
+html[data-theme="light"] .team-settings-section-card {
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: none;
+  background: var(--tss-fill);
+  padding: 0.875rem 1rem;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .team-settings-section-card--flush {
+  padding: 0;
+}
+
+html[data-theme="light"] .team-settings-empty {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  color: var(--tss-secondary);
+}
+
+html[data-theme="light"] .team-settings-shares {
+  margin-top: 0;
+  gap: 0;
+}
+
+html[data-theme="light"] .team-settings-shares--grouped .team-settings-share-row {
+  border-radius: 0;
+  border: none;
+  border-bottom: 0.5px solid var(--tss-separator);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .team-settings-shares--grouped .team-settings-share-row:last-child {
+  border-bottom: none;
+}
+
+html[data-theme="light"] .team-settings-share-row {
+  min-height: 3.25rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  border: none;
+  background: transparent;
+}
+
+html[data-theme="light"] .team-settings-share-row--counter,
+html[data-theme="light"] .team-settings-share-row--habit,
+html[data-theme="light"] .team-settings-share-row--group {
+  background: transparent;
+}
+
+html[data-theme="light"] .team-settings-share-icon {
+  height: 2.125rem;
+  width: 2.125rem;
+  border-radius: 0.4375rem;
+  font-size: 1rem;
+}
+
+html[data-theme="light"] .team-settings-share-icon--counter {
+  border: none;
+  background: rgba(255, 149, 0, 0.14);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .team-settings-share-icon--habit {
+  border: none;
+  background: rgba(0, 122, 255, 0.14);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .team-settings-share-icon--group {
+  border: none;
+  background: rgba(175, 82, 222, 0.14);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .team-settings-share-title {
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: var(--tss-text);
+}
+
+html[data-theme="light"] .team-settings-share-kind {
+  font-size: 0.8125rem;
+}
+
+html[data-theme="light"] .team-settings-share-kind--counter {
+  color: var(--tss-orange);
+}
+
+html[data-theme="light"] .team-settings-share-kind--habit {
+  color: var(--tss-blue);
+}
+
+html[data-theme="light"] .team-settings-share-kind--group {
+  color: #af52de;
+}
+
+html[data-theme="light"] .team-settings-share-remove {
+  height: 1.75rem;
+  width: 1.75rem;
+  border-radius: 9999px;
+  color: rgba(60, 60, 67, 0.45);
+}
+
+html[data-theme="light"] .team-settings-share-remove:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--tss-red);
+}
+
+html[data-theme="light"] .team-settings-add-grid {
+  margin-top: 0;
+  gap: 0.625rem;
+}
+
+.team-settings-gradient-btn {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 5.25rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  line-height: 1.2;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.team-settings-gradient-btn.gradient-button-neutral-habit,
+.team-settings-gradient-btn.gradient-button-neutral-counter {
+  text-shadow: none;
+}
+
+.team-settings-gradient-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.team-settings-gradient-btn__icon,
+.team-settings-gradient-btn__label {
+  position: relative;
+  z-index: 1;
+}
+
+.team-settings-gradient-btn__icon {
+  display: flex;
+  height: 2.125rem;
+  width: 2.125rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 4px 12px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.team-settings-gradient-btn.gradient-button-neutral-habit .team-settings-gradient-btn__icon {
+  color: #4a5568;
+}
+
+.team-settings-gradient-btn.gradient-button-neutral-counter .team-settings-gradient-btn__icon {
+  color: #6b6154;
+}
+
+.team-settings-gradient-btn__label {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+html[data-theme="light"] .team-settings-add-btn {
+  position: relative;
+  isolation: isolate;
+  min-height: 5.25rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 10px 24px rgba(38, 46, 80, 0.07);
+  transition:
+    transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+html[data-theme="light"] .team-settings-add-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.08) 36%,
+    transparent 62%
+  );
+  pointer-events: none;
+}
+
+html[data-theme="light"] .team-settings-add-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 90% 70% at 50% -12%,
+    rgba(255, 255, 255, 0.72),
+    transparent 58%
+  );
+  pointer-events: none;
+}
+
+html[data-theme="light"] .team-settings-add-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: brightness(0.98);
+}
+
+html[data-theme="light"] .team-settings-add-btn__icon,
+html[data-theme="light"] .team-settings-add-btn__label {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="light"] .team-settings-add-btn__icon {
+  height: 2.125rem;
+  width: 2.125rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 12px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+html[data-theme="light"] .team-settings-add-btn--habit {
+  border-color: rgba(149, 136, 235, 0.42);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(214, 226, 255, 0.98) 0%,
+      rgba(176, 198, 255, 0.92) 28%,
+      rgba(149, 168, 255, 0.88) 52%,
+      rgba(192, 181, 255, 0.9) 100%
+    );
+  color: #3349c9;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(104, 118, 220, 0.14),
+    0 10px 28px rgba(79, 70, 229, 0.16),
+    0 2px 8px rgba(67, 56, 202, 0.08);
+}
+
+html[data-theme="light"] .team-settings-add-btn--habit .team-settings-add-btn__icon {
+  color: #4f46e5;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(228, 232, 255, 0.72) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 14px rgba(79, 70, 229, 0.14);
+}
+
+html[data-theme="light"] .team-settings-add-btn--habit .team-settings-add-btn__label {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+html[data-theme="light"] .team-settings-add-btn--counter {
+  border-color: rgba(255, 180, 110, 0.46);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 236, 210, 0.98) 0%,
+      rgba(255, 208, 158, 0.94) 30%,
+      rgba(255, 184, 118, 0.9) 56%,
+      rgba(255, 196, 148, 0.92) 100%
+    );
+  color: #b45309;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(212, 136, 11, 0.12),
+    0 10px 28px rgba(245, 158, 11, 0.18),
+    0 2px 8px rgba(217, 119, 6, 0.08);
+}
+
+html[data-theme="light"] .team-settings-add-btn--counter .team-settings-add-btn__icon {
+  color: #d97706;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 241, 220, 0.76) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 14px rgba(245, 158, 11, 0.16);
+}
+
+html[data-theme="light"] .team-settings-add-btn--counter .team-settings-add-btn__label {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+@media (hover: hover) {
+  html[data-theme="light"] .team-settings-add-btn--habit:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 rgba(104, 118, 220, 0.16),
+      0 14px 32px rgba(79, 70, 229, 0.22),
+      0 4px 10px rgba(67, 56, 202, 0.1);
+  }
+
+  html[data-theme="light"] .team-settings-add-btn--counter:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 rgba(212, 136, 11, 0.14),
+      0 14px 32px rgba(245, 158, 11, 0.24),
+      0 4px 10px rgba(217, 119, 6, 0.1);
+  }
+}
+
+html[data-theme="light"] .team-settings-name-input {
+  margin: 0 0 0.75rem;
+  width: 100%;
+  border-radius: 0.625rem;
+  border: none;
+  background: rgba(118, 118, 128, 0.08);
+  padding: 0.6875rem 0.875rem;
+  font-size: 1.0625rem;
+  color: var(--tss-text);
+}
+
+html[data-theme="light"] .team-settings-name-input::placeholder {
+  color: rgba(60, 60, 67, 0.35);
+}
+
+html[data-theme="light"] .team-settings-name-input:focus {
+  outline: none;
+  background: rgba(118, 118, 128, 0.12);
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.28);
+}
+
+html[data-theme="light"] .team-settings-emoji-grid {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin-top: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+html[data-theme="light"] .team-settings-emoji-grid::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-theme="light"] .team-settings-emoji-btn {
+  flex-shrink: 0;
+  height: 2.75rem;
+  width: 2.75rem;
+  border-radius: 0.625rem;
+  border: 2px solid transparent;
+  background: transparent;
+  font-size: 1.375rem;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.15s ease;
+}
+
+html[data-theme="light"] .team-settings-emoji-btn:active {
+  transform: scale(0.94);
+}
+
+html[data-theme="light"] .team-settings-emoji-btn--selected {
+  border-color: var(--tss-blue);
+  background: rgba(0, 122, 255, 0.1);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .team-settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0;
+  min-height: 2.75rem;
+  padding: 0.6875rem 1rem;
+  border: none;
+  background: transparent;
+}
+
+html[data-theme="light"] .team-settings-toggle-label {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  color: var(--tss-text);
+}
+
+html[data-theme="light"] .team-settings-hint {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--tss-label);
+}
+
+html[data-theme="light"] .team-settings-sheet .ios-switch[data-state="off"] {
+  background-color: rgba(120, 120, 128, 0.32);
+}
+
+html[data-theme="light"] .team-settings-sheet .ios-switch[data-state="on"] {
+  background-color: var(--tss-blue);
+}
+
+html[data-theme="light"] .team-settings-members-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
+  padding-right: 0.25rem;
+}
+
+html[data-theme="light"] .team-settings-members-head .team-settings-section-label {
+  margin: 0 0 0 1rem;
+}
+
+html[data-theme="light"] .team-settings-invite {
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: var(--tss-blue);
+}
+
+html[data-theme="light"] .team-settings-members {
+  margin-top: 0;
+  gap: 0;
+}
+
+html[data-theme="light"] .team-settings-members--grouped .team-settings-member-row {
+  border-radius: 0;
+  border: none;
+  border-bottom: 0.5px solid var(--tss-separator);
+  background: transparent;
+}
+
+html[data-theme="light"] .team-settings-members--grouped .team-settings-member-row:last-child {
+  border-bottom: none;
+}
+
+html[data-theme="light"] .team-settings-member-row {
+  padding: 0.625rem 1rem;
+  border: none;
+  background: transparent;
+}
+
+html[data-theme="light"] .team-settings-member-row--you {
+  background: rgba(0, 122, 255, 0.04);
+}
+
+html[data-theme="light"] .team-settings-member-name {
+  font-size: 1.0625rem;
+  color: var(--tss-text);
+}
+
+html[data-theme="light"] .team-settings-member-you {
+  color: var(--tss-secondary);
+}
+
+html[data-theme="light"] .team-settings-creator-badge {
+  background: rgba(255, 149, 0, 0.14);
+  color: #c2410c;
+}
+
+html[data-theme="light"] .team-settings-member-menu-btn {
+  color: rgba(60, 60, 67, 0.45);
+}
+
+html[data-theme="light"] .team-settings-member-menu-btn:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--tss-text);
+}
+
+html[data-theme="light"] .team-settings-member-menu-pop {
+  border: 0.5px solid var(--tss-separator);
+  background: var(--tss-fill);
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .team-settings-member-menu-item {
+  font-size: 1.0625rem;
+  color: var(--tss-red);
+}
+
+html[data-theme="light"] .team-settings-member-menu-item:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .team-settings-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 1.5rem;
+  padding-top: 0.25rem;
+}
+
+html[data-theme="light"] .team-settings-save {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: none;
+  background: var(--tss-blue);
+  padding: 0.875rem 1rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+  box-shadow: none;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+html[data-theme="light"] .team-settings-save:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+html[data-theme="light"] .team-settings-save:active:not(:disabled) {
+  transform: scale(0.985);
+  filter: brightness(0.96);
+}
+
+html[data-theme="light"] .team-settings-save:disabled {
+  opacity: 0.42;
+}
+
+html[data-theme="light"] .team-settings-leave {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.625rem 1rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  color: var(--tss-red);
+}
+
+html[data-theme="light"] .team-settings-leave:hover:not(:disabled) {
+  background: rgba(255, 59, 48, 0.06);
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="light"] .team-settings-add-btn,
+  html[data-theme="light"] .team-settings-close,
+  html[data-theme="light"] .team-settings-emoji-btn,
+  html[data-theme="light"] .team-settings-save {
+    transition: none;
+  }
+}

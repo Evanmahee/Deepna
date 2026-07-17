@@ -3,7 +3,7 @@ import { PageLoadingState } from "@/components/ui/PageLoadingState";
 
 export default function CompteursLoading() {
   return (
-    <div className="min-h-full flex-1">
+    <div className="compteurs-page min-h-full flex-1">
       <PageHeader
         title="Compteurs"
         subtitle="Temps sans rechute"

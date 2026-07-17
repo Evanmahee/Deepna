@@ -18,7 +18,7 @@ export default async function PartagePage() {
   }
 
   return (
-    <div className="min-h-full flex-1">
+    <div className="partage-screen min-h-full flex-1">
       <PartagePageClient />
     </div>
   );

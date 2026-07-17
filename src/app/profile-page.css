@@ -1,0 +1,1074 @@
+/* Page Profil — palette « Gris givré » (Proposition 04) */
+
+.profile-fluid-background {
+  background: transparent;
+}
+
+.profile-fluid-background__wallpaper {
+  z-index: 0;
+  object-fit: cover;
+  object-position: center;
+}
+
+.profile-fluid-background__mesh {
+  z-index: 1;
+  opacity: 0.38;
+  mix-blend-mode: soft-light;
+  transform: scale(1.06);
+  transform-origin: 30% 70%;
+  pointer-events: none;
+}
+
+.profile-fluid-background__mesh,
+.profile-fluid-background__mesh canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+
+.profile-fluid-background__chaos {
+  z-index: 2;
+  opacity: 0.32;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 58% 48% at 10% 14%,
+      rgba(255, 255, 255, 0.55) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 52% 62% at 92% 82%,
+      rgba(106, 116, 132, 0.28) 0%,
+      transparent 64%
+    ),
+    radial-gradient(
+      ellipse 38% 34% at 78% 8%,
+      rgba(255, 255, 255, 0.4) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 72% 54% at 18% 88%,
+      rgba(122, 136, 154, 0.22) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      transparent 36%,
+      rgba(90, 100, 118, 0.1) 72%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+  mix-blend-mode: soft-light;
+}
+
+.profile-fluid-background__particles {
+  z-index: 3;
+  background: transparent !important;
+}
+
+.profile-fluid-background__particles canvas {
+  background: transparent !important;
+}
+
+html[data-theme="light"] .profile-screen {
+  /* Tokens palette */
+  --gg-fond: #f9fafb;
+  --gg-surface: #eef0f3;
+  --gg-bord: #ffffff;
+  --gg-text: #0e1014;
+  --gg-text-secondary: #68707c;
+  --gg-accent: #2f6ef0;
+  --gg-accent-soft: #e8f0fd;
+  --gg-ombre: #c9ced6;
+
+  --profile-wallpaper: url("/backgrounds/profile-wallpaper.png");
+  --profile-title: var(--gg-text);
+  --profile-icon: var(--gg-accent);
+  --profile-muted: var(--gg-text-secondary);
+  --profile-pill-top: var(--gg-bord);
+  --profile-pill-bottom: var(--gg-surface);
+  --profile-well-top: var(--gg-surface);
+  --profile-well-bottom: var(--gg-fond);
+  --profile-accent: var(--gg-accent);
+  --profile-accent-deep: var(--gg-accent);
+  --profile-glass-top: color-mix(in srgb, var(--gg-bord) 78%, transparent);
+  --profile-glass-bottom: color-mix(in srgb, var(--gg-surface) 56%, transparent);
+  --primary: var(--gg-accent);
+  --primary-deep: color-mix(in srgb, var(--gg-accent) 82%, var(--gg-text));
+  --primary-glow: color-mix(in srgb, var(--gg-accent) 72%, var(--gg-bord));
+  --primary-fg: var(--gg-bord);
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+}
+
+html[data-theme="light"] .profile-screen::before,
+html[data-theme="light"] .profile-screen::after {
+  content: none;
+  display: none;
+}
+
+/* Header profil — pill glass (comme le screen) */
+html[data-theme="light"] .profile-screen .app-page-header {
+  padding: calc(1rem + var(--safe-top)) 0 0.75rem;
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__pill {
+  min-height: 4.25rem;
+  padding: 0.4375rem 0.5rem 0.4375rem 0.625rem;
+  gap: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 90%, transparent) !important;
+  background: linear-gradient(
+    180deg,
+    var(--profile-pill-top) 0%,
+    var(--profile-pill-bottom) 100%
+  ) !important;
+  backdrop-filter: blur(26px) saturate(185%) brightness(1.02);
+  -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(1.02);
+  box-shadow:
+    0 10px 30px color-mix(in srgb, var(--gg-ombre) 28%, transparent),
+    inset 0 1px 0 var(--gg-bord) !important;
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__pill > div:first-child {
+  gap: 0.625rem;
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__title {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__subtitle {
+  margin-top: 0.1875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  border-radius: 9999px !important;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 85%, transparent) !important;
+  background: linear-gradient(
+    180deg,
+    var(--profile-well-top) 0%,
+    var(--profile-well-bottom) 100%
+  ) !important;
+  color: var(--profile-icon) !important;
+  box-shadow:
+    inset 0 3px 7px color-mix(in srgb, var(--gg-ombre) 22%, transparent),
+    inset 0 -1px 0 var(--gg-bord),
+    0 1px 2px color-mix(in srgb, var(--gg-bord) 75%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__icon svg,
+html[data-theme="light"] .profile-screen .app-page-header__icon .app-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--profile-icon);
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__btn.app-page-header__btn--glass {
+  display: grid;
+  place-items: center;
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  padding: 0;
+  border-radius: 9999px !important;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 85%, transparent) !important;
+  background: linear-gradient(
+    180deg,
+    var(--profile-well-top) 0%,
+    var(--profile-well-bottom) 100%
+  ) !important;
+  color: var(--profile-icon) !important;
+  box-shadow:
+    inset 0 3px 7px color-mix(in srgb, var(--gg-ombre) 22%, transparent),
+    inset 0 -1px 0 var(--gg-bord),
+    0 1px 2px color-mix(in srgb, var(--gg-bord) 75%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__btn.app-page-header__btn--glass svg,
+html[data-theme="light"] .profile-screen .app-page-header__btn.app-page-header__btn--glass .app-icon {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  color: var(--profile-icon);
+}
+
+html[data-theme="light"] .profile-screen .app-page-header__btn--glass:hover {
+  background: linear-gradient(
+    180deg,
+    var(--gg-surface) 0%,
+    var(--gg-fond) 100%
+  ) !important;
+  color: var(--profile-icon) !important;
+}
+
+/* Carte utilisateur — glass + reflet liquide */
+html[data-theme="light"] .profile-screen .profile-user-card {
+  min-height: 7.75rem;
+  border-radius: 2rem;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 78%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--gg-bord) 88%, transparent) 0%,
+    color-mix(in srgb, var(--gg-surface) 70%, transparent) 52%,
+    color-mix(in srgb, var(--gg-surface) 58%, transparent) 100%
+  );
+  backdrop-filter: blur(30px) saturate(188%) brightness(1.04);
+  -webkit-backdrop-filter: blur(30px) saturate(188%) brightness(1.04);
+  box-shadow:
+    0 12px 34px color-mix(in srgb, var(--gg-ombre) 20%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--gg-bord) 50%, transparent),
+    inset 0 1px 1px var(--gg-bord);
+  padding: 1.5rem 1.5rem;
+  gap: 1.125rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-user-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      ellipse 36% 72% at 88% 24%,
+      color-mix(in srgb, var(--gg-bord) 82%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 42% 64% at 94% 78%,
+      color-mix(in srgb, var(--gg-bord) 52%, transparent) 0%,
+      transparent 68%
+    );
+  pointer-events: none;
+}
+
+html[data-theme="light"] .profile-screen .profile-user-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 58%;
+  z-index: 0;
+  border-radius: inherit;
+  background-image: url("/backgrounds/profile-objectifs-row-glass.png");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: auto 100%;
+  opacity: 0.82;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.22) 28%,
+    #000 52%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.22) 28%,
+    #000 52%
+  );
+  pointer-events: none;
+}
+
+html[data-theme="light"] .profile-screen .profile-user-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="light"] .profile-screen .profile-user-card:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--gg-bord) 90%, transparent) 0%,
+    color-mix(in srgb, var(--gg-surface) 72%, transparent) 52%,
+    color-mix(in srgb, var(--gg-surface) 62%, transparent) 100%
+  );
+  border-color: color-mix(in srgb, var(--gg-bord) 82%, transparent);
+}
+
+html[data-theme="light"] .profile-screen .profile-user-card__name {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-user-card__email {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-user-avatar {
+  position: relative;
+  z-index: 0;
+  overflow: visible;
+  border: 1.5px solid color-mix(in srgb, var(--gg-accent) 82%, transparent) !important;
+  background: radial-gradient(
+    circle at 34% 28%,
+    var(--gg-bord) 0%,
+    var(--gg-accent-soft) 46%,
+    var(--gg-surface) 100%
+  ) !important;
+  box-shadow:
+    0 0 0 2.5px var(--gg-bord),
+    0 0 0 4.5px color-mix(in srgb, var(--gg-accent) 58%, transparent),
+    0 0 0 7px color-mix(in srgb, var(--gg-accent-soft) 80%, transparent),
+    0 0 22px color-mix(in srgb, var(--gg-accent) 40%, transparent),
+    inset 0 1px 0 var(--gg-bord) !important;
+  font-size: 2.125rem !important;
+  line-height: 1 !important;
+  --tw-ring-width: 0 !important;
+  --tw-ring-offset-width: 0 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-user-avatar .user-avatar__emoji {
+  display: block;
+  font-size: inherit;
+  line-height: 1;
+  transform: translateY(1px);
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--gg-ombre) 18%, transparent));
+}
+
+html[data-theme="light"] .profile-screen .profile-user-avatar::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  z-index: -1;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--gg-accent) 38%, transparent);
+  pointer-events: none;
+}
+
+html[data-theme="light"] .profile-screen .profile-page-body {
+  padding-top: 0.75rem;
+  gap: 0.75rem;
+}
+
+/* Stats — 3 cartes glass (icône à gauche, chiffre + label à droite) */
+html[data-theme="light"] .profile-screen .profile-stat-card {
+  min-height: 5.5rem;
+  border-radius: 1.375rem;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 62%, transparent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--gg-bord) 82%, transparent) 0%,
+    color-mix(in srgb, var(--gg-surface) 62%, transparent) 48%,
+    color-mix(in srgb, var(--gg-surface) 54%, transparent) 100%
+  );
+  backdrop-filter: blur(24px) saturate(185%) brightness(1.02);
+  -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.02);
+  box-shadow:
+    0 8px 28px color-mix(in srgb, var(--gg-ombre) 28%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--gg-bord) 38%, transparent),
+    inset 0 1px 0 var(--gg-bord);
+  padding: 0.875rem 0.75rem;
+  gap: 0.625rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-stat-icon {
+  width: 2.375rem;
+  height: 2.375rem;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 88%, transparent);
+}
+
+html[data-theme="light"] .profile-screen .profile-stat-icon--streak {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--gg-accent) 72%, var(--gg-bord)) 0%,
+    var(--gg-accent) 52%,
+    color-mix(in srgb, var(--gg-accent) 88%, var(--gg-text)) 100%
+  );
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--gg-accent) 38%, transparent),
+    inset 0 2px 5px color-mix(in srgb, var(--gg-bord) 34%, transparent),
+    inset 0 -2px 6px color-mix(in srgb, var(--gg-accent) 45%, var(--gg-text));
+}
+
+html[data-theme="light"] .profile-screen .profile-stat-icon--habits {
+  background: linear-gradient(
+    145deg,
+    var(--gg-accent-soft) 0%,
+    color-mix(in srgb, var(--gg-accent) 55%, var(--gg-bord)) 52%,
+    var(--gg-accent) 100%
+  );
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--gg-accent) 34%, transparent),
+    inset 0 2px 5px color-mix(in srgb, var(--gg-bord) 34%, transparent),
+    inset 0 -2px 6px color-mix(in srgb, var(--gg-accent) 40%, var(--gg-text));
+}
+
+html[data-theme="light"] .profile-screen .profile-stat-icon--counters {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--gg-accent-soft) 70%, var(--gg-bord)) 0%,
+    color-mix(in srgb, var(--gg-accent) 65%, var(--gg-surface)) 52%,
+    color-mix(in srgb, var(--gg-accent) 82%, var(--gg-text)) 100%
+  );
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--gg-accent) 34%, transparent),
+    inset 0 2px 5px color-mix(in srgb, var(--gg-bord) 34%, transparent),
+    inset 0 -2px 6px color-mix(in srgb, var(--gg-accent) 45%, var(--gg-text));
+}
+
+html[data-theme="light"] .profile-screen .profile-stat-icon__glyph {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  color: var(--gg-bord) !important;
+  stroke: currentColor;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--gg-ombre) 45%, transparent));
+}
+
+html[data-theme="light"] .profile-screen .profile-stat-value {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-stat-label {
+  margin-top: 0.25rem;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--profile-muted) !important;
+}
+
+/* Mantra */
+html[data-theme="light"] .profile-screen .profile-mantra-card {
+  border-radius: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 72%, transparent) !important;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--gg-bord) 92%, transparent) 0%,
+    color-mix(in srgb, var(--gg-accent-soft) 82%, transparent) 38%,
+    color-mix(in srgb, var(--gg-surface) 72%, transparent) 72%,
+    color-mix(in srgb, var(--gg-surface) 64%, transparent) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  box-shadow:
+    0 10px 30px color-mix(in srgb, var(--gg-ombre) 32%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--gg-bord) 42%, transparent),
+    inset 0 1px 0 var(--gg-bord) !important;
+  padding: 1rem 1.25rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-section-label {
+  margin-bottom: 0.5rem;
+  color: var(--profile-accent) !important;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="light"] .profile-screen .profile-mantra-quote {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-mantra-edit-btn {
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 58%, transparent) !important;
+  background: linear-gradient(
+    155deg,
+    var(--profile-glass-top) 0%,
+    var(--profile-glass-bottom) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  color: var(--profile-accent) !important;
+  box-shadow:
+    0 4px 14px color-mix(in srgb, var(--gg-ombre) 28%, transparent),
+    inset 0 1px 0 var(--gg-bord) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-mantra-edit-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke: var(--profile-accent);
+}
+
+html[data-theme="light"] .profile-screen .profile-mantra-edit-btn:hover {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--gg-bord) 88%, transparent) 0%,
+    color-mix(in srgb, var(--gg-surface) 72%, transparent) 100%
+  ) !important;
+  color: var(--profile-accent-deep) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-mantra-edit-btn:hover .profile-mantra-edit-icon {
+  stroke: var(--profile-accent-deep);
+}
+
+/* Check-ins identité */
+html[data-theme="light"] .profile-screen .profile-checkins-panel {
+  border-radius: 1.75rem;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 55%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-bord) 42%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 12px 32px color-mix(in srgb, var(--gg-ombre) 35%, transparent),
+    inset 0 1px 0 var(--gg-bord) !important;
+  padding: 1.25rem !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkins-panel-header {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.875rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkins-panel--collapsed .profile-checkins-panel-meta {
+  display: none;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkins-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkins-panel-title__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  color: var(--profile-accent);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--gg-accent) 42%, transparent));
+}
+
+html[data-theme="light"] .profile-screen .profile-checkins-panel-meta {
+  font-size: 0.8125rem;
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkins-panel-body {
+  margin-top: 0;
+  gap: 0.75rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 5rem;
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--gg-accent) 34%, transparent) !important;
+  background: linear-gradient(
+    108deg,
+    color-mix(in srgb, var(--gg-accent-soft) 88%, transparent) 0%,
+    color-mix(in srgb, var(--gg-bord) 62%, transparent) 54%,
+    color-mix(in srgb, var(--gg-accent-soft) 72%, transparent) 100%
+  ) !important;
+  backdrop-filter: blur(16px) saturate(175%);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+  box-shadow:
+    inset 0 1px 0 var(--gg-bord),
+    0 4px 16px color-mix(in srgb, var(--gg-accent) 20%, transparent) !important;
+  padding: 0.875rem 1rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview__scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 52%;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("/backgrounds/profile-checkin-scene.png");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: cover;
+  filter: hue-rotate(-22deg) saturate(1.45) brightness(0.9) contrast(1.04);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 28%, #000 58%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 28%, #000 58%);
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview__moon-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--gg-accent) 42%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--gg-accent-soft) 92%, transparent) 0%,
+    color-mix(in srgb, var(--gg-accent) 18%, var(--gg-bord)) 100%
+  );
+  box-shadow:
+    inset 0 3px 7px color-mix(in srgb, var(--gg-accent) 14%, transparent),
+    inset 0 -1px 0 var(--gg-bord),
+    0 1px 2px color-mix(in srgb, var(--gg-accent) 22%, transparent);
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview__moon-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--profile-accent);
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-preview-progress {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-now-badge {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gg-accent) 78%, var(--gg-bord)) 0%,
+    var(--gg-accent) 100%
+  ) !important;
+  color: var(--gg-bord) !important;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--gg-accent) 28%, transparent);
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card,
+html[data-theme="light"] .profile-screen .profile-checkin-card--nested {
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 58%, transparent) !important;
+  background: linear-gradient(
+    155deg,
+    var(--profile-glass-top) 0%,
+    var(--profile-glass-bottom) 100%
+  ) !important;
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--gg-ombre) 24%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--gg-bord) 90%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card h3,
+html[data-theme="light"] .profile-screen .profile-checkin-card--nested h3 {
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card .text-neutral-500 {
+  color: var(--profile-muted) !important;
+}
+
+/* Objectifs */
+html[data-theme="light"] .profile-screen .profile-menu-row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 3.625rem;
+  border-radius: 1.375rem;
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 72%, transparent) !important;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gg-bord) 84%, transparent) 0%,
+      color-mix(in srgb, var(--gg-surface) 58%, transparent) 100%
+    ) !important;
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 var(--gg-bord),
+    inset 0 -1px 0 color-mix(in srgb, var(--gg-bord) 42%, transparent),
+    0 8px 24px color-mix(in srgb, var(--gg-ombre) 28%, transparent) !important;
+  padding: 0.8125rem 1.25rem;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-menu-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/backgrounds/profile-objectifs-row-glass.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+html[data-theme="light"] .profile-screen .profile-menu-row:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--gg-bord) 90%, transparent) 0%,
+    color-mix(in srgb, var(--gg-surface) 66%, transparent) 100%
+  ) !important;
+  border-color: color-mix(in srgb, var(--gg-bord) 82%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-menu-row__lead {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-menu-row__icon-wrap {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+html[data-theme="light"] .profile-screen .profile-menu-row__icon-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: hue-rotate(-28deg) saturate(1.35) brightness(0.9) contrast(1.06);
+}
+
+html[data-theme="light"] .profile-screen .profile-menu-row__label {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-menu-row__chevron {
+  position: relative;
+  z-index: 1;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--profile-title);
+  stroke: currentColor;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card .text-neutral-500,
+html[data-theme="light"] .profile-screen .profile-checkin-card--nested .text-neutral-500 {
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card h3,
+html[data-theme="light"] .profile-screen .profile-checkin-card--nested h3 {
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card--active {
+  border-color: color-mix(in srgb, var(--gg-accent) 35%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-accent) 8%, transparent) !important;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--gg-accent) 10%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card--nested.profile-checkin-card--active-nested {
+  border-color: color-mix(in srgb, var(--gg-bord) 58%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-surface) 55%, transparent) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card button.bg-primary {
+  background-color: var(--gg-accent) !important;
+  color: var(--gg-bord) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card button.bg-primary:hover {
+  background-color: color-mix(in srgb, var(--gg-accent) 88%, var(--gg-text)) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-checkin-card button:disabled[class*="bg-white"] {
+  background-color: color-mix(in srgb, var(--gg-surface) 85%, transparent) !important;
+  color: var(--profile-muted) !important;
+}
+
+/* Objectifs — grille dépliée */
+html[data-theme="light"] .profile-screen .profile-goals-grid h2 {
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid [class*="border-white"] {
+  border-color: color-mix(in srgb, var(--gg-ombre) 45%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid [class*="bg-white"] {
+  background-color: color-mix(in srgb, var(--gg-surface) 72%, transparent) !important;
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid [class*="bg-white"]:hover,
+html[data-theme="light"] .profile-screen .profile-goals-grid [class*="hover:bg-white"]:hover {
+  background-color: color-mix(in srgb, var(--gg-surface) 88%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid .glass {
+  border-color: color-mix(in srgb, var(--gg-bord) 58%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-bord) 48%, transparent) !important;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--gg-ombre) 22%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid .glass:hover {
+  background: color-mix(in srgb, var(--gg-bord) 58%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid .glass h3,
+html[data-theme="light"] .profile-screen .profile-goals-grid .glass .text-white {
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid .text-neutral-400,
+html[data-theme="light"] .profile-screen .profile-goals-grid .text-neutral-500 {
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid .text-emerald-400 {
+  color: var(--gg-accent) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-grid .text-muted {
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .profile-goals-section {
+  border: none;
+  background: transparent;
+}
+
+/* Mantra picker — sheet fond wallpaper opaque */
+html[data-theme="light"] .profile-screen .mantra-picker-overlay {
+  background: var(--gg-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-sheet {
+  isolation: isolate;
+  border-top: 1px solid color-mix(in srgb, var(--gg-bord) 90%, transparent) !important;
+  background: var(--gg-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 -12px 40px color-mix(in srgb, var(--gg-ombre) 45%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-sheet::before,
+html[data-theme="light"] .profile-screen .mantra-picker-sheet::after {
+  content: none !important;
+  display: none !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-sheet__content {
+  isolation: isolate;
+  background-color: var(--gg-surface);
+  background-image: url("/backgrounds/mantra-picker-wallpaper.png");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-sheet__content::before {
+  content: none !important;
+  display: none !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-sheet__title {
+  color: var(--profile-title) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-sheet__close {
+  border: 1px solid color-mix(in srgb, var(--gg-bord) 72%, transparent);
+  background: color-mix(in srgb, var(--gg-bord) 45%, transparent);
+  color: var(--profile-accent) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-search {
+  position: relative;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 1.75rem;
+  z-index: 1;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--profile-muted);
+  pointer-events: none;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-search__input {
+  width: 100%;
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--gg-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--gg-bord) 42%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0.75rem 1rem 0.75rem 2.5rem;
+  font-size: 0.875rem;
+  color: var(--profile-title);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gg-bord) 72%, transparent);
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-search__input::placeholder {
+  color: var(--profile-muted);
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-search__input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--gg-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--gg-bord) 58%, transparent);
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-tabs {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 0.875rem;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-tab {
+  border: 1px solid color-mix(in srgb, var(--gg-accent) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-bord) 38%, transparent) !important;
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-tab--active {
+  border-color: color-mix(in srgb, var(--gg-accent) 38%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-accent) 10%, transparent) !important;
+  color: var(--profile-accent) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-custom__input {
+  border: 1px solid color-mix(in srgb, var(--gg-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--gg-bord) 42%, transparent);
+  color: var(--profile-title);
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-custom__input::placeholder {
+  color: var(--profile-muted);
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-empty__text {
+  color: var(--profile-muted) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-empty__cta {
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--gg-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--gg-accent) 8%, transparent);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--profile-accent);
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-option__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-option__source {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--profile-muted) !important;
+}
+
+/* Mantra picker — options encadrées (comme le screen) */
+html[data-theme="light"] .profile-screen .mantra-picker-option {
+  align-items: flex-start;
+  border-radius: 1.5rem !important;
+  border: 1px solid color-mix(in srgb, var(--gg-accent) 22%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-accent) 3.5%, transparent) !important;
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--gg-bord) 50%, transparent),
+    0 2px 12px color-mix(in srgb, var(--gg-ombre) 20%, transparent) !important;
+  padding: 0.9375rem 1.125rem !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-option:hover {
+  background: color-mix(in srgb, var(--gg-accent) 6%, transparent) !important;
+  border-color: color-mix(in srgb, var(--gg-accent) 30%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-option--selected {
+  border-color: color-mix(in srgb, var(--gg-accent) 34%, transparent) !important;
+  background: color-mix(in srgb, var(--gg-accent) 6%, transparent) !important;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-option__text {
+  color: var(--profile-title) !important;
+  font-weight: 500;
+}
+
+html[data-theme="light"] .profile-screen .mantra-picker-option__check {
+  margin-top: 0.125rem;
+  color: var(--profile-accent) !important;
+  stroke: currentColor;
+}

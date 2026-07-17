@@ -2,10 +2,12 @@
 
 import { useEffect } from "react";
 import { Clock, X } from "lucide-react";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { CheckinPageClient } from "@/app/checkin/CheckinPageClient";
 import { CHECKIN_INTRO } from "@/lib/checkin-copy";
-import { soft, triggerHaptic } from "@/lib/haptics";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import type { HourlyCheckinRow } from "@/types/hourly";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type CheckinHourlySheetProps = {
   open: boolean;
@@ -14,6 +16,8 @@ type CheckinHourlySheetProps = {
 };
 
 export function CheckinHourlySheet({ open, onClose, rows }: CheckinHourlySheetProps) {
+  useHideBottomNav(open);
+
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
@@ -26,9 +30,9 @@ export function CheckinHourlySheet({ open, onClose, rows }: CheckinHourlySheetPr
   if (!open) return null;
 
   return (
-    <div className="glass-overlay fixed inset-0 z-[60] flex flex-col justify-end">
+    <div className="glass-overlay motion-sheet-host fixed inset-0 z-[60] flex flex-col justify-end" data-motion-phase="enter">
       <button type="button" className="flex-1" aria-label="Fermer" onClick={onClose} />
-      <div className="glass-sheet-dark max-h-[92vh] overflow-y-auto rounded-t-2xl px-4 pb-8 pt-4">
+      <AppSheetBody expanded className="overflow-y-auto rounded-t-2xl px-4 pb-8 pt-4">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
 
         <div className="flex items-start justify-between gap-3">
@@ -53,10 +57,10 @@ export function CheckinHourlySheet({ open, onClose, rows }: CheckinHourlySheetPr
           <CheckinPageClient
             key={rows.length}
             rows={rows}
-            onSubmitTap={() => triggerHaptic(soft)}
+            onSubmitTap={() => triggerMotionHaptic("light")}
           />
         </div>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
+import { authedFetch, parseApiError } from "@/lib/ensure-server-session";
+import { useToast } from "@/components/ui/ToastProvider";
 import type { HabitLogRow, HabitRowData, TimeBlockRow } from "@/types/today";
 import { HabitRow } from "@/components/today/HabitRow";
 import { TodaySectionLabel } from "@/components/today/TodaySectionLabel";
@@ -62,6 +65,7 @@ export function TimeBlockSection({
   accentByHabitId,
 }: TimeBlockSectionProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const sortPrefs = useHabitSortPrefs();
   const sectionRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(defaultOpen || focus);
@@ -79,22 +83,33 @@ export function TimeBlockSection({
   }, [habits, localOrderIds]);
 
   const persistOrder = useCallback(
-    async (next: HabitRowData[]) => {
-      await fetch("/api/habits/reorder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          groups: [
-            {
-              time_block_id: block?.id ?? null,
-              habit_ids: next.map((h) => h.id),
-            },
-          ],
-        }),
-      });
-      router.refresh();
+    async (next: HabitRowData[], previousIds: string[]) => {
+      try {
+        const res = await authedFetch("/api/habits/reorder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            groups: [
+              {
+                time_block_id: block?.id ?? null,
+                habit_ids: next.map((h) => h.id),
+              },
+            ],
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(await parseApiError(res, "Impossible de réorganiser"));
+        }
+        router.refresh();
+      } catch (e) {
+        setLocalOrderIds(previousIds);
+        showToast(
+          e instanceof Error ? e.message : "Impossible de réorganiser",
+          { type: "error" },
+        );
+      }
     },
-    [block?.id, router],
+    [block?.id, router, showToast],
   );
 
   const isHabitCompleted = useCallback(
@@ -162,11 +177,12 @@ export function TimeBlockSection({
     const from = ids.indexOf(sourceId);
     const to = ids.indexOf(targetId);
     if (from < 0 || to < 0) return;
+    const previousIds = ids;
     const next = [...sortedHabits];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
     setLocalOrderIds(next.map((h) => h.id));
-    void persistOrder(next);
+    void persistOrder(next, previousIds);
   }
 
   const detailsKey = `${block?.id ?? "unassigned"}-${defaultOpen}`;
@@ -178,71 +194,86 @@ export function TimeBlockSection({
       id={block ? `today-group-${block.id}` : undefined}
       className="today-block-section"
     >
-      <TodaySectionLabel
-        title={title}
-        timeRange={timeRange}
-        open={open}
-        onClick={() => {
-          if (didLongPress()) {
-            resetLongPress();
-            return;
-          }
-          setOpen((v) => !v);
-        }}
-        onLongPressProps={canEdit ? longPressProps : undefined}
-      />
+      <div
+        className={[
+          "today-block-panel",
+          open ? "today-block-panel--open" : "today-block-panel--collapsed",
+        ].join(" ")}
+      >
+        <TodaySectionLabel
+          title={title}
+          timeRange={timeRange}
+          open={open}
+          onClick={() => {
+            if (didLongPress()) {
+              resetLongPress();
+              return;
+            }
+            triggerMotionHaptic("light", { key: "today-accordion" });
+            setOpen((v) => !v);
+          }}
+          onLongPressProps={canEdit ? longPressProps : undefined}
+        />
 
-      {open ? (
-        <div className="today-habit-stack">
-          {sortedHabits.length === 0 && canAddHabit ? (
-            <button
-              type="button"
-              className="today-block-add-habit today-block-add-habit--empty"
-              onClick={() => onAddHabitToGroup!(block!.id)}
-            >
-              <span className="today-block-add-habit__icon" aria-hidden>
-                <Plus className="h-4 w-4" strokeWidth={2.5} />
-              </span>
-              <span>Ajouter une habitude à ce groupe</span>
-            </button>
-          ) : sortedHabits.length === 0 ? (
-            <p className="today-empty-slot">
-              Aucune habitude — appui long pour créer un groupe
-            </p>
-          ) : null}
-          {sortedHabits.map((h) => (
-            <HabitRow
-              key={h.id}
-              habit={h}
-              accentColor={accentByHabitId?.get(h.id)}
-              logDate={logDate}
-              completedToday={isHabitCompleted(h.id)}
-              currentValue={logsByHabitId[h.id]?.value ?? 0}
-              streak={streakByHabitId[h.id] ?? 0}
-              draggable
-              isDragOver={dragOverId === h.id}
-              onDragStart={(e) => {
-                e.dataTransfer.setData("text/habit-id", h.id);
-                e.dataTransfer.effectAllowed = "move";
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragOverId(h.id);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragOverId(null);
-                const sourceId = e.dataTransfer.getData("text/habit-id");
-                if (sourceId) handleDrop(h.id, sourceId);
-              }}
-              onCompletedChange={(next) => onHabitCompletedChange(h.id, next)}
-              onLogChange={(value, completed) =>
-                onHabitLogChange?.(h.id, value, completed)
-              }
-            />
-          ))}
+        <div
+          className={[
+            "motion-accordion-content",
+            open ? "motion-accordion-content--open" : "",
+          ].join(" ")}
+          aria-hidden={!open}
+        >
+          <div className="motion-accordion-content__inner today-habit-stack motion-stagger">
+            {sortedHabits.length === 0 && canAddHabit ? (
+              <button
+                type="button"
+                className="today-block-add-habit today-block-add-habit--empty"
+                onClick={() => onAddHabitToGroup!(block!.id)}
+              >
+                <span className="today-block-add-habit__icon" aria-hidden>
+                  <Plus className="h-4 w-4" strokeWidth={2.5} />
+                </span>
+                <span>Ajouter une habitude à ce groupe</span>
+              </button>
+            ) : sortedHabits.length === 0 ? (
+              <p className="today-empty-slot">
+                Aucune habitude — appui long pour créer un groupe
+              </p>
+            ) : null}
+            {sortedHabits.map((h, index) => (
+              <HabitRow
+                key={h.id}
+                habit={h}
+                webGlPriority={index}
+                accentColor={accentByHabitId?.get(h.id)}
+                logDate={logDate}
+                completedToday={isHabitCompleted(h.id)}
+                currentValue={logsByHabitId[h.id]?.value ?? 0}
+                streak={streakByHabitId[h.id] ?? 0}
+                draggable
+                isDragOver={dragOverId === h.id}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/habit-id", h.id);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOverId(h.id);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOverId(null);
+                  const sourceId = e.dataTransfer.getData("text/habit-id");
+                  if (sourceId) handleDrop(h.id, sourceId);
+                }}
+                onCompletedChange={(next) => onHabitCompletedChange(h.id, next)}
+                onLogChange={(value, completed) =>
+                  onHabitLogChange?.(h.id, value, completed)
+                }
+              />
+            ))}
+          </div>
         </div>
-      ) : null}
+      </div>
     </section>
   );
 }

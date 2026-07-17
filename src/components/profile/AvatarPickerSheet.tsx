@@ -3,7 +3,9 @@
 import { Camera, Loader2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { AVATAR_PRESET_SECTIONS } from "@/lib/avatar-presets";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { UserAvatar } from "@/components/profile/UserAvatar";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type AvatarPickerSheetProps = {
   open: boolean;
@@ -25,6 +27,8 @@ export function AvatarPickerSheet({
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [activeEmoji, setActiveEmoji] = useState<string | null>(null);
+
+  useHideBottomNav(open);
 
   if (!open) return null;
 
@@ -52,14 +56,14 @@ export function AvatarPickerSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-[250] flex items-end justify-center sm:items-center">
+    <div className="motion-sheet-host fixed inset-0 z-[250] flex items-end justify-center sm:items-center" data-motion-phase="enter">
       <button
         type="button"
-        className="absolute inset-0 bg-black/60"
+        className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div className="relative z-10 flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-2xl border border-white/10 bg-[var(--sheet-dark)] sm:rounded-2xl">
+      <AppSheetBody expanded className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <h2 className="text-base font-semibold text-white">Choisir un avatar</h2>
           <button
@@ -141,7 +145,7 @@ export function AvatarPickerSheet({
             ))}
           </div>
         </div>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

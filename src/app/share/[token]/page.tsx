@@ -60,7 +60,7 @@ export default async function PublicSharePage(props: PageProps) {
 
   return (
     <div className="min-h-full flex-1">
-      <header className="border-b border-white/10 px-4 py-8 text-center">
+      <header className="safe-viewport-header border-b border-white/10 px-4 pb-8 text-center">
         <p className="text-xs font-medium uppercase tracking-widest text-focus">
           Deepna
         </p>

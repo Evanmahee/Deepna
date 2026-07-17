@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 
 type TodayGroupCardProps = {
   emoji: string;
@@ -34,7 +35,7 @@ export function TodayGroupCard({
       style={style}
     >
       <span className="today-group-card__icon" aria-hidden>
-        {emoji}
+        <HabitEmojiDisplay emoji={emoji} size={20} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="today-group-card__title truncate">{title}</p>

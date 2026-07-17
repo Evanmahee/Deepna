@@ -25,6 +25,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { HabitRowData } from "@/types/today";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
+import { useToast } from "@/components/ui/ToastProvider";
+import { toActionErrorMessage } from "@/lib/ensure-server-session";
 
 type HabitActionSheetProps = {
   habit: HabitRowData | null;
@@ -127,8 +131,11 @@ export function HabitActionSheet({
   onDelete,
 }: HabitActionSheetProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useHideBottomNav(Boolean(habit));
 
   if (!habit) {
     return null;
@@ -146,6 +153,8 @@ export function HabitActionSheet({
       if (options?.closeSheet !== false) {
         handleBack();
       }
+    } catch (e) {
+      showToast(toActionErrorMessage(e), { type: "error" });
     } finally {
       setBusy(false);
     }
@@ -239,14 +248,14 @@ export function HabitActionSheet({
   ];
 
   return (
-    <div className="fixed inset-0 z-[260] flex flex-col justify-end">
+    <div className="motion-sheet-host fixed inset-0 z-[260] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
         className="flex-1 bg-black/60"
         aria-label="Retour à la fiche"
         onClick={handleBack}
       />
-      <div className="glass-sheet-dark relative max-h-[88dvh] w-full overflow-y-auto rounded-t-[32px] px-4 pb-8 pt-5">
+      <AppSheetBody expanded className="w-full overflow-y-auto rounded-t-[32px] px-4 pb-8 pt-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -343,7 +352,7 @@ export function HabitActionSheet({
         ) : null}
 
         <p className="mt-4 text-center text-xs text-neutral-600">{logDate}</p>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

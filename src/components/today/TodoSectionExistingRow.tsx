@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Users } from "lucide-react";
 import type { TodoSectionGroup } from "@/lib/todo-section-groups";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 
 export const EXISTING_TODO_SECTIONS_COLLAPSE_THRESHOLD = 5;
 export const EXISTING_TODO_SECTIONS_COLLAPSED_VISIBLE = 4;
@@ -59,7 +60,9 @@ export function TodoSectionExistingRow({
                   .filter(Boolean)
                   .join(" ")}
               >
-                <span aria-hidden>{section.emoji}</span>
+                <span aria-hidden>
+                  <HabitEmojiDisplay emoji={section.emoji} size={18} />
+                </span>
                 {section.title}
               </Tag>
             );

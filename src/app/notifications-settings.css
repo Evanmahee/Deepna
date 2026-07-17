@@ -1,0 +1,127 @@
+/* Notifications — carte permission, chips jours, bouton test */
+
+.notif-permission-card {
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.875rem 1rem;
+}
+
+.notif-permission-card__label {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(235, 235, 245, 0.45);
+}
+
+.notif-permission-card__title {
+  margin: 0.375rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.notif-permission-card__hint {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(235, 235, 245, 0.55);
+}
+
+.notif-permission-card--granted {
+  border-color: rgba(52, 199, 89, 0.35);
+  background: rgba(52, 199, 89, 0.1);
+}
+
+.notif-permission-card--granted .notif-permission-card__title {
+  color: #b8f5c8;
+}
+
+.notif-permission-card--denied {
+  border-color: rgba(255, 59, 48, 0.3);
+  background: rgba(255, 59, 48, 0.08);
+}
+
+.notif-permission-card--denied .notif-permission-card__title {
+  color: #ffb4ae;
+}
+
+.notif-permission-card--default {
+  border-color: rgba(255, 204, 0, 0.28);
+  background: rgba(255, 204, 0, 0.08);
+}
+
+.notif-permission-card--default .notif-permission-card__title {
+  color: #ffe9a3;
+}
+
+.notif-permission-card--unsupported .notif-permission-card__title {
+  color: rgba(235, 235, 245, 0.72);
+}
+
+.notif-day-chip {
+  min-width: 2.5rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(235, 235, 245, 0.55);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.notif-day-chip--active {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: var(--primary);
+  color: #fff;
+}
+
+.notif-day-chip:disabled {
+  opacity: 0.4;
+}
+
+.notif-test-btn {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #fff;
+}
+
+.notif-test-btn:disabled {
+  opacity: 0.55;
+}
+
+.notif-test-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+html[data-theme="light"] .notif-permission-card {
+  border-color: rgba(20, 21, 30, 0.1);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+html[data-theme="light"] .notif-permission-card__title {
+  color: var(--foreground);
+}
+
+html[data-theme="light"] .notif-permission-card__hint {
+  color: var(--muted);
+}
+
+html[data-theme="light"] .notif-day-chip {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
+}
+
+html[data-theme="light"] .notif-test-btn {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--foreground);
+  border-color: rgba(20, 21, 30, 0.1);
+}

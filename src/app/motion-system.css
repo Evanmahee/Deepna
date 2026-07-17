@@ -1,0 +1,407 @@
+/* ── Deepna — primitives d'animation réutilisables ── */
+
+/* ── Press states ── */
+.motion-press {
+  transition:
+    transform var(--motion-press) var(--ease-standard),
+    filter var(--motion-press) var(--ease-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.motion-press:active:not(:disabled) {
+  transform: scale(var(--motion-press-scale));
+}
+
+.motion-press-subtle:active:not(:disabled) {
+  transform: scale(var(--motion-press-scale-subtle));
+}
+
+/* ── Page navigation ── */
+@keyframes motion-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-sm), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.motion-page-enter {
+  animation: motion-page-in var(--motion-page) var(--ease-enter) both;
+}
+
+/* ── Sheets ── */
+@keyframes motion-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-sheet-in {
+  from {
+    opacity: 0.92;
+    transform: translate3d(0, var(--motion-shift-md), 0) scale(var(--motion-enter-scale));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes motion-sheet-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0.94;
+    transform: translate3d(0, 16px, 0) scale(0.99);
+  }
+}
+
+.motion-sheet-host {
+  --motion-sheet-phase: enter;
+}
+
+.motion-sheet-host[data-motion-phase="enter"] .motion-sheet-backdrop {
+  animation: motion-backdrop-in var(--motion-sheet-enter) var(--ease-enter) both;
+}
+
+.motion-sheet-host[data-motion-phase="enter"] .motion-sheet-panel {
+  animation: motion-sheet-in var(--motion-sheet-enter) var(--ease-spring-soft) both;
+}
+
+.motion-sheet-host[data-motion-phase="exit"] .motion-sheet-backdrop {
+  animation: motion-backdrop-out var(--motion-sheet-exit) var(--ease-exit) both;
+}
+
+.motion-sheet-host[data-motion-phase="exit"] .motion-sheet-panel {
+  animation: motion-sheet-out var(--motion-sheet-exit) var(--ease-exit) both;
+}
+
+/* ── Toasts ── */
+@keyframes motion-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, var(--motion-shift-md), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes motion-toast-out {
+  from {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-50%, var(--motion-shift-sm), 0);
+  }
+}
+
+.motion-toast {
+  pointer-events: auto;
+  animation: motion-toast-in var(--motion-toast) var(--ease-enter) both;
+}
+
+.motion-toast[data-motion-phase="exit"] {
+  animation: motion-toast-out var(--motion-fast) var(--ease-exit) both;
+}
+
+.motion-toast--success {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--success) 28%, transparent),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.motion-toast--info {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.motion-toast--warning {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.motion-toast--error {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--danger) 32%, transparent),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* ── Segmented control glissant ── */
+.motion-segmented {
+  position: relative;
+}
+
+.motion-segmented-indicator {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  z-index: 0;
+  border-radius: 0.625rem;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
+  pointer-events: none;
+  transition:
+    transform var(--motion-segment) var(--ease-spring-soft),
+    width var(--motion-segment) var(--ease-spring-soft);
+}
+
+html[data-theme="dark"] .motion-segmented-indicator {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.appearance-segmented__item {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Erreur formulaire ── */
+@keyframes motion-shake-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(calc(var(--motion-shift-xs) * -1));
+  }
+  75% {
+    transform: translateX(var(--motion-shift-xs));
+  }
+}
+
+.motion-shake-error {
+  animation: motion-shake-x var(--motion-fast) var(--ease-standard);
+}
+
+/* ── Stagger list reveal ── */
+@keyframes motion-stagger-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-shift-sm), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.motion-stagger > * {
+  animation: motion-stagger-in var(--motion-base) var(--ease-enter) both;
+}
+
+.motion-stagger > *:nth-child(1) {
+  animation-delay: calc(var(--motion-stagger-step) * 0);
+}
+.motion-stagger > *:nth-child(2) {
+  animation-delay: calc(var(--motion-stagger-step) * 1);
+}
+.motion-stagger > *:nth-child(3) {
+  animation-delay: calc(var(--motion-stagger-step) * 2);
+}
+.motion-stagger > *:nth-child(4) {
+  animation-delay: calc(var(--motion-stagger-step) * 3);
+}
+.motion-stagger > *:nth-child(5) {
+  animation-delay: calc(var(--motion-stagger-step) * 4);
+}
+.motion-stagger > *:nth-child(6) {
+  animation-delay: calc(var(--motion-stagger-step) * 5);
+}
+.motion-stagger > *:nth-child(n + 7) {
+  animation-delay: calc(var(--motion-stagger-step) * 6);
+}
+
+/* ── Skeleton shimmer ── */
+@keyframes motion-shimmer {
+  0% {
+    background-position: -120% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+.motion-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.14) 45%,
+    rgba(255, 255, 255, 0.04) 90%
+  );
+  background-size: 200% 100%;
+  animation: motion-shimmer 1.6s var(--ease-standard) infinite;
+}
+
+/* ── Halo respiration (jour actif, CTA premium) ── */
+@keyframes motion-breathe-halo {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+.motion-breathe-halo {
+  animation: motion-breathe-halo var(--motion-ambient-min) ease-in-out infinite;
+}
+
+/* ── Accordéon performant (grid 0fr → 1fr) ── */
+.motion-accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-accordion) var(--ease-spring-soft),
+    opacity var(--motion-accordion) var(--ease-standard);
+}
+
+.motion-accordion-content--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.motion-accordion-content__inner {
+  overflow: hidden;
+  transform: translateY(-4px);
+  transition: transform var(--motion-accordion) var(--ease-spring-soft);
+}
+
+.motion-accordion-content--open .motion-accordion-content__inner {
+  transform: translateY(0);
+}
+
+.today-section-label__chevron {
+  transition: transform var(--motion-accordion) var(--ease-spring-soft);
+}
+
+.today-section-label__chevron--open {
+  transform: rotate(180deg);
+}
+
+.date-strip-day {
+  transition: transform var(--motion-press) var(--ease-standard);
+}
+
+.date-strip-day:active {
+  transform: scale(var(--motion-press-scale-subtle));
+}
+
+.date-strip-day__today-halo {
+  animation: motion-breathe-halo var(--motion-ambient-max) ease-in-out infinite;
+}
+
+.glass-nav-item.motion-nav-press:active {
+  transform: scale(0.98);
+  transition: transform var(--motion-nav-press) var(--ease-standard);
+}
+
+.glass-nav-item--active .glass-nav-icon-wrap {
+  transform: translateY(-2px);
+}
+
+/* ── Settings row ── */
+.settings-ios-row.motion-settings-row {
+  transition:
+    background-color var(--motion-press) var(--ease-standard),
+    transform var(--motion-press) var(--ease-standard);
+}
+
+.settings-ios-row.motion-settings-row:active:not(.settings-ios-row--disabled) {
+  transform: scale(var(--motion-press-scale-subtle));
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.settings-ios-row.motion-settings-row:active .settings-ios-chevron {
+  transform: translateX(2px);
+  transition: transform var(--motion-press) var(--ease-standard);
+}
+
+/* ── Habit validation — tokens hérités ── */
+.habit-complete-sweep,
+.habit-uncheck-sweep {
+  animation-duration: var(--motion-celebration-1);
+  animation-timing-function: var(--ease-spring-soft);
+}
+
+.habit-check-pop {
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--ease-spring-snappy);
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .motion-page-enter,
+  .motion-sheet-host[data-motion-phase="enter"] .motion-sheet-backdrop,
+  .motion-sheet-host[data-motion-phase="enter"] .motion-sheet-panel,
+  .motion-sheet-host[data-motion-phase="exit"] .motion-sheet-backdrop,
+  .motion-sheet-host[data-motion-phase="exit"] .motion-sheet-panel,
+  .motion-toast,
+  .motion-toast[data-motion-phase="exit"],
+  .motion-stagger > *,
+  .motion-shake-error,
+  .motion-breathe-halo,
+  .motion-skeleton {
+    animation: none !important;
+  }
+
+  .motion-press:active:not(:disabled),
+  .motion-press-subtle:active:not(:disabled),
+  .glass-nav-item.motion-nav-press:active,
+  .settings-ios-row.motion-settings-row:active:not(.settings-ios-row--disabled) {
+    transform: none;
+  }
+
+  .motion-segmented-indicator {
+    transition: none;
+  }
+}
+
+html[data-reduce-motion="true"] .motion-page-enter,
+html[data-reduce-motion="true"] .motion-sheet-host[data-motion-phase="enter"] .motion-sheet-backdrop,
+html[data-reduce-motion="true"] .motion-sheet-host[data-motion-phase="enter"] .motion-sheet-panel,
+html[data-reduce-motion="true"] .motion-sheet-host[data-motion-phase="exit"] .motion-sheet-backdrop,
+html[data-reduce-motion="true"] .motion-sheet-host[data-motion-phase="exit"] .motion-sheet-panel,
+html[data-reduce-motion="true"] .motion-toast,
+html[data-reduce-motion="true"] .motion-toast[data-motion-phase="exit"],
+html[data-reduce-motion="true"] .motion-stagger > *,
+html[data-reduce-motion="true"] .motion-shake-error,
+html[data-reduce-motion="true"] .motion-breathe-halo,
+html[data-reduce-motion="true"] .motion-skeleton {
+  animation: none !important;
+}
+
+html[data-reduce-motion="true"] .motion-press:active:not(:disabled),
+html[data-reduce-motion="true"] .motion-press-subtle:active:not(:disabled),
+html[data-reduce-motion="true"] .glass-nav-item.motion-nav-press:active,
+html[data-reduce-motion="true"] .settings-ios-row.motion-settings-row:active:not(.settings-ios-row--disabled) {
+  transform: none;
+}
+
+html[data-reduce-motion="true"] .motion-segmented-indicator {
+  transition: none;
+}

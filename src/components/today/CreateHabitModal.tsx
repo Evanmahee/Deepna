@@ -27,10 +27,20 @@ import {
 import { defaultFrequencyForHabitType, type HabitFrequency } from "@/lib/habit-frequency";
 import type { NotificationDayId } from "@/lib/notification-days";
 import { resolveTemplateFormDefaults } from "@/lib/habit-template-defaults";
+import { getHabitTemplateIcon } from "@/lib/habit-template-icons";
 import { CreateHabitModalSheet } from "@/components/today/CreateHabitModalSheet";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { SheetBackButton } from "@/components/ui/SheetBackButton";
+import { HabitTemplateLiquidTabs } from "@/components/ui/HabitTemplateLiquidTabs";
+import {
+  LiquidGlassButton,
+  LiquidGlassViewport,
+} from "@/components/ui/apple-tahoe-liquid-glass-button";
 import { isBenignFetchError } from "@/lib/fetch-utils";
 import { useMounted } from "@/lib/use-mounted";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
+
+const HABIT_TEMPLATES_GLASS_BG = "/backgrounds/light-marble-grey.png";
 
 type CreateHabitModalProps = {
   open: boolean;
@@ -165,6 +175,8 @@ function CreateHabitModalContent({
     };
   }, []);
 
+  useHideBottomNav();
+
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -192,6 +204,12 @@ function CreateHabitModalContent({
     }
     return groupTemplatesBySection(filtered);
   }, [filtered, isGlobalSearch, isTaskMode]);
+
+  function selectTemplateTab(nextCategory: TemplateCategory) {
+    if (category === nextCategory) return;
+    setCategory(nextCategory);
+    setQuery("");
+  }
 
   const customTitle =
     category === "afaire"
@@ -257,23 +275,186 @@ function CreateHabitModalContent({
     setView("custom");
   }
 
+
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col justify-end">
+    <div
+      className={[
+        "create-habit-modal fixed z-[600] flex flex-col justify-end",
+        view === "templates"
+          ? "create-habit-modal--templates inset-x-0 bottom-0"
+          : "inset-0",
+      ].join(" ")}
+    >
       <button
         type="button"
-        className="absolute inset-0 glass-overlay"
+        className={[
+          "absolute glass-overlay glass-overlay--sheet",
+          view === "templates"
+            ? "glass-overlay--habit-templates create-habit-modal__overlay--templates"
+            : "inset-0",
+        ].join(" ")}
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div className="glass-sheet-dark relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px]">
-        {view === "custom" ? (
+      {view === "templates" ? (
+        <AppSheetBody
+          className="create-habit-modal__sheet create-habit-modal__sheet--templates relative w-full flex-col overflow-hidden"
+          foregroundClassName="habit-templates-sheet__foreground relative z-[2] flex min-h-0 flex-1 flex-col"
+        >
+          <div className="sheet-drag-handle" aria-hidden />
+          <div className="habit-templates-sheet flex min-h-0 flex-1 flex-col">
+            <header className="habit-templates-sheet__header">
+              <div className="habit-templates-sheet__header-start">
+                {onBack ? (
+                  <SheetBackButton onClick={onBack} label="Retour au menu Ajouter" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="habit-templates-sheet__close"
+                    aria-label="Fermer"
+                  >
+                    <X className="h-5 w-5" strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+              <div className="habit-templates-sheet__heading">
+                <h2 className="habit-templates-sheet__title">Modèles</h2>
+                <p className="habit-templates-sheet__subtitle">
+                  {isTaskMode
+                    ? "Choisis un modèle pour créer ta tâche"
+                    : "Choisis un modèle pour créer ton habitude"}
+                </p>
+              </div>
+              <div className="habit-templates-sheet__header-end" aria-hidden />
+            </header>
+
+            {!isTaskMode ? (
+            <div className="habit-templates-sheet__tabs-wrap">
+              <div className="habit-templates-sheet__tabs">
+                <HabitTemplateLiquidTabs
+                  value={category}
+                  onValueChange={selectTemplateTab}
+                  aria-label="Catégorie de modèle"
+                  items={HABIT_TEMPLATE_TABS.map((tab) => ({
+                    id: tab.id,
+                    label: (
+                      <>
+                        <TemplateTabIcon kind={tab.icon} />
+                        <span>{tab.label}</span>
+                      </>
+                    ),
+                  }))}
+                />
+              </div>
+            </div>
+            ) : null}
+
+            <div className="habit-templates-sheet__search-wrap shrink-0 px-4 pb-1 pt-0">
+              <label className="habit-templates-search habit-templates-search--prominent">
+                <Search className="habit-templates-search__icon" strokeWidth={2} />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={
+                    isTaskMode || category === "afaire"
+                      ? "Impôts, CV, rendez-vous, courses…"
+                      : "Rechercher un modèle…"
+                  }
+                  className="habit-templates-search__input"
+                />
+              </label>
+            </div>
+
+            <LiquidGlassViewport
+              bgImage={HABIT_TEMPLATES_GLASS_BG}
+              forceMode="blur"
+              className="habit-templates-glass-viewport min-h-0 flex-1"
+            >
+            <div className="habit-templates-sheet__body min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+              <LiquidGlassButton
+                type="button"
+                layout="card"
+                onClick={() => openCustomForm()}
+                className="habit-templates-custom-card habit-templates-liquid-glass-card"
+              >
+                <span className="flex w-full items-center gap-3">
+                  <span className="habit-templates-custom-card__icon" aria-hidden>
+                    <Plus className="h-5 w-5" strokeWidth={2.5} />
+                  </span>
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="habit-templates-custom-card__title block">{customTitle}</span>
+                    <span className="habit-templates-custom-card__hint block">{customSubtitle}</span>
+                  </span>
+                  <ChevronRight
+                    className="habit-templates-custom-card__chevron shrink-0"
+                    strokeWidth={2}
+                  />
+                </span>
+              </LiquidGlassButton>
+
+              {sections.length === 0 ? (
+                <p className="habit-templates-empty">Aucun modèle trouvé.</p>
+              ) : (
+                sections.map(({ section, items }) => (
+                  <section key={section} className="habit-templates-section">
+                    <p className="habit-templates-section__label">{section}</p>
+                    <ul className="habit-templates-list">
+                      {items.map((template) => {
+                        const Icon = getHabitTemplateIcon(template);
+                        return (
+                        <li key={template.id} className="habit-templates-row">
+                          <LiquidGlassButton
+                            type="button"
+                            layout="card"
+                            onClick={() => openFromTemplate(template)}
+                            aria-label={`Ajouter ${template.name}`}
+                            className="habit-templates-row__glass habit-templates-liquid-glass-card min-h-0 w-full rounded-[18px] px-4 py-0"
+                          >
+                            <span className="flex w-full items-center gap-3">
+                              <span className="habit-templates-row__icon" aria-hidden>
+                                <Icon strokeWidth={2.2} />
+                              </span>
+                              <span className="habit-templates-row__name min-w-0 flex-1 truncate text-left">
+                                {template.name}
+                              </span>
+                              <span
+                                className="habit-templates-row__add pointer-events-none shrink-0"
+                                aria-hidden
+                              >
+                                <Plus className="h-4 w-4" strokeWidth={2.5} />
+                              </span>
+                            </span>
+                          </LiquidGlassButton>
+                        </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))
+              )}
+
+              {err ? (
+                <p className="mt-3 text-center text-sm text-rose-400">{err}</p>
+              ) : null}
+            </div>
+            </LiquidGlassViewport>
+          </div>
+        </AppSheetBody>
+      ) : (
+      <AppSheetBody
+        expanded
+        className="create-habit-modal__sheet create-habit-modal__sheet--custom flex w-full flex-col rounded-t-[32px]"
+      >
+          <div className="sheet-drag-handle" aria-hidden />
           <CreateHabitModalSheet
             key={customDefaults?.name ?? "custom"}
             variant="dark"
             embedded
             onClose={onClose}
             onBack={() => {
-              if (isTaskMode && initialView === "custom") {
+              if (initialView === "custom") {
                 if (onBack) onBack();
                 else onClose();
                 return;
@@ -304,140 +485,8 @@ function CreateHabitModalContent({
             initialTodoSectionId={initialTodoSectionId}
             onHabitCreated={onHabitCreated}
           />
-        ) : (
-          <div className="habit-templates-sheet flex min-h-0 flex-1 flex-col">
-            <header className="habit-templates-sheet__header">
-              {onBack ? (
-                <div className="absolute left-4 top-3 z-10">
-                  <SheetBackButton onClick={onBack} label="Retour au menu Ajouter" />
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="habit-templates-sheet__close"
-                  aria-label="Fermer"
-                >
-                  <X className="h-5 w-5" strokeWidth={2} />
-                </button>
-              )}
-              <div className="habit-templates-sheet__heading">
-                <h2 className="habit-templates-sheet__title">Modèles</h2>
-                <p className="habit-templates-sheet__subtitle">
-                  {isTaskMode
-                    ? "Choisis un modèle pour créer ta tâche"
-                    : "Choisis un modèle pour créer ton habitude"}
-                </p>
-              </div>
-            </header>
-
-            {!isTaskMode ? (
-            <div className="habit-templates-sheet__tabs-wrap">
-              <div className="habit-templates-sheet__tabs">
-                {HABIT_TEMPLATE_TABS.map((tab) => {
-                  const active = category === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setCategory(tab.id);
-                        setQuery("");
-                      }}
-                      className={`habit-templates-tab ${
-                        active ? "habit-templates-tab--active" : ""
-                      }`}
-                    >
-                      <TemplateTabIcon kind={tab.icon} />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            ) : null}
-
-            <div className="habit-templates-sheet__search-wrap shrink-0 px-4 pb-2 pt-1">
-              <label className="habit-templates-search habit-templates-search--prominent">
-                <Search className="h-4 w-4 shrink-0 text-neutral-500" strokeWidth={2} />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={
-                    isTaskMode || category === "afaire"
-                      ? "Impôts, CV, rendez-vous, courses…"
-                      : "Rechercher un modèle…"
-                  }
-                  className="habit-templates-search__input"
-                />
-              </label>
-            </div>
-
-            <div className="habit-templates-sheet__body min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              <button
-                type="button"
-                onClick={() => openCustomForm()}
-                className="habit-templates-custom-card"
-              >
-                <span className="habit-templates-custom-card__icon" aria-hidden>
-                  <Plus className="h-5 w-5" strokeWidth={2.5} />
-                </span>
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="habit-templates-custom-card__title">{customTitle}</span>
-                  <span className="habit-templates-custom-card__hint">{customSubtitle}</span>
-                </span>
-                <ChevronRight
-                  className="h-5 w-5 shrink-0 text-neutral-500"
-                  strokeWidth={2}
-                />
-              </button>
-
-              {sections.length === 0 ? (
-                <p className="habit-templates-empty">Aucun modèle trouvé.</p>
-              ) : (
-                sections.map(({ section, items }) => (
-                  <section key={section} className="habit-templates-section">
-                    <p className="habit-templates-section__label">{section}</p>
-                    <ul className="habit-templates-list">
-                      {items.map((template) => (
-                        <li key={template.id} className="habit-templates-row">
-                          <button
-                            type="button"
-                            onClick={() => openFromTemplate(template)}
-                            className="habit-templates-row__main"
-                          >
-                            <span className="habit-templates-row__emoji" aria-hidden>
-                              {template.emoji}
-                            </span>
-                            <span className="habit-templates-row__name">{template.name}</span>
-                            <ChevronRight
-                              className="habit-templates-row__chevron"
-                              strokeWidth={2}
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openFromTemplate(template)}
-                            className="habit-templates-row__add"
-                            aria-label={`Ajouter ${template.name}`}
-                          >
-                            <Plus className="h-4 w-4" strokeWidth={2.5} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))
-              )}
-
-              {err ? (
-                <p className="mt-3 text-center text-sm text-rose-400">{err}</p>
-              ) : null}
-            </div>
-          </div>
-        )}
-      </div>
+        </AppSheetBody>
+      )}
     </div>
   );
 }

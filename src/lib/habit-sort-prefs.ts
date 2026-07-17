@@ -22,13 +22,42 @@ export const DEFAULT_HABIT_SORT_PREFS: HabitSortPrefs = {
 export function habitSortModeLabel(mode: HabitSortMode): string {
   switch (mode) {
     case "default":
-      return "Par défaut";
+      return "Ordre personnalisé";
     case "progress":
       return "Par progression";
     case "completed_last":
       return "Terminées en dernier";
   }
 }
+
+export function habitSortModeDescription(mode: HabitSortMode): string {
+  switch (mode) {
+    case "default":
+      return "Respecte l'ordre défini dans l'organisateur manuel.";
+    case "progress":
+      return "Classe par avancement du jour, du moins au plus avancé.";
+    case "completed_last":
+      return "Les habitudes à faire en premier, terminées en bas de liste.";
+  }
+}
+
+/** Libellés détaillés pour la page Tri et affichage */
+export function habitSortModeSettingsTitle(mode: HabitSortMode): string {
+  switch (mode) {
+    case "default":
+      return "Ordre personnalisé";
+    case "progress":
+      return "Par progression";
+    case "completed_last":
+      return "À faire en premier";
+  }
+}
+
+export const HABIT_SORT_MODE_OPTIONS: HabitSortMode[] = [
+  "default",
+  "progress",
+  "completed_last",
+];
 
 export function readHabitSortPrefs(): HabitSortPrefs {
   if (typeof window === "undefined") return DEFAULT_HABIT_SORT_PREFS;

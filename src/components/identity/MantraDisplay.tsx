@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Pencil } from "lucide-react";
+import { MantraPickerSheet } from "@/components/identity/MantraPickerSheet";
 import {
   DEFAULT_MANTRA,
   formatMantraQuote,
 } from "@/lib/mantra-presets";
-import { MantraPickerSheet } from "@/components/identity/MantraPickerSheet";
 
 type MantraDisplayProps = {
   value: string;
@@ -45,21 +45,23 @@ export function MantraDisplay({
     return (
       <>
         <section className="profile-mantra-card">
+          <div className="profile-mantra-content">
+            <p className="profile-section-label">Mon mantra</p>
+            <button
+              type="button"
+              onClick={openPicker}
+              className="profile-mantra-quote w-full text-left"
+            >
+              {quote}
+            </button>
+          </div>
           <button
             type="button"
             onClick={openPicker}
             className="profile-mantra-edit-btn"
             aria-label="Modifier le mantra"
           >
-            <Pencil className="h-3.5 w-3.5" strokeWidth={2.2} />
-          </button>
-          <p className="profile-section-label">Mon mantra</p>
-          <button
-            type="button"
-            onClick={openPicker}
-            className="profile-mantra-quote w-full text-left"
-          >
-            {quote}
+            <Pencil className="profile-mantra-edit-icon" strokeWidth={2.2} />
           </button>
         </section>
 

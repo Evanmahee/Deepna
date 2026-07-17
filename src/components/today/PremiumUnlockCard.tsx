@@ -2,36 +2,56 @@
 
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { LiquidGlassCanvas } from "@/components/ui/LiquidGlassCanvas";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
+import { LiquidGlassSurface } from "@/components/ui/LiquidGlassSurface";
+import { navigateApp } from "@/lib/app-nav";
 
-export function PremiumUnlockCard() {
+type PremiumUnlockCardProps = {
+  variant?: "card" | "pill";
+};
+
+/** CTA Premium — carte hero ou pill compacte dans le header Today. */
+export function PremiumUnlockCard({ variant = "card" }: PremiumUnlockCardProps) {
   const router = useRouter();
+  const isPill = variant === "pill";
 
   return (
     <button
       type="button"
-      onClick={() => router.push("/premium")}
-      className="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-white/10 bg-surface px-4 py-4 text-left shadow-sm transition-all duration-200 hover:border-primary/25 hover:bg-[#181d28] active:scale-[0.99]"
+      onClick={() => navigateApp("/premium", router)}
+      className={[
+        "premium-glass-card group",
+        isPill ? "premium-glass-card--pill" : "",
+      ].join(" ")}
     >
-      <LiquidGlassCanvas tint={[0.43, 0.37, 0.94]} distortion={1} />
-      <span
-        className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-xl ring-1 ring-primary/20"
-        aria-hidden
-      >
-        👑
+      {!isPill ? (
+        <LiquidGlassSurface radius="auto" superellipse={2.6} intensity={0.85} />
+      ) : null}
+      <span className="premium-glass-card__icon" aria-hidden>
+        <HabitEmojiDisplay emoji="👑" size={isPill ? 16 : 18} filled />
       </span>
-      <span className="relative z-10 min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-white">
-          Débloquer tout avec Deepna Premium
+      <span className="relative z-10 min-w-0 flex-1 text-left">
+        <span className="premium-glass-card__title block truncate">
+          {isPill ? "Deepna Premium" : "Débloquer tout avec Deepna Premium"}
         </span>
-        <span className="mt-0.5 block text-xs text-muted">
-          Statistiques avancées, pilier illimité et plus encore
-        </span>
+        {!isPill ? (
+          <span className="premium-glass-card__subtitle mt-0.5 block truncate">
+            Statistiques avancées, pilier illimité et plus encore
+          </span>
+        ) : (
+          <span className="premium-glass-card__subtitle premium-glass-card__subtitle--pill block truncate">
+            Stats avancées & plus
+          </span>
+        )}
       </span>
-      <ChevronRight
-        className="relative z-10 h-5 w-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-        aria-hidden
-      />
+      <span className="premium-glass-card__chevron" aria-hidden>
+        <ChevronRight
+          className={[
+            "transition-transform group-hover:translate-x-0.5",
+            isPill ? "h-3.5 w-3.5" : "h-4 w-4",
+          ].join(" ")}
+        />
+      </span>
     </button>
   );
 }

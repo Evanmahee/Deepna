@@ -1,0 +1,728 @@
+/* ── Liquid Glass Ultra — Vision Pro / iOS 26 ──────────── */
+/* Hiérarchie : subtle → medium → intense → modal          */
+
+:root {
+  /* Rayons */
+  --lg-radius-sm: 0.75rem;
+  --lg-radius-md: 1rem;
+  --lg-radius-lg: 1.375rem;
+  --lg-radius-xl: 1.75rem;
+  --lg-radius-2xl: 2rem;
+  --lg-radius-pill: 9999px;
+
+  /* Bottom sheets dépliées — réf. fiche habitude (~72 % viewport, max 640px) */
+  --app-sheet-expanded-max: min(72dvh, 640px);
+
+  /* Specular interactif (position de la source lumineuse) */
+  --lg-specular-x: 18%;
+  --lg-specular-y: 10%;
+  --lg-specular-intensity: 0.52;
+
+  /* ── Niveau SUBTLE — cartes dans le flux ─────────────── */
+  --lg-subtle-blur: 28px;
+  --lg-subtle-saturate: 200%;
+  --lg-subtle-contrast: 1.05;
+  --lg-subtle-bg: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.42) 42%,
+      rgba(255, 255, 255, 0.58) 100%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(247, 247, 245, 0.35) 100%);
+  --lg-subtle-shadow-near: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --lg-subtle-shadow-far: 0 20px 56px rgba(0, 0, 0, 0.09);
+  --lg-subtle-rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --lg-subtle-rim-left: inset 1px 0 0 rgba(255, 255, 255, 0.72);
+  --lg-subtle-rim-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+  --lg-subtle-rim-right: inset -1px 0 0 rgba(0, 0, 0, 0.04);
+  --lg-subtle-border-top: rgba(255, 255, 255, 0.92);
+  --lg-subtle-border-left: rgba(255, 255, 255, 0.78);
+  --lg-subtle-border-bottom: rgba(0, 0, 0, 0.07);
+  --lg-subtle-border-right: rgba(0, 0, 0, 0.05);
+
+  /* ── Niveau MEDIUM — boutons, header, capsules ─────── */
+  --lg-medium-blur: 30px;
+  --lg-medium-saturate: 200%;
+  --lg-medium-contrast: 1.05;
+  --lg-medium-bg: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(255, 255, 255, 0.48) 38%,
+      rgba(255, 255, 255, 0.68) 72%,
+      rgba(247, 247, 245, 0.52) 100%
+    ),
+    linear-gradient(200deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.28) 100%);
+  --lg-medium-shadow-near: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --lg-medium-shadow-far: 0 24px 64px rgba(0, 0, 0, 0.1);
+  --lg-medium-rim-top: inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+  --lg-medium-rim-left: inset 1.5px 0 0 rgba(255, 255, 255, 0.82);
+  --lg-medium-rim-bottom: inset 0 -1.5px 0 rgba(0, 0, 0, 0.07);
+  --lg-medium-rim-right: inset -1.5px 0 0 rgba(0, 0, 0, 0.05);
+  --lg-medium-border-top: rgba(255, 255, 255, 0.95);
+  --lg-medium-border-left: rgba(255, 255, 255, 0.85);
+  --lg-medium-border-bottom: rgba(0, 0, 0, 0.08);
+  --lg-medium-border-right: rgba(0, 0, 0, 0.06);
+
+  /* ── Niveau INTENSE — FAB, nav, cartes avant-plan ──── */
+  --lg-intense-blur: 32px;
+  --lg-intense-saturate: 210%;
+  --lg-intense-contrast: 1.06;
+  --lg-intense-bg: linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 255, 255, 0.58) 32%,
+      rgba(255, 255, 255, 0.72) 68%,
+      rgba(255, 255, 255, 0.82) 100%
+    ),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.7) 0%, rgba(247, 247, 245, 0.38) 55%, rgba(255, 255, 255, 0.55) 100%),
+    radial-gradient(ellipse 120% 80% at 12% 0%, rgba(255, 255, 255, 0.45) 0%, transparent 58%);
+  --lg-intense-shadow-near: 0 2px 10px rgba(0, 0, 0, 0.09);
+  --lg-intense-shadow-far: 0 28px 72px rgba(0, 0, 0, 0.12);
+  --lg-intense-rim-top: inset 0 2px 0 rgba(255, 255, 255, 1);
+  --lg-intense-rim-left: inset 2px 0 0 rgba(255, 255, 255, 0.88);
+  --lg-intense-rim-bottom: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+  --lg-intense-rim-right: inset -2px 0 0 rgba(0, 0, 0, 0.06);
+  --lg-intense-border-top: rgba(255, 255, 255, 0.98);
+  --lg-intense-border-left: rgba(255, 255, 255, 0.9);
+  --lg-intense-border-bottom: rgba(0, 0, 0, 0.09);
+  --lg-intense-border-right: rgba(0, 0, 0, 0.07);
+  --lg-intense-lens: conic-gradient(
+    from 225deg at 50% 50%,
+    rgba(255, 255, 255, 0.55) 0deg,
+    rgba(91, 91, 214, 0.14) 60deg,
+    rgba(129, 140, 248, 0.1) 120deg,
+    rgba(0, 0, 0, 0.06) 180deg,
+    rgba(255, 255, 255, 0.35) 240deg,
+    rgba(91, 91, 214, 0.08) 300deg,
+    rgba(255, 255, 255, 0.5) 360deg
+  );
+
+  /* ── Niveau MODAL — sheets, modales, overlays ──────── */
+  --lg-modal-blur: 36px;
+  --lg-modal-saturate: 220%;
+  --lg-modal-contrast: 1.07;
+  --lg-modal-bg: linear-gradient(
+      140deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.72) 35%,
+      rgba(255, 255, 255, 0.82) 70%,
+      rgba(251, 251, 249, 0.88) 100%
+    ),
+    linear-gradient(315deg, rgba(255, 255, 255, 0.78) 0%, rgba(247, 247, 245, 0.52) 100%),
+    radial-gradient(ellipse 100% 60% at 8% 2%, rgba(255, 255, 255, 0.55) 0%, transparent 62%);
+  --lg-modal-shadow-near: 0 3px 12px rgba(0, 0, 0, 0.1);
+  --lg-modal-shadow-far: 0 32px 80px rgba(0, 0, 0, 0.14);
+  --lg-modal-rim-top: inset 0 2px 0 rgba(255, 255, 255, 1);
+  --lg-modal-rim-left: inset 2px 0 0 rgba(255, 255, 255, 0.92);
+  --lg-modal-rim-bottom: inset 0 -2px 0 rgba(0, 0, 0, 0.09);
+  --lg-modal-rim-right: inset -2px 0 0 rgba(0, 0, 0, 0.07);
+  --lg-modal-border-top: rgba(255, 255, 255, 1);
+  --lg-modal-border-left: rgba(255, 255, 255, 0.94);
+  --lg-modal-border-bottom: rgba(0, 0, 0, 0.1);
+  --lg-modal-border-right: rgba(0, 0, 0, 0.08);
+
+  /* Specular gradient partagé */
+  --lg-specular-gradient: radial-gradient(
+    ellipse 95% 72% at var(--lg-specular-x) var(--lg-specular-y),
+    rgba(255, 255, 255, calc(0.62 * var(--lg-specular-intensity))) 0%,
+    rgba(255, 255, 255, calc(0.28 * var(--lg-specular-intensity))) 32%,
+    rgba(255, 255, 255, calc(0.08 * var(--lg-specular-intensity))) 55%,
+    transparent 72%
+  );
+
+  /* Legacy aliases (composants existants) */
+  --lg-surface-bg: rgba(255, 255, 255, 0.65);
+  --lg-surface-bg-elevated: rgba(255, 255, 255, 0.88);
+  --lg-surface-blur: 30px;
+  --lg-surface-saturate: 200%;
+  --lg-surface-border-top: var(--lg-medium-border-top);
+  --lg-surface-border-sides: var(--lg-medium-border-bottom);
+  --lg-shadow-near: var(--lg-medium-shadow-near);
+  --lg-shadow-far: var(--lg-medium-shadow-far);
+  --lg-shadow-elevated-near: var(--lg-intense-shadow-near);
+  --lg-shadow-elevated-far: var(--lg-intense-shadow-far);
+  --lg-surface-shadow: var(--lg-medium-shadow-near), var(--lg-medium-shadow-far);
+  --lg-surface-shadow-elevated: var(--lg-intense-shadow-near), var(--lg-intense-shadow-far);
+  --lg-rim-top: var(--lg-medium-rim-top);
+  --lg-rim-bottom: var(--lg-medium-rim-bottom);
+  --lg-highlight-start: rgba(255, 255, 255, 0.78);
+  --lg-highlight-end: transparent;
+  --lg-refraction: var(--lg-intense-lens);
+}
+
+html[data-theme="dark"] {
+  --lg-specular-intensity: 0.38;
+
+  --lg-subtle-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.07) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --lg-subtle-shadow-near: 0 2px 10px rgba(0, 0, 0, 0.32);
+  --lg-subtle-shadow-far: 0 20px 56px rgba(0, 0, 0, 0.45);
+  --lg-subtle-rim-top: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --lg-subtle-rim-left: inset 1px 0 0 rgba(255, 255, 255, 0.14);
+  --lg-subtle-rim-bottom: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  --lg-subtle-rim-right: inset -1px 0 0 rgba(0, 0, 0, 0.2);
+  --lg-subtle-border-top: rgba(255, 255, 255, 0.18);
+  --lg-subtle-border-left: rgba(255, 255, 255, 0.12);
+  --lg-subtle-border-bottom: rgba(0, 0, 0, 0.28);
+  --lg-subtle-border-right: rgba(0, 0, 0, 0.22);
+
+  --lg-medium-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.08) 72%, rgba(255, 255, 255, 0.04) 100%),
+    linear-gradient(200deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --lg-medium-shadow-near: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --lg-medium-shadow-far: 0 24px 64px rgba(0, 0, 0, 0.48);
+  --lg-medium-rim-top: inset 0 1.5px 0 rgba(255, 255, 255, 0.28);
+  --lg-medium-rim-left: inset 1.5px 0 0 rgba(255, 255, 255, 0.16);
+  --lg-medium-rim-bottom: inset 0 -1.5px 0 rgba(255, 255, 255, 0.04);
+  --lg-medium-rim-right: inset -1.5px 0 0 rgba(0, 0, 0, 0.25);
+  --lg-medium-border-top: rgba(255, 255, 255, 0.22);
+  --lg-medium-border-left: rgba(255, 255, 255, 0.14);
+  --lg-medium-border-bottom: rgba(0, 0, 0, 0.32);
+  --lg-medium-border-right: rgba(0, 0, 0, 0.26);
+
+  --lg-intense-bg: linear-gradient(128deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.07) 32%, rgba(255, 255, 255, 0.1) 68%, rgba(255, 255, 255, 0.12) 100%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.06) 100%),
+    radial-gradient(ellipse 120% 80% at 12% 0%, rgba(255, 255, 255, 0.1) 0%, transparent 58%);
+  --lg-intense-shadow-near: 0 2px 12px rgba(0, 0, 0, 0.38);
+  --lg-intense-shadow-far: 0 28px 72px rgba(0, 0, 0, 0.55);
+  --lg-intense-rim-top: inset 0 2px 0 rgba(255, 255, 255, 0.32);
+  --lg-intense-rim-left: inset 2px 0 0 rgba(255, 255, 255, 0.18);
+  --lg-intense-rim-bottom: inset 0 -2px 0 rgba(255, 255, 255, 0.04);
+  --lg-intense-rim-right: inset -2px 0 0 rgba(0, 0, 0, 0.3);
+  --lg-intense-border-top: rgba(255, 255, 255, 0.28);
+  --lg-intense-border-left: rgba(255, 255, 255, 0.18);
+  --lg-intense-border-bottom: rgba(0, 0, 0, 0.35);
+  --lg-intense-border-right: rgba(0, 0, 0, 0.28);
+  --lg-intense-lens: conic-gradient(
+    from 225deg at 50% 50%,
+    rgba(255, 255, 255, 0.18) 0deg,
+    rgba(77, 159, 255, 0.12) 60deg,
+    rgba(77, 159, 255, 0.08) 120deg,
+    rgba(0, 0, 0, 0.2) 180deg,
+    rgba(255, 255, 255, 0.12) 240deg,
+    rgba(77, 159, 255, 0.06) 300deg,
+    rgba(255, 255, 255, 0.16) 360deg
+  );
+
+  --lg-modal-bg: linear-gradient(140deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.1) 35%, rgba(255, 255, 255, 0.12) 70%, rgba(20, 24, 31, 0.85) 100%),
+    linear-gradient(315deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 100%),
+    radial-gradient(ellipse 100% 60% at 8% 2%, rgba(255, 255, 255, 0.12) 0%, transparent 62%);
+  --lg-modal-shadow-near: 0 3px 14px rgba(0, 0, 0, 0.42);
+  --lg-modal-shadow-far: 0 32px 80px rgba(0, 0, 0, 0.62);
+  --lg-modal-rim-top: inset 0 2px 0 rgba(255, 255, 255, 0.34);
+  --lg-modal-rim-left: inset 2px 0 0 rgba(255, 255, 255, 0.2);
+  --lg-modal-rim-bottom: inset 0 -2px 0 rgba(255, 255, 255, 0.05);
+  --lg-modal-rim-right: inset -2px 0 0 rgba(0, 0, 0, 0.32);
+  --lg-modal-border-top: rgba(255, 255, 255, 0.3);
+  --lg-modal-border-left: rgba(255, 255, 255, 0.2);
+  --lg-modal-border-bottom: rgba(0, 0, 0, 0.38);
+  --lg-modal-border-right: rgba(0, 0, 0, 0.3);
+
+  --lg-surface-bg: rgba(255, 255, 255, 0.06);
+  --lg-surface-bg-elevated: rgba(255, 255, 255, 0.11);
+  --lg-highlight-start: rgba(255, 255, 255, 0.28);
+}
+
+/* ── Base commune ──────────────────────────────────────── */
+
+.glass-subtle,
+.glass-medium,
+.glass-intense,
+.glass-modal,
+.glass-surface,
+.glass-surface-elevated {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-style: solid;
+  border-width: 1px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glass-subtle > *,
+.glass-medium > *,
+.glass-intense > *,
+.glass-modal > *,
+.glass-surface > *,
+.glass-surface-elevated > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Specular ::before — toutes les surfaces glass */
+.glass-subtle::before,
+.glass-medium::before,
+.glass-intense::before,
+.glass-modal::before,
+.glass-surface::before,
+.glass-surface-elevated::before,
+.glass-nav-surface::before,
+.glass-sheet::before,
+.glass-sheet-dark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--lg-specular-gradient);
+  opacity: 1;
+  pointer-events: none;
+  transition:
+    opacity 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    background 0.38s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* Rim lens ::after — intense, modal, lens modifier */
+.glass-intense::after,
+.glass-modal::after,
+.glass-lens::after,
+.glass-surface-elevated.glass-lens::after,
+.glass-nav-surface::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--lg-intense-lens);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.82;
+  pointer-events: none;
+  filter: blur(0.4px) saturate(1.35) contrast(1.08);
+  mix-blend-mode: soft-light;
+  transition: opacity 0.32s ease, filter 0.32s ease;
+}
+
+.glass-modal::after {
+  opacity: 0.9;
+  filter: blur(0.6px) saturate(1.45) contrast(1.1);
+}
+
+/* ── Niveaux de profondeur ─────────────────────────────── */
+
+.glass-subtle {
+  border-radius: var(--lg-radius-lg);
+  background: var(--lg-subtle-bg);
+  border-top-color: var(--lg-subtle-border-top);
+  border-left-color: var(--lg-subtle-border-left);
+  border-bottom-color: var(--lg-subtle-border-bottom);
+  border-right-color: var(--lg-subtle-border-right);
+  box-shadow:
+    var(--lg-subtle-shadow-near),
+    var(--lg-subtle-shadow-far),
+    var(--lg-subtle-rim-top),
+    var(--lg-subtle-rim-left),
+    var(--lg-subtle-rim-bottom),
+    var(--lg-subtle-rim-right);
+  backdrop-filter: blur(var(--lg-subtle-blur)) saturate(var(--lg-subtle-saturate))
+    contrast(var(--lg-subtle-contrast));
+  -webkit-backdrop-filter: blur(var(--lg-subtle-blur)) saturate(var(--lg-subtle-saturate))
+    contrast(var(--lg-subtle-contrast));
+}
+
+.glass-medium {
+  border-radius: var(--lg-radius-lg);
+  background: var(--lg-medium-bg);
+  border-top-color: var(--lg-medium-border-top);
+  border-left-color: var(--lg-medium-border-left);
+  border-bottom-color: var(--lg-medium-border-bottom);
+  border-right-color: var(--lg-medium-border-right);
+  box-shadow:
+    var(--lg-medium-shadow-near),
+    var(--lg-medium-shadow-far),
+    var(--lg-medium-rim-top),
+    var(--lg-medium-rim-left),
+    var(--lg-medium-rim-bottom),
+    var(--lg-medium-rim-right);
+  backdrop-filter: blur(var(--lg-medium-blur)) saturate(var(--lg-medium-saturate))
+    contrast(var(--lg-medium-contrast));
+  -webkit-backdrop-filter: blur(var(--lg-medium-blur)) saturate(var(--lg-medium-saturate))
+    contrast(var(--lg-medium-contrast));
+}
+
+.glass-intense {
+  border-radius: var(--lg-radius-xl);
+  background: var(--lg-intense-bg);
+  border-top-color: var(--lg-intense-border-top);
+  border-left-color: var(--lg-intense-border-left);
+  border-bottom-color: var(--lg-intense-border-bottom);
+  border-right-color: var(--lg-intense-border-right);
+  box-shadow:
+    var(--lg-intense-shadow-near),
+    var(--lg-intense-shadow-far),
+    var(--lg-intense-rim-top),
+    var(--lg-intense-rim-left),
+    var(--lg-intense-rim-bottom),
+    var(--lg-intense-rim-right);
+  backdrop-filter: blur(var(--lg-intense-blur)) saturate(var(--lg-intense-saturate))
+    contrast(var(--lg-intense-contrast));
+  -webkit-backdrop-filter: blur(var(--lg-intense-blur)) saturate(var(--lg-intense-saturate))
+    contrast(var(--lg-intense-contrast));
+}
+
+.glass-modal {
+  border-radius: var(--lg-radius-2xl) var(--lg-radius-2xl) 0 0;
+  background: var(--lg-modal-bg);
+  border-top-color: var(--lg-modal-border-top);
+  border-left-color: var(--lg-modal-border-left);
+  border-bottom-color: var(--lg-modal-border-bottom);
+  border-right-color: var(--lg-modal-border-right);
+  box-shadow:
+    var(--lg-modal-shadow-near),
+    var(--lg-modal-shadow-far),
+    var(--lg-modal-rim-top),
+    var(--lg-modal-rim-left),
+    var(--lg-modal-rim-bottom),
+    var(--lg-modal-rim-right);
+  backdrop-filter: blur(var(--lg-modal-blur)) saturate(var(--lg-modal-saturate))
+    contrast(var(--lg-modal-contrast));
+  -webkit-backdrop-filter: blur(var(--lg-modal-blur)) saturate(var(--lg-modal-saturate))
+    contrast(var(--lg-modal-contrast));
+}
+
+/* ── Interactivité tactile ─────────────────────────────── */
+
+.glass-interactive {
+  transition:
+    transform 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    box-shadow 0.32s ease,
+    border-color 0.28s ease;
+}
+
+.glass-interactive:hover {
+  --lg-specular-x: 32%;
+  --lg-specular-y: 18%;
+  --lg-specular-intensity: 0.68;
+}
+
+.glass-interactive:active {
+  --lg-specular-x: 42%;
+  --lg-specular-y: 28%;
+  --lg-specular-intensity: 0.82;
+  transform: scale(0.985);
+}
+
+.glass-interactive:active::before {
+  opacity: 1;
+}
+
+.glass-interactive.glass-intense:active::after,
+.glass-interactive.glass-lens:active::after {
+  opacity: 1;
+  filter: blur(0.8px) saturate(1.55) contrast(1.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-interactive,
+  .glass-interactive::before,
+  .glass-interactive::after {
+    transition: none;
+  }
+
+  .glass-interactive:active {
+    transform: none;
+  }
+}
+
+/* ── Modificateurs forme ───────────────────────────────── */
+
+.glass-surface--pill,
+.glass--pill {
+  border-radius: var(--lg-radius-pill);
+}
+
+.glass-surface--card,
+.glass--card {
+  border-radius: var(--lg-radius-lg);
+}
+
+.glass-surface--sheet,
+.glass--sheet {
+  border-radius: var(--lg-radius-2xl) var(--lg-radius-2xl) 0 0;
+}
+
+/* ── Legacy aliases ────────────────────────────────────── */
+
+.glass-surface {
+  border-radius: var(--lg-radius-lg);
+  background: var(--lg-medium-bg);
+  border-top-color: var(--lg-medium-border-top);
+  border-left-color: var(--lg-medium-border-left);
+  border-bottom-color: var(--lg-medium-border-bottom);
+  border-right-color: var(--lg-medium-border-right);
+  box-shadow:
+    var(--lg-medium-shadow-near),
+    var(--lg-medium-shadow-far),
+    var(--lg-medium-rim-top),
+    var(--lg-medium-rim-left),
+    var(--lg-medium-rim-bottom),
+    var(--lg-medium-rim-right);
+  backdrop-filter: blur(var(--lg-medium-blur)) saturate(var(--lg-medium-saturate))
+    contrast(var(--lg-medium-contrast));
+  -webkit-backdrop-filter: blur(var(--lg-medium-blur)) saturate(var(--lg-medium-saturate))
+    contrast(var(--lg-medium-contrast));
+}
+
+.glass-surface-elevated {
+  border-radius: var(--lg-radius-xl);
+  background: var(--lg-intense-bg);
+  border-top-color: var(--lg-intense-border-top);
+  border-left-color: var(--lg-intense-border-left);
+  border-bottom-color: var(--lg-intense-border-bottom);
+  border-right-color: var(--lg-intense-border-right);
+  box-shadow:
+    var(--lg-intense-shadow-near),
+    var(--lg-intense-shadow-far),
+    var(--lg-intense-rim-top),
+    var(--lg-intense-rim-left),
+    var(--lg-intense-rim-bottom),
+    var(--lg-intense-rim-right);
+  backdrop-filter: blur(var(--lg-intense-blur)) saturate(var(--lg-intense-saturate))
+    contrast(var(--lg-intense-contrast));
+  -webkit-backdrop-filter: blur(var(--lg-intense-blur)) saturate(var(--lg-intense-saturate))
+    contrast(var(--lg-intense-contrast));
+}
+
+.glass-surface-elevated::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--lg-intense-lens);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.82;
+  pointer-events: none;
+  filter: blur(0.4px) saturate(1.35) contrast(1.08);
+  mix-blend-mode: soft-light;
+}
+
+/* Modificateurs legacy — renforcent le specular */
+.glass-highlight::before {
+  opacity: 1;
+}
+
+.glass-refraction::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: var(--lg-refraction);
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0.65;
+}
+
+.glass-edge {
+  box-shadow:
+    var(--lg-medium-rim-top),
+    var(--lg-medium-rim-left),
+    var(--lg-medium-rim-bottom),
+    var(--lg-medium-rim-right);
+}
+
+/* ── Intégration Deepna — Nav (verre blanc mockup) ── */
+
+.glass-nav-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(255, 255, 255, 0.68) 46%,
+    rgba(255, 255, 255, 0.58) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 32px rgba(15, 23, 42, 0.1),
+    0 24px 48px rgba(15, 23, 42, 0.06) !important;
+  backdrop-filter: blur(40px) saturate(190%) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(190%) brightness(1.06) !important;
+  transition:
+    border-radius 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 0.32s ease;
+}
+
+/* Doublure intérieure — rim lens externe atténué */
+.glass-nav-surface::after {
+  opacity: 0.35 !important;
+}
+
+.glass-nav-surface .liquid-glass-canvas,
+.glass-nav-surface canvas {
+  display: none !important;
+}
+
+/* ── Intégration Deepna — Sheets ───────────────────────── */
+
+.glass-sheet,
+.glass-sheet-dark {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--lg-radius-2xl) var(--lg-radius-2xl) 0 0;
+  background: var(--lg-modal-bg) !important;
+  border: 1px solid var(--lg-modal-border-bottom) !important;
+  border-top-color: var(--lg-modal-border-top) !important;
+  border-left-color: var(--lg-modal-border-left) !important;
+  border-right-color: var(--lg-modal-border-right) !important;
+  box-shadow:
+    var(--lg-modal-shadow-near),
+    var(--lg-modal-shadow-far),
+    var(--lg-modal-rim-top),
+    var(--lg-modal-rim-left),
+    var(--lg-modal-rim-bottom),
+    var(--lg-modal-rim-right) !important;
+  backdrop-filter: blur(var(--lg-modal-blur)) saturate(var(--lg-modal-saturate))
+    contrast(var(--lg-modal-contrast)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-modal-blur)) saturate(var(--lg-modal-saturate))
+    contrast(var(--lg-modal-contrast)) !important;
+}
+
+.glass-sheet::after,
+.glass-sheet-dark::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--lg-intense-lens);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.88;
+  pointer-events: none;
+  filter: blur(0.6px) saturate(1.45) contrast(1.1);
+  mix-blend-mode: soft-light;
+}
+
+.glass-sheet > *,
+.glass-sheet-dark > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* ── Overlay modale — voile premium monochrome ─────────── */
+
+.glass-overlay--sheet {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.58) 0%,
+      rgba(0, 0, 0, 0.42) 55%,
+      rgba(0, 0, 0, 0.5) 100%
+    ) !important;
+  backdrop-filter: blur(14px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(125%) !important;
+}
+
+html[data-theme="light"] .glass-overlay--sheet {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(15, 20, 25, 0.34) 0%,
+      rgba(15, 20, 25, 0.22) 55%,
+      rgba(15, 20, 25, 0.28) 100%
+    ) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+
+/* Poignée iOS — sheets bottom */
+.sheet-drag-handle {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  width: 2.375rem;
+  height: 0.3125rem;
+  margin: 0.625rem auto 0.125rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+html[data-theme="light"] .sheet-drag-handle {
+  background: rgba(20, 21, 30, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Sheet création habitude — verre plus translucide */
+.create-habit-modal__sheet {
+  border-radius: 2rem 2rem 0 0 !important;
+}
+
+html[data-theme="dark"] .create-habit-modal__sheet {
+  background:
+    radial-gradient(
+      ellipse 90% 55% at 50% -8%,
+      rgba(255, 255, 255, 0.14) 0%,
+      transparent 62%
+    ),
+    linear-gradient(
+      168deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.06) 38%,
+      rgba(20, 24, 31, 0.52) 100%
+    ) !important;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet {
+  background:
+    radial-gradient(
+      ellipse 90% 55% at 50% -8%,
+      rgba(255, 255, 255, 0.92) 0%,
+      transparent 62%
+    ),
+    linear-gradient(
+      168deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 255, 255, 0.78) 42%,
+      rgba(251, 251, 249, 0.9) 100%
+    ) !important;
+}
+
+/* Hauteur dépliée commune des bottom sheets (menus, formulaires, fiches) */
+.app-sheet--expanded {
+  width: 100%;
+  max-height: var(--app-sheet-expanded-max);
+  min-height: 0;
+}
+
+/* ── Page Aujourd'hui — backdrop sync ──────────────────── */
+
+.today-surface-card:not(.today-surface-card--habit),
+.today-group-card,
+.today-surface-card--habit.habit-glass-card {
+  backdrop-filter: blur(var(--lg-subtle-blur)) saturate(var(--lg-subtle-saturate))
+    contrast(var(--lg-subtle-contrast));
+  -webkit-backdrop-filter: blur(var(--lg-subtle-blur)) saturate(var(--lg-subtle-saturate))
+    contrast(var(--lg-subtle-contrast));
+}
+

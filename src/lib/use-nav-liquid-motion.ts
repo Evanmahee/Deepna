@@ -106,6 +106,8 @@ export function useNavLiquidMotion(
   const scrubbingRef = useRef(false);
   const lastScrubIndexRef = useRef<number | null>(null);
 
+  const blockNextClickRef = useRef(false);
+
   const resetMotion = useCallback(() => {
     setSpringing(true);
     setMotion(REST);
@@ -197,20 +199,25 @@ export function useNavLiquidMotion(
   );
 
   const onBarTouchEnd = useCallback(() => {
-    const scrubIndex = scrubbingRef.current ? lastScrubIndexRef.current : null;
+    const wasScrubbing = scrubbingRef.current;
+    const scrubIndex = wasScrubbing ? lastScrubIndexRef.current : null;
     barDragRef.current = false;
     scrubbingRef.current = false;
     lastScrubIndexRef.current = null;
+    movedRef.current = false;
+    if (wasScrubbing) {
+      blockNextClickRef.current = true;
+    }
     setScrub(null);
     resetMotion();
     return scrubIndex;
   }, [resetMotion]);
 
   const onBarClickCapture = useCallback((event: MouseEvent<HTMLDivElement>) => {
-    if (!movedRef.current) return;
+    if (!blockNextClickRef.current) return;
     event.preventDefault();
     event.stopPropagation();
-    movedRef.current = false;
+    blockNextClickRef.current = false;
   }, []);
 
   return {

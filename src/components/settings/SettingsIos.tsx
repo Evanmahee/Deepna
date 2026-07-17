@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { AppLink } from "@/components/ui/AppLink";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 
 const ICON_BG: Record<string, string> = {
   blue: "bg-[#007AFF]",
@@ -25,12 +27,14 @@ export function SettingsFootnote({ children }: { children: ReactNode }) {
 export function SettingsSection({
   title,
   children,
+  id,
 }: {
   title: string;
   children: ReactNode;
+  id?: string;
 }) {
   return (
-    <section className="settings-ios-section">
+    <section id={id} className="settings-ios-section">
       <h2 className="settings-ios-section-title">{title}</h2>
       {children}
     </section>
@@ -53,7 +57,7 @@ export function SettingsIcon({
       className={`settings-ios-icon ${ICON_BG[tone] ?? ICON_BG.blue}`}
       aria-hidden
     >
-      {emoji}
+      <HabitEmojiDisplay emoji={emoji} size={18} className="text-white" />
     </span>
   );
 }
@@ -90,13 +94,13 @@ export function SettingsRow({
     </>
   );
 
-  const className = `settings-ios-row ${disabled ? "settings-ios-row--disabled" : ""}`;
+  const className = `settings-ios-row motion-settings-row ${disabled ? "settings-ios-row--disabled" : ""}`;
 
   if (href && !disabled) {
     return (
-      <Link href={href} className={className}>
+      <AppLink href={href} className={className}>
         {content}
-      </Link>
+      </AppLink>
     );
   }
 
@@ -114,7 +118,7 @@ export function SettingsRow({
 export function SettingsChevron() {
   return (
     <ChevronRight
-      className="h-5 w-5 shrink-0 text-neutral-500"
+      className="settings-ios-chevron h-5 w-5 shrink-0 text-neutral-500"
       strokeWidth={2}
       aria-hidden
     />
@@ -198,8 +202,11 @@ export function SettingsIosSwitch({
       aria-label={label}
       disabled={disabled}
       data-state={checked ? "on" : "off"}
-      className="ios-switch"
-      onClick={() => onChange(!checked)}
+      className="ios-switch motion-press-subtle"
+      onClick={() => {
+        triggerMotionHaptic("light", { key: "ios-switch" });
+        onChange(!checked);
+      }}
     >
       <span className="ios-switch-thumb" />
     </button>

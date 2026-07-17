@@ -1,0 +1,49 @@
+---
+description: Aucun texte ni contenu derrière la Dynamic Island / safe area iOS
+alwaysApply: true
+---
+
+# Safe area iOS — Dynamic Island
+
+**Fichier source** : `src/app/safe-area.css` (importé dans `globals.css`).
+
+Sur iPhone (Capacitor / Safari), **aucun texte, titre, bouton ni mention** ne doit passer sous la Dynamic Island, la barre de statut ou l’encoche.
+
+## Variables globales
+
+```css
+--safe-top / --safe-bottom / --safe-left / --safe-right
+```
+
+## Règles automatiques
+
+| Cas | Solution |
+|-----|----------|
+| `sticky top-0` / `fixed top-0` | Règle CSS globale → `top: var(--safe-top)` |
+| Pages sans en-tête | `.page-safe-top` sur le conteneur racine |
+| En-tête viewport (partage public) | `.safe-viewport-header` |
+| Barre glass Paramètres | `glass-bar px-4 py-3` dans un parent `sticky top-0` |
+| Pages app (`app-page-header`) | padding `calc(... + var(--safe-top))` en CSS |
+| Today | parent `sticky top-0` + `.today-screen-header` sans safe-top interne |
+| Titres centrés | `.title-safe-center` (pas `px-14` ad hoc) |
+| Feuille 100dvh création habitude | `.create-habit-flow__header` + drag handle |
+| Landing | `.landing-hero` |
+| Bas de page / nav | `var(--safe-bottom)` sur `.bottom-nav`, sheets |
+
+## Prérequis
+
+- `viewportFit: "cover"` dans `src/app/layout.tsx` — ne jamais retirer.
+
+## Nouveau composant en haut d’écran
+
+1. Si sticky : `sticky top-0` suffit (safe-top appliqué globalement).
+2. Sinon : `.page-safe-top`, `.safe-viewport-header` ou `.glass-bar--safe-top`.
+3. Titre centré absolu : `.title-safe-center`.
+4. Vérifier sur simulateur iPhone avec Dynamic Island.
+
+## Interdit
+
+- Texte en `top: 0` sans safe area
+- `padding-top` fixe seul sur un en-tête plein écran
+- Titre centré `absolute inset-x-0` sans `.title-safe-center`
+- Double safe area (parent sticky + enfant `glass-bar--safe-top`)

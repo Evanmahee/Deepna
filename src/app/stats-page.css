@@ -1,0 +1,355 @@
+/* Page Statistiques — liquid glass (thème clair) */
+
+html[data-theme="light"] .stats-screen .app-page-header__btn--primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.82),
+    rgba(244, 246, 252, 0.56)
+  );
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  color: #1a1c3d;
+  box-shadow:
+    0 4px 16px rgba(36, 44, 68, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme="light"] .stats-screen .app-page-header__btn--primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    transparent 48%,
+    rgba(0, 0, 0, 0.04) 100%
+  );
+  pointer-events: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-period-track {
+  gap: 0.3125rem;
+  padding: 0.3125rem;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.58),
+    rgba(255, 255, 255, 0.36)
+  );
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 6px 22px rgba(36, 44, 68, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+html[data-theme="light"] .stats-screen .stats-period-track.motion-segmented .stats-period-option--active {
+  color: #fff;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-period-indicator {
+  background: linear-gradient(135deg, #4d61ff 0%, #5568ff 48%, #6366f1 100%);
+  box-shadow:
+    0 4px 18px rgba(77, 97, 255, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+html[data-theme="light"] .stats-screen .stats-period-option {
+  padding: 0.625rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #707070;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-period-option--active {
+  color: #fff;
+  background: linear-gradient(135deg, #4d61ff 0%, #5568ff 48%, #6366f1 100%);
+  box-shadow:
+    0 4px 18px rgba(77, 97, 255, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-card {
+  --stats-ring-accent: #4d61ff;
+  --stats-ring-accent-end: #6366f1;
+  padding: 1.75rem 1.25rem 1.375rem;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(238, 240, 243, 0.14) 46%,
+    rgba(228, 232, 238, 0.1) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+  box-shadow:
+    0 10px 32px rgba(36, 44, 68, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-card > .stats-ring-card__beams {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-card__beams .beams-background__canvas {
+  mix-blend-mode: hard-light;
+  opacity: 1;
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-card::before {
+  z-index: 0;
+  opacity: 0.16;
+  background: radial-gradient(
+    ellipse 90% 60% at 50% -10%,
+    rgba(255, 255, 255, 0.42) 0%,
+    transparent 65%
+  );
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-pct {
+  color: #1a1c3d;
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-caption {
+  color: rgba(72, 78, 96, 0.68);
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-track {
+  stroke: rgba(186, 194, 212, 0.5);
+}
+
+html[data-theme="light"] .stats-screen .stats-ring-progress {
+  filter: drop-shadow(0 0 6px rgba(77, 97, 255, 0.38));
+}
+
+/* Métriques — 3 cartes glass */
+html[data-theme="light"] .stats-screen .stats-metric-card {
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.74),
+    rgba(255, 255, 255, 0.52)
+  );
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 8px 24px rgba(36, 44, 68, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+html[data-theme="light"] .stats-screen .stats-metric-icon {
+  background: linear-gradient(
+    145deg,
+    rgba(244, 246, 252, 0.95),
+    rgba(228, 232, 242, 0.78)
+  );
+  color: #5d5fef;
+  box-shadow:
+    inset 0 2px 5px rgba(72, 78, 96, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .stats-screen .stats-metric-label {
+  color: rgba(72, 78, 96, 0.58);
+}
+
+html[data-theme="light"] .stats-screen .stats-metric-value {
+  color: #1a1c3d;
+}
+
+/* Sections — carte glass (grille hebdo, calendrier, etc.) */
+html[data-theme="light"] .stats-screen .stats-section-card {
+  padding: 1rem 1rem 0.875rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(236, 241, 252, 0.5) 46%,
+    rgba(222, 230, 248, 0.44) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+  box-shadow:
+    0 10px 32px rgba(36, 44, 68, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+}
+
+html[data-theme="light"] .stats-screen .stats-section-title {
+  color: #1a1c3d;
+}
+
+html[data-theme="light"] .stats-screen .stats-section-card .text-white\/40 {
+  color: rgba(72, 78, 96, 0.52) !important;
+}
+
+/* Grille hebdomadaire */
+html[data-theme="light"] .stats-screen .stats-week-pill {
+  height: 3.5rem;
+  border-radius: 1rem;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-pill--future {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(180, 190, 210, 0.28);
+  opacity: 0.55;
+}
+
+html[data-theme="light"] .stats-screen .stats-week-pill--today {
+  border-color: #4d61ff;
+  box-shadow: 0 0 0 1.5px rgba(77, 97, 255, 0.45);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-pill--tier-1,
+html[data-theme="light"] .stats-screen .stats-month-cell--tier-1 {
+  background: linear-gradient(180deg, #f0a8a0 0%, #e8928a 100%);
+  border-color: rgba(232, 146, 138, 0.35);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-pill--tier-2,
+html[data-theme="light"] .stats-screen .stats-month-cell--tier-2 {
+  background: linear-gradient(180deg, #9ec8f5 0%, #7fb3ed 100%);
+  border-color: rgba(127, 179, 237, 0.35);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-pill--tier-3,
+html[data-theme="light"] .stats-screen .stats-month-cell--tier-3 {
+  background: linear-gradient(180deg, #f5d98a 0%, #e8c45c 100%);
+  border-color: rgba(232, 196, 92, 0.35);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-pill--tier-4,
+html[data-theme="light"] .stats-screen .stats-month-cell--tier-4 {
+  background: linear-gradient(180deg, #8ed4a8 0%, #6bc48a 100%);
+  border-color: rgba(107, 196, 138, 0.35);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-today-label {
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+  background: rgba(77, 97, 255, 0.12);
+  color: #4d61ff;
+  font-size: 0.5rem;
+}
+
+html[data-theme="light"] .stats-screen .stats-week-label {
+  color: rgba(72, 78, 96, 0.5);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-label--today {
+  color: #4d61ff;
+}
+
+html[data-theme="light"] .stats-screen .stats-week-legend {
+  border-top-color: rgba(72, 78, 96, 0.1);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-legend-item {
+  color: rgba(72, 78, 96, 0.55);
+}
+
+html[data-theme="light"] .stats-screen .stats-week-legend-swatch {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Compte rendu — table habitudes */
+html[data-theme="light"] .stats-screen .stats-habit-sheet > .stats-section-title {
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__table thead th {
+  padding-bottom: 0.625rem;
+  color: rgba(107, 114, 128, 0.82);
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid rgba(243, 244, 246, 1);
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__table tbody th,
+html[data-theme="light"] .stats-screen .stats-habit-sheet__table tbody td {
+  border-top-color: rgba(243, 244, 246, 1);
+  padding: 0.625rem 0;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__name-col,
+html[data-theme="light"] .stats-screen .stats-habit-sheet__table thead .stats-habit-sheet__name-col {
+  background: transparent;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__label {
+  color: #1f2937;
+  font-weight: 500;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__day-col--today .stats-habit-sheet__day-label {
+  color: #4d61ff;
+  font-weight: 700;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__meta {
+  color: rgba(107, 114, 128, 0.82);
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__dot--empty {
+  background: #d1d5db;
+  border: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__dot--partial {
+  background: #4d61ff;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__dot--done {
+  background: #4d61ff;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__dot--future {
+  background: #e5e7eb;
+  border: none;
+  opacity: 0.65;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__dot--today.stats-habit-sheet__dot--empty,
+html[data-theme="light"] .stats-screen .stats-habit-sheet__dot--today.stats-habit-sheet__dot--partial {
+  background: transparent;
+  border: 1.5px solid #4d61ff;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__dot--today.stats-habit-sheet__dot--done {
+  background: #4d61ff;
+  border: 1.5px solid #4d61ff;
+  box-shadow: 0 0 0 2px rgba(77, 97, 255, 0.18);
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet__name-link:hover {
+  background: rgba(77, 97, 255, 0.06);
+}
+
+html[data-theme="light"] .stats-screen .stats-habit-sheet .text-neutral-500 {
+  color: rgba(72, 78, 96, 0.52) !important;
+}

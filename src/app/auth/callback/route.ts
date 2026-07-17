@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { withPersistentCookieOptions } from "@/lib/supabase/cookie-options";
 
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
@@ -34,26 +35,28 @@ export async function GET(request: NextRequest) {
       ? origin
       : `${forwardedProto ?? "https"}://${forwardedHost}`;
 
-  const successUrl = `${base}${next}`;
-
-  // Même objet Response pour les Set-Cookie + headers anti-cache (requis @supabase/ssr)
-  const response = NextResponse.redirect(successUrl);
+  const pendingCookies: {
+    name: string;
+    value: string;
+    options: Parameters<typeof withPersistentCookieOptions>[0];
+  }[] = [];
+  const pendingHeaders: Record<string, string> = {};
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
+        encode: "tokens-only",
         getAll() {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet, headers) {
+          pendingCookies.length = 0;
           cookiesToSet.forEach(({ name, value, options }) => {
-            response.cookies.set(name, value, options);
+            pendingCookies.push({ name, value, options });
           });
-          Object.entries(headers).forEach(([key, value]) => {
-            response.headers.set(key, value);
-          });
+          Object.assign(pendingHeaders, headers);
         },
       },
     },
@@ -67,6 +70,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  let destination = `${base}${next}`;
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -78,9 +83,17 @@ export async function GET(request: NextRequest) {
       .eq("id", user.id)
       .maybeSingle();
     if (!prof?.onboarding_done) {
-      return NextResponse.redirect(`${base}/onboarding`);
+      destination = `${base}/onboarding`;
     }
   }
+
+  const response = NextResponse.redirect(destination);
+  pendingCookies.forEach(({ name, value, options }) => {
+    response.cookies.set(name, value, withPersistentCookieOptions(options));
+  });
+  Object.entries(pendingHeaders).forEach(([key, value]) => {
+    response.headers.set(key, value);
+  });
 
   return response;
 }

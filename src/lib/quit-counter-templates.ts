@@ -39,6 +39,8 @@ export const QUIT_COUNTER_TEMPLATES: QuitCounterTemplate[] = [
   { id: "q-t4", name: "Cigare / cigare", emoji: "🎩", category: "tabac", section: "Tabac", keywords: ["cigare", "cubain"] },
   { id: "q-t5", name: "Pipe", emoji: "🪈", category: "tabac", section: "Tabac", keywords: ["pipe", "tabac pipe"] },
   { id: "q-t6", name: "Nicotine (général)", emoji: "⚡", category: "tabac", section: "Tabac", keywords: ["nicotine", "patch", "gum"] },
+  { id: "q-t7", name: "Snus / sachets nicotine", emoji: "🩹", category: "tabac", section: "Tabac", keywords: ["snus", "sachet", "nicotine pouch", "zyn"] },
+  { id: "q-t8", name: "Chicha / narguilé", emoji: "🫧", category: "tabac", section: "Tabac", keywords: ["chicha", "narguile", "hookah", "shisha"] },
 
   // Alcool
   { id: "q-a1", name: "Alcool", emoji: "🍺", category: "alcool", section: "Alcool", keywords: ["alcool", "boire", "biere", "vin", "spiritueux"] },
@@ -76,6 +78,12 @@ export const QUIT_COUNTER_TEMPLATES: QuitCounterTemplate[] = [
   { id: "q-e7", name: "Actualités / doomscrolling", emoji: "📰", category: "ecrans", section: "Écrans", keywords: ["actu", "news", "doomscroll", "info"] },
   { id: "q-e8", name: "Téléphone au réveil", emoji: "⏰", category: "ecrans", section: "Écrans", keywords: ["telephone", "matin", "ecran"] },
   { id: "q-e9", name: "Écrans tard le soir", emoji: "🌙", category: "ecrans", section: "Écrans", keywords: ["nuit", "ecran", "coucher"] },
+  { id: "q-e10", name: "Instagram", emoji: "📸", category: "ecrans", section: "Écrans", keywords: ["instagram", "ig", "stories", "reels"] },
+  { id: "q-e11", name: "Snapchat", emoji: "👻", category: "ecrans", section: "Écrans", keywords: ["snapchat", "snap"] },
+  { id: "q-e12", name: "Netflix / séries", emoji: "🎬", category: "ecrans", section: "Écrans", keywords: ["netflix", "series", "binge", "streaming"] },
+  { id: "q-e13", name: "Twitch / lives", emoji: "🔴", category: "ecrans", section: "Écrans", keywords: ["twitch", "live", "streaming"] },
+  { id: "q-e14", name: "Discord", emoji: "💬", category: "ecrans", section: "Écrans", keywords: ["discord", "voc", "serveur"] },
+  { id: "q-e15", name: "WhatsApp / messages", emoji: "💚", category: "ecrans", section: "Écrans", keywords: ["whatsapp", "messages", "sms", "imessage"] },
 
   // Nourriture
   { id: "q-n1", name: "Malbouffe / fast food", emoji: "🍔", category: "nourriture", section: "Nourriture", keywords: ["fast food", "mcdo", "burger", "malbouffe"] },
@@ -85,6 +93,10 @@ export const QUIT_COUNTER_TEMPLATES: QuitCounterTemplate[] = [
   { id: "q-n5", name: "Nourriture émotionnelle", emoji: "😔", category: "nourriture", section: "Nourriture", keywords: ["emotionnel", "comfort food", "binge eating"] },
   { id: "q-n6", name: "Café en excès", emoji: "☕", category: "nourriture", section: "Nourriture", keywords: ["cafe", "caféine", "espresso"] },
   { id: "q-n7", name: "Énergisantes", emoji: "⚡", category: "nourriture", section: "Nourriture", keywords: ["red bull", "monster", "energisante"] },
+  { id: "q-n8", name: "Livraison / apps food", emoji: "🛵", category: "nourriture", section: "Nourriture", keywords: ["uber eats", "deliveroo", "livraison", "food"] },
+  { id: "q-n9", name: "Chocolat", emoji: "🍫", category: "nourriture", section: "Nourriture", keywords: ["chocolat", "cacao"] },
+  { id: "q-n10", name: "Chips / snacks salés", emoji: "🧂", category: "nourriture", section: "Nourriture", keywords: ["chips", "snack", "sale"] },
+  { id: "q-n11", name: "Binge eating", emoji: "🍽️", category: "nourriture", section: "Nourriture", keywords: ["binge", "hyperphagie", "crise"] },
 
   // Sexualité
   { id: "q-x1", name: "Contenu adulte en ligne", emoji: "🛡️", category: "sexualite", section: "Intimité", keywords: ["adulte", "contenu", "site"] },
@@ -102,6 +114,10 @@ export const QUIT_COUNTER_TEMPLATES: QuitCounterTemplate[] = [
   { id: "q-c8", name: "Relations toxiques", emoji: "☠️", category: "comportements", section: "Comportements", keywords: ["toxique", "relation", "ex"] },
   { id: "q-c9", name: "Travail compulsif", emoji: "💼", category: "comportements", section: "Comportements", keywords: ["workaholic", "travail", "burnout"] },
   { id: "q-c10", name: "Cafard / isolement", emoji: "🏠", category: "comportements", section: "Comportements", keywords: ["isolement", "hermite", "sortir"] },
+  { id: "q-c11", name: "Sport excessif", emoji: "🏋️", category: "comportements", section: "Comportements", keywords: ["sport", "musculation", "overload", "exercice"] },
+  { id: "q-c12", name: "Perfectionnisme", emoji: "✨", category: "comportements", section: "Comportements", keywords: ["perfectionnisme", "parfait", "controle"] },
+  { id: "q-c13", name: "FOMO / comparaison sociale", emoji: "👀", category: "comportements", section: "Comportements", keywords: ["fomo", "comparaison", "jalousie", "reseaux"] },
+  { id: "q-c14", name: "Validation sociale", emoji: "❤️", category: "comportements", section: "Comportements", keywords: ["likes", "validation", "approbation"] },
 ];
 
 const CATEGORY_TO_SECTION: Record<QuitCounterCategory, string> = {
@@ -128,6 +144,18 @@ export const QUIT_COUNTER_SECTIONS = (() => {
   sections.push({ label: "Autre", emoji: "⭐" });
   return sections;
 })();
+
+/** Onglets filtres de la feuille « Nouveau compteur ». */
+export const QUIT_COUNTER_FILTER_TABS = [
+  { id: "tous" as const, label: "Tous", emoji: "✨" },
+  ...QUIT_COUNTER_SECTIONS.filter((s) => s.label !== "Autre").map((s) => ({
+    id: s.label,
+    label: s.label,
+    emoji: s.emoji,
+  })),
+];
+
+export type QuitCounterFilterTabId = (typeof QUIT_COUNTER_FILTER_TABS)[number]["id"];
 
 export function resolveCounterSection(counter: {
   category: string;

@@ -1,17 +1,40 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Plus, Search, X } from "lucide-react";
-import { success, triggerHaptic } from "@/lib/haptics";
+import {
+  ChevronRight,
+  Plus,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import { glassInputClass } from "@/lib/glass";
+import {
+  getQuitCounterTemplateIcon,
+  QUIT_COUNTER_TAB_ICONS,
+} from "@/lib/quit-counter-icons";
 import {
   groupQuitTemplatesBySection,
   QUIT_COUNTER_CATEGORY_LABELS,
+  QUIT_COUNTER_FILTER_TABS,
   searchQuitCounterTemplates,
+  type QuitCounterFilterTabId,
   type QuitCounterTemplate,
 } from "@/lib/quit-counter-templates";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import {
+  LiquidGlassButton,
+  LiquidGlassViewport,
+} from "@/components/ui/apple-tahoe-liquid-glass-button";
+import { authedFetch, formatApiError, toActionErrorMessage } from "@/lib/ensure-server-session";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
+import { useMounted } from "@/lib/use-mounted";
+
+const COUNTER_TEMPLATES_GLASS_BG = "/backgrounds/light-marble-grey.png";
 
 type CreateCounterModalProps = {
   open: boolean;
@@ -58,20 +81,23 @@ function CounterSheetHeader({
 
   return (
     <header className="habit-templates-sheet__header">
-      <button
-        type="button"
-        onClick={onClose}
-        className="habit-templates-sheet__close"
-        aria-label="Fermer"
-      >
-        <X className="h-5 w-5" strokeWidth={2} />
-      </button>
+      <div className="habit-templates-sheet__header-start">
+        <button
+          type="button"
+          onClick={onClose}
+          className="habit-templates-sheet__close"
+          aria-label="Fermer"
+        >
+          <X className="h-5 w-5" strokeWidth={2} />
+        </button>
+      </div>
       <div className="habit-templates-sheet__heading">
         <h2 className="habit-templates-sheet__title">{title}</h2>
         {subtitle ? (
           <p className="habit-templates-sheet__subtitle">{subtitle}</p>
         ) : null}
       </div>
+      <div className="habit-templates-sheet__header-end" aria-hidden />
     </header>
   );
 }
@@ -82,8 +108,10 @@ export function CreateCounterModal({
   onCounterCreated,
 }: CreateCounterModalProps) {
   const router = useRouter();
+  const mounted = useMounted();
   const [step, setStep] = useState<Step>("pick");
   const [query, setQuery] = useState("");
+  const [sectionTab, setSectionTab] = useState<QuitCounterFilterTabId>("tous");
   const [selected, setSelected] = useState<QuitCounterTemplate | null>(null);
   const [isCustom, setIsCustom] = useState(false);
   const [customCounterName, setCustomCounterName] = useState("");
@@ -93,8 +121,14 @@ export function CreateCounterModal({
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const filtered = useMemo(() => searchQuitCounterTemplates(query), [query]);
+  const filtered = useMemo(() => {
+    const searched = searchQuitCounterTemplates(query);
+    if (sectionTab === "tous" || query.trim()) return searched;
+    return searched.filter((t) => t.section === sectionTab);
+  }, [query, sectionTab]);
   const grouped = useMemo(() => groupQuitTemplatesBySection(filtered), [filtered]);
+
+  useHideBottomNav(open);
 
   useEffect(() => {
     if (!open) return;
@@ -108,6 +142,7 @@ export function CreateCounterModal({
   function handleClose() {
     setStep("pick");
     setQuery("");
+    setSectionTab("tous");
     setSelected(null);
     setIsCustom(false);
     setCustomCounterName("");
@@ -138,10 +173,10 @@ export function CreateCounterModal({
       return;
     }
     setErr(null);
-    triggerHaptic(success);
+    triggerMotionHaptic("success");
     setLoading(true);
     try {
-      const res = await fetch("/api/quit-counters", {
+      const res = await authedFetch("/api/quit-counters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -154,31 +189,51 @@ export function CreateCounterModal({
         }),
       });
       const j = (await res.json()) as { id?: string; error?: string };
-      if (!res.ok) throw new Error(j.error ?? "Erreur");
+      if (!res.ok) throw new Error(formatApiError(res, j.error, "Création impossible"));
       if (j.id && onCounterCreated) {
         await onCounterCreated({ id: j.id });
       }
       handleClose();
       router.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     } finally {
       setLoading(false);
     }
   }
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-[200] flex flex-col justify-end">
+  const isPick = step === "pick";
+
+  return createPortal(
+    <div
+      className={[
+        "create-habit-modal fixed z-[200] flex flex-col justify-end",
+        isPick
+          ? "create-habit-modal--templates create-habit-modal--counter-templates inset-x-0 bottom-0"
+          : "motion-sheet-host inset-0",
+      ].join(" ")}
+      data-motion-phase="enter"
+    >
       <button
         type="button"
-        className="absolute inset-0 glass-overlay"
+        className={[
+          "absolute glass-overlay glass-overlay--sheet",
+          isPick
+            ? "glass-overlay--habit-templates create-habit-modal__overlay--templates"
+            : "motion-sheet-backdrop inset-0",
+        ].join(" ")}
         aria-label="Fermer"
         onClick={handleClose}
       />
-      <div className="glass-sheet-dark relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px]">
-        {step === "pick" ? (
+
+      {isPick ? (
+        <AppSheetBody
+          className="create-habit-modal__sheet create-habit-modal__sheet--templates relative w-full flex-col overflow-hidden"
+          foregroundClassName="habit-templates-sheet__foreground relative z-[2] flex min-h-0 flex-1 flex-col"
+        >
+          <div className="sheet-drag-handle" aria-hidden />
           <div className="habit-templates-sheet flex min-h-0 flex-1 flex-col">
             <CounterSheetHeader
               title="Nouveau compteur"
@@ -186,9 +241,43 @@ export function CreateCounterModal({
               onClose={handleClose}
             />
 
-            <div className="habit-templates-sheet__search-wrap shrink-0 px-4 pb-2 pt-1">
+            <div className="habit-templates-sheet__tabs-wrap">
+              <div
+                className="counter-templates-tabs"
+                role="tablist"
+                aria-label="Catégorie de compteur"
+              >
+                {QUIT_COUNTER_FILTER_TABS.map((tab) => {
+                  const active = sectionTab === tab.id;
+                  const Icon = QUIT_COUNTER_TAB_ICONS[tab.id] ?? Sparkles;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        triggerMotionHaptic("light");
+                        setSectionTab(tab.id);
+                      }}
+                      className={[
+                        "counter-templates-tabs__chip",
+                        active ? "counter-templates-tabs__chip--active" : "",
+                      ].join(" ")}
+                    >
+                      <span className="counter-templates-tabs__chip-icon" aria-hidden>
+                        <Icon strokeWidth={2.2} />
+                      </span>
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="habit-templates-sheet__search-wrap shrink-0 px-4 pb-1 pt-0">
               <label className="habit-templates-search habit-templates-search--prominent">
-                <Search className="h-4 w-4 shrink-0 text-neutral-500" strokeWidth={2} />
+                <Search className="habit-templates-search__icon" strokeWidth={2} />
                 <input
                   type="search"
                   value={query}
@@ -199,225 +288,238 @@ export function CreateCounterModal({
               </label>
             </div>
 
-            <div className="habit-templates-sheet__body min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCustom(true);
-                  setSelected(null);
-                  setStep("custom");
-                }}
-                className="habit-templates-custom-card counter-modal-custom-card--blend"
-              >
-                <span className="habit-templates-custom-card__icon" aria-hidden>
-                  <Plus className="h-5 w-5" strokeWidth={2.5} />
-                </span>
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="habit-templates-custom-card__title">
-                    Compteur personnalisé
+            <LiquidGlassViewport
+              bgImage={COUNTER_TEMPLATES_GLASS_BG}
+              forceMode="blur"
+              className="habit-templates-glass-viewport min-h-0 flex-1"
+            >
+              <div className="habit-templates-sheet__body min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                <LiquidGlassButton
+                  type="button"
+                  layout="card"
+                  onClick={() => {
+                    setIsCustom(true);
+                    setSelected(null);
+                    setStep("custom");
+                  }}
+                  className="habit-templates-custom-card habit-templates-liquid-glass-card"
+                >
+                  <span className="flex w-full items-center gap-3">
+                    <span className="habit-templates-custom-card__icon" aria-hidden>
+                      <Plus className="h-5 w-5" strokeWidth={2.5} />
+                    </span>
+                    <span className="min-w-0 flex-1 text-left">
+                      <span className="habit-templates-custom-card__title block">
+                        Compteur personnalisé
+                      </span>
+                      <span className="habit-templates-custom-card__hint block">
+                        Choisis ton propre nom et emoji
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className="habit-templates-custom-card__chevron shrink-0"
+                      strokeWidth={2}
+                    />
                   </span>
-                  <span className="habit-templates-custom-card__hint">
-                    Choisis ton propre nom et emoji
-                  </span>
-                </span>
-                <ChevronRight
-                  className="h-5 w-5 shrink-0 text-neutral-500"
-                  strokeWidth={2}
-                />
-              </button>
+                </LiquidGlassButton>
 
-              {grouped.length === 0 ? (
-                <p className="habit-templates-empty">Aucun résultat</p>
-              ) : (
-                grouped.map(({ section, items }) => (
-                  <section key={section} className="habit-templates-section">
-                    <p className="habit-templates-section__label">{section}</p>
-                    <ul className="habit-templates-list">
-                      {items.map((t) => (
-                        <li key={t.id} className="habit-templates-row">
-                          <button
-                            type="button"
-                            onClick={() => selectTemplate(t)}
-                            className="habit-templates-row__main"
-                          >
-                            <span className="habit-templates-row__emoji" aria-hidden>
-                              {t.emoji}
-                            </span>
-                            <span className="min-w-0 flex-1 text-left">
-                              <span className="habit-templates-row__name block truncate">
-                                {t.name}
+                {grouped.length === 0 ? (
+                  <p className="habit-templates-empty">Aucun résultat</p>
+                ) : (
+                  grouped.map(({ section, items }) => (
+                    <section key={section} className="habit-templates-section">
+                      <p className="habit-templates-section__label">{section}</p>
+                      <ul className="habit-templates-list">
+                        {items.map((t) => {
+                          const RowIcon = getQuitCounterTemplateIcon(t);
+                          return (
+                          <li key={t.id} className="habit-templates-row">
+                            <LiquidGlassButton
+                              type="button"
+                              layout="card"
+                              onClick={() => selectTemplate(t)}
+                              aria-label={`Ajouter ${t.name}`}
+                              className="habit-templates-row__glass habit-templates-liquid-glass-card min-h-0 w-full rounded-[18px] px-4 py-0"
+                            >
+                              <span className="flex w-full items-center gap-3">
+                                <span className="counter-templates-row__icon" aria-hidden>
+                                  <RowIcon strokeWidth={2.2} />
+                                </span>
+                                <span className="min-w-0 flex-1 text-left">
+                                  <span className="habit-templates-row__name block truncate">
+                                    {t.name}
+                                  </span>
+                                  <span className="counter-templates-row__meta">
+                                    {QUIT_COUNTER_CATEGORY_LABELS[t.category]}
+                                  </span>
+                                </span>
+                                <span
+                                  className="habit-templates-row__add pointer-events-none shrink-0"
+                                  aria-hidden
+                                >
+                                  <Plus className="h-4 w-4" strokeWidth={2.5} />
+                                </span>
                               </span>
-                              <span className="mt-0.5 block truncate text-[10px] font-medium text-muted">
-                                {QUIT_COUNTER_CATEGORY_LABELS[t.category]}
-                              </span>
-                            </span>
-                            <ChevronRight
-                              className="habit-templates-row__chevron"
-                              strokeWidth={2}
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => selectTemplate(t)}
-                            className="habit-templates-row__add"
-                            aria-label={`Ajouter ${t.name}`}
-                          >
-                            <Plus className="h-4 w-4" strokeWidth={2.5} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))
-              )}
-            </div>
-          </div>
-        ) : null}
-
-        {step === "custom" ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <CounterSheetHeader
-              title="Compteur personnalisé"
-              subtitle="Donne un nom à ce que tu veux arrêter ou réduire."
-              onBack={() => {
-                setIsCustom(false);
-                setStep("pick");
-              }}
-            />
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              <div className="mt-1 flex gap-2">
-                <input
-                  value={customCounterEmoji}
-                  onChange={(e) => setCustomCounterEmoji(e.target.value)}
-                  maxLength={2}
-                  className={`${glassInputClass} w-16 text-center text-xl`}
-                  placeholder="⭐"
-                  aria-label="Emoji"
-                />
-                <input
-                  value={customCounterName}
-                  onChange={(e) => setCustomCounterName(e.target.value)}
-                  maxLength={60}
-                  placeholder="Ex. Grignotage nocturne"
-                  className={`${glassInputClass} min-w-0 flex-1 placeholder:text-neutral-500`}
-                  aria-label="Nom du compteur"
-                  autoFocus
-                />
+                            </LiquidGlassButton>
+                          </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))
+                )}
               </div>
-              {err ? <InlineAlert message={err} /> : null}
-            </div>
-            <div className="shrink-0 space-y-2 px-4 pb-8 pt-2">
-              <button
-                type="button"
-                disabled={customCounterName.trim().length < 2}
-                onClick={() => {
-                  setErr(null);
-                  setStep("visibility");
+            </LiquidGlassViewport>
+          </div>
+        </AppSheetBody>
+      ) : (
+        <AppSheetBody expanded className="flex w-full flex-col overflow-hidden rounded-t-[32px]">
+          {step === "custom" ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <CounterSheetHeader
+                title="Compteur personnalisé"
+                subtitle="Donne un nom à ce que tu veux arrêter ou réduire."
+                onBack={() => {
+                  setIsCustom(false);
+                  setStep("pick");
                 }}
-                className="glass-primary w-full rounded-2xl py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-              >
-                Continuer
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {step === "visibility" && (selected || isCustom) ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <CounterSheetHeader
-              title={displayName}
-              subtitle="Comment l'afficher ?"
-              onBack={() => setStep(isCustom ? "custom" : "pick")}
-            />
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              <div className="mt-1 flex items-center gap-3">
-                <span className="text-3xl" aria-hidden>
-                  {displayEmoji}
-                </span>
+              />
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                <div className="mt-1 flex gap-2">
+                  <input
+                    value={customCounterEmoji}
+                    onChange={(e) => setCustomCounterEmoji(e.target.value)}
+                    maxLength={2}
+                    className={`${glassInputClass} w-16 text-center text-xl`}
+                    placeholder="⭐"
+                    aria-label="Emoji"
+                  />
+                  <input
+                    value={customCounterName}
+                    onChange={(e) => setCustomCounterName(e.target.value)}
+                    maxLength={60}
+                    placeholder="Ex. Grignotage nocturne"
+                    className={`${glassInputClass} min-w-0 flex-1 placeholder:text-neutral-500`}
+                    aria-label="Nom du compteur"
+                    autoFocus
+                  />
+                </div>
+                {err ? <InlineAlert message={err} /> : null}
               </div>
-              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="shrink-0 space-y-2 px-4 pb-8 pt-2">
                 <button
                   type="button"
+                  disabled={customCounterName.trim().length < 2}
                   onClick={() => {
-                    setIsDiscrete(false);
-                    setStep("confirm");
+                    setErr(null);
+                    setStep("visibility");
                   }}
-                  className="counter-modal-choice-card counter-modal-choice-card--primary"
+                  className="glass-primary w-full rounded-2xl py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
                 >
-                  <p className="text-sm font-semibold text-white">Visible</p>
-                  <p className="mt-1 text-xs text-muted">
-                    Nom et emoji affichés normalement sur l&apos;écran Compteurs.
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsDiscrete(true);
-                    setStep("confirm");
-                  }}
-                  className="counter-modal-choice-card"
-                >
-                  <p className="text-sm font-semibold text-white">Discret 🔒</p>
-                  <p className="mt-1 text-xs text-muted">
-                    Libellé neutre — idéal pour les sujets sensibles.
-                  </p>
+                  Continuer
                 </button>
               </div>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {step === "confirm" && (selected || isCustom) ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <CounterSheetHeader
-              title="C'est parti"
-              subtitle={
-                isDiscrete
-                  ? "Ton compteur démarre en mode discret."
-                  : `Tu arrêtes « ${displayName} » maintenant.`
-              }
-              onBack={() => setStep("visibility")}
-            />
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              {isDiscrete ? (
-                <input
-                  value={discreteLabel}
-                  onChange={(e) => setDiscreteLabel(e.target.value)}
-                  placeholder="Nom privé (optionnel)"
-                  className={`${glassInputClass} mt-1 placeholder:text-neutral-500`}
-                />
-              ) : null}
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                <p className="text-center text-xs text-muted">Aperçu</p>
-                <div className="mt-2 flex items-center justify-center gap-2">
-                  <span className="text-2xl">{isDiscrete ? "🔒" : displayEmoji}</span>
-                  <span className="font-semibold text-white">
-                    {isDiscrete ? discreteLabel.trim() || "Compteur privé" : displayName}
+          {step === "visibility" && (selected || isCustom) ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <CounterSheetHeader
+                title={displayName}
+                subtitle="Comment l'afficher ?"
+                onBack={() => setStep(isCustom ? "custom" : "pick")}
+              />
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                <div className="mt-1 flex items-center gap-3">
+                  <span className="text-3xl" aria-hidden>
+                    {displayEmoji}
                   </span>
                 </div>
+                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDiscrete(false);
+                      setStep("confirm");
+                    }}
+                    className="counter-modal-choice-card counter-modal-choice-card--primary"
+                  >
+                    <p className="text-sm font-semibold text-white">Visible</p>
+                    <p className="mt-1 text-xs text-muted">
+                      Nom et emoji affichés normalement sur l&apos;écran Compteurs.
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDiscrete(true);
+                      setStep("confirm");
+                    }}
+                    className="counter-modal-choice-card"
+                  >
+                    <p className="text-sm font-semibold text-white">Discret 🔒</p>
+                    <p className="mt-1 text-xs text-muted">
+                      Libellé neutre — idéal pour les sujets sensibles.
+                    </p>
+                  </button>
+                </div>
               </div>
-              {err ? <InlineAlert message={err} /> : null}
             </div>
-            <div className="shrink-0 space-y-2 px-4 pb-8 pt-2">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => void submit()}
-                className="glass-primary w-full rounded-2xl py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-              >
-                {loading ? "Création…" : "Démarrer le compteur"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep("visibility")}
-                className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 text-sm font-medium text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                Retour
-              </button>
+          ) : null}
+
+          {step === "confirm" && (selected || isCustom) ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <CounterSheetHeader
+                title="C'est parti"
+                subtitle={
+                  isDiscrete
+                    ? "Ton compteur démarre en mode discret."
+                    : `Tu arrêtes « ${displayName} » maintenant.`
+                }
+                onBack={() => setStep("visibility")}
+              />
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                {isDiscrete ? (
+                  <input
+                    value={discreteLabel}
+                    onChange={(e) => setDiscreteLabel(e.target.value)}
+                    placeholder="Nom privé (optionnel)"
+                    className={`${glassInputClass} mt-1 placeholder:text-neutral-500`}
+                  />
+                ) : null}
+                <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-center text-xs text-muted">Aperçu</p>
+                  <div className="mt-2 flex items-center justify-center gap-2">
+                    <span className="text-2xl">{isDiscrete ? "🔒" : displayEmoji}</span>
+                    <span className="font-semibold text-white">
+                      {isDiscrete ? discreteLabel.trim() || "Compteur privé" : displayName}
+                    </span>
+                  </div>
+                </div>
+                {err ? <InlineAlert message={err} /> : null}
+              </div>
+              <div className="shrink-0 space-y-2 px-4 pb-8 pt-2">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void submit()}
+                  className="glass-primary w-full rounded-2xl py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                >
+                  {loading ? "Création…" : "Démarrer le compteur"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep("visibility")}
+                  className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 text-sm font-medium text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  Retour
+                </button>
+              </div>
             </div>
-          </div>
-        ) : null}
-      </div>
-    </div>
+          ) : null}
+        </AppSheetBody>
+      )}
+    </div>,
+    document.body,
   );
 }

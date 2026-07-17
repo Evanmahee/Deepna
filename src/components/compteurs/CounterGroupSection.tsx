@@ -10,6 +10,7 @@ type CounterGroupSectionProps = {
   emoji: string;
   counters: QuitCounterWithPeriods[];
   onOpenCounter: (id: string) => void;
+  onUrgeCounter?: (id: string) => void;
   defaultOpen?: boolean;
 };
 
@@ -18,6 +19,7 @@ export function CounterGroupSection({
   emoji,
   counters,
   onOpenCounter,
+  onUrgeCounter,
   defaultOpen = true,
 }: CounterGroupSectionProps) {
   const [open, setOpen] = useState(defaultOpen);
@@ -38,6 +40,11 @@ export function CounterGroupSection({
               key={counter.id}
               counter={counter}
               onOpen={() => onOpenCounter(counter.id)}
+              onUrge={
+                onUrgeCounter && !counter.archived
+                  ? () => onUrgeCounter(counter.id)
+                  : undefined
+              }
             />
           ))}
         </div>

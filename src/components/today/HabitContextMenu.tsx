@@ -2,6 +2,9 @@
 
 import { Archive, SquarePen, Trash2 } from "lucide-react";
 import type { HabitRowData } from "@/types/today";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 type HabitContextMenuProps = {
   habit: HabitRowData | null;
@@ -18,6 +21,8 @@ export function HabitContextMenu({
   onArchive,
   onDelete,
 }: HabitContextMenuProps) {
+  useHideBottomNav(Boolean(habit));
+
   if (!habit) return null;
 
   async function run(action: () => void | Promise<void>) {
@@ -53,18 +58,18 @@ export function HabitContextMenu({
   ];
 
   return (
-    <div className="fixed inset-0 z-[260] flex flex-col justify-end">
+    <div className="motion-sheet-host fixed inset-0 z-[260] flex flex-col justify-end" data-motion-phase="enter">
       <button
         type="button"
         className="flex-1 bg-black/60"
         aria-label="Fermer"
         onClick={onClose}
       />
-      <div className="glass-sheet-dark w-full rounded-t-[32px] px-4 pb-8 pt-5">
+      <AppSheetBody className="w-full rounded-t-[32px] px-4 pb-8 pt-5">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
         <div className="mb-4 flex items-center gap-3">
-          <span className="text-2xl" aria-hidden>
-            {habit.icon_emoji || "•"}
+          <span aria-hidden>
+            <HabitEmojiDisplay emoji={habit.icon_emoji || "•"} size={28} />
           </span>
           <p className="truncate text-base font-semibold text-white">
             {habit.name}
@@ -91,7 +96,7 @@ export function HabitContextMenu({
             </li>
           ))}
         </ul>
-      </div>
+      </AppSheetBody>
     </div>
   );
 }

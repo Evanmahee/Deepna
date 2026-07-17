@@ -1,0 +1,760 @@
+/* ——— Feuille « Modèles » — Liquid Glass blanc (thème clair) ——— */
+/* Scope : vue templates uniquement — aucun impact sur le formulaire custom */
+
+.create-habit-modal--templates {
+  /* Remonte jusqu’à la carte stats (sous le header Today) */
+  --hts-sheet-top-offset: calc(var(--safe-top) + 4.25rem);
+  top: var(--hts-sheet-top-offset);
+}
+
+/* Compteurs : remonte plus haut (sous Dynamic Island), hors layout Today */
+.create-habit-modal--counter-templates {
+  --hts-sheet-top-offset: calc(var(--safe-top) + 3.25rem);
+}
+
+.create-habit-modal__overlay--templates {
+  inset: var(--hts-sheet-top-offset) 0 0 0;
+}
+
+.create-habit-modal__sheet--templates {
+  max-height: calc(100dvh - var(--hts-sheet-top-offset, 0px)) !important;
+  min-height: calc(100dvh - var(--hts-sheet-top-offset, 0px)) !important;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates {
+  --hts-sheet-radius: 28px;
+  --hts-padding-x: 18px;
+  --hts-content-gap: 8px;
+  --hts-control-height: 42px;
+  --hts-row-height: 52px;
+  --hts-large-card-radius: 20px;
+  --hts-row-radius: 18px;
+  --hts-round-btn: 40px;
+  --deepna-indigo: #4f46e5;
+  --deepna-violet: #7065ff;
+  --deepna-indigo-soft: rgba(79, 70, 229, 0.14);
+  --deepna-indigo-glow: rgba(105, 92, 255, 0.22);
+  --hts-accent-dark: #1a1f30;
+  --hts-accent-neon: #2e354c;
+  --hts-accent-glow-soft: rgba(38, 44, 64, 0.28);
+  --hts-accent-glow: rgba(72, 82, 108, 0.42);
+  --hts-accent-glow-bright: rgba(118, 128, 158, 0.38);
+
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--hts-sheet-radius) var(--hts-sheet-radius) 0 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  background: #b4bcc8 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.92),
+    0 -18px 60px rgba(38, 46, 80, 0.1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95) !important;
+  animation: habit-templates-sheet-in 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates::before {
+  display: none;
+}
+
+.create-habit-modal__sheet--templates .habit-templates-sheet__foreground {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: 14px;
+}
+
+/* Override fond blanc global de la sheet création habitude */
+html[data-theme="light"] .create-habit-modal__sheet--templates.create-habit-modal__sheet,
+html[data-theme="dark"] .create-habit-modal__sheet--templates.create-habit-modal__sheet {
+  background: #b4bcc8 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@keyframes habit-templates-sheet-in {
+  from {
+    opacity: 0.88;
+    transform: translateY(24px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Liquid glass Tahoe — cartes modèles */
+.habit-templates-glass-viewport {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.habit-templates-glass-viewport .liquid-glass-viewport-scene,
+.habit-templates-glass-viewport .liquid-glass-viewport-canvas {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.habit-templates-glass-viewport > .relative {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-liquid-glass-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-liquid-glass-card > span:first-of-type {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.36),
+    rgba(228, 232, 242, 0.16)
+  );
+  backdrop-filter: blur(28px) saturate(190%) brightness(1.04);
+  -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.04);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-liquid-glass-card:active > span:first-of-type {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.44),
+    rgba(228, 232, 242, 0.22)
+  );
+}
+
+/* Backdrop */
+html[data-theme="light"] .glass-overlay--habit-templates {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(244, 246, 252, 0.84) 0%,
+      rgba(236, 239, 248, 0.72) 48%,
+      rgba(228, 232, 242, 0.78) 100%
+    ) !important;
+  backdrop-filter: blur(28px) saturate(130%) brightness(1.03) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(130%) brightness(1.03) !important;
+}
+
+/* Drag handle */
+html[data-theme="light"] .create-habit-modal__sheet--templates .sheet-drag-handle {
+  width: 44px;
+  height: 4px;
+  margin: 6px auto 6px;
+  background: rgba(90, 96, 112, 0.22);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* Header */
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header {
+  display: grid;
+  grid-template-columns: var(--hts-round-btn) minmax(0, 1fr) var(--hts-round-btn);
+  align-items: center;
+  gap: 8px;
+  padding: 4px var(--hts-padding-x) 8px;
+  min-height: 58px;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start,
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hts-round-btn);
+  height: var(--hts-round-btn);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start button,
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start a {
+  display: flex;
+  width: var(--hts-round-btn);
+  height: var(--hts-round-btn);
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(239, 242, 250, 0.42)
+  );
+  color: #4e566d;
+  box-shadow:
+    0 10px 30px rgba(44, 55, 94, 0.1),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(145, 155, 190, 0.08);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start button svg,
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start a svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start button:active,
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start a:active {
+  transform: scale(0.94);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__heading {
+  padding: 0;
+  text-align: center;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__title {
+  font-size: 18px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #111425;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__subtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.25;
+  color: rgba(48, 55, 78, 0.6);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__close {
+  position: static;
+  display: flex;
+  width: var(--hts-round-btn);
+  height: var(--hts-round-btn);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(239, 242, 250, 0.42)
+  );
+  color: #4e566d;
+  box-shadow:
+    0 10px 30px rgba(44, 55, 94, 0.1),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(145, 155, 190, 0.08);
+}
+
+/* Segmented control — liquid-radio (prompt exact) */
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__tabs-wrap {
+  overflow: visible;
+  padding: 4px var(--hts-padding-x) 6px;
+}
+
+/* Onglets catégories compteurs (scroll horizontal) */
+.create-habit-modal__sheet--templates .counter-templates-tabs {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0 6px;
+}
+
+.create-habit-modal__sheet--templates .counter-templates-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.create-habit-modal__sheet--templates .counter-templates-tabs__chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.62),
+    rgba(232, 236, 246, 0.34)
+  );
+  color: rgba(48, 55, 78, 0.78);
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  box-shadow:
+    0 6px 16px rgba(44, 55, 94, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.create-habit-modal__sheet--templates .counter-templates-tabs__chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.92),
+    rgba(236, 239, 248, 0.72)
+  );
+  color: #46506a;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 2px 6px rgba(44, 55, 94, 0.08);
+}
+
+.create-habit-modal__sheet--templates .counter-templates-tabs__chip-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.create-habit-modal__sheet--templates .counter-templates-tabs__chip--active {
+  border-color: rgba(68, 56, 219, 0.38);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96),
+    rgba(236, 234, 255, 0.84)
+  );
+  color: #2a2664;
+  box-shadow:
+    0 8px 22px rgba(79, 70, 229, 0.16),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95);
+}
+
+.create-habit-modal__sheet--templates .counter-templates-tabs__chip--active .counter-templates-tabs__chip-icon {
+  border-color: rgba(99, 91, 255, 0.35);
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 1),
+    rgba(226, 224, 255, 0.92)
+  );
+  color: #4338ca;
+}
+
+.create-habit-modal__sheet--templates .counter-templates-tabs__chip:active {
+  transform: scale(0.96);
+}
+
+/* Icônes Material sur les lignes de suggestions compteurs */
+.create-habit-modal__sheet--templates .counter-templates-row__icon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(232, 236, 246, 0.42)
+  );
+  color: #3d4660;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+.create-habit-modal__sheet--templates .counter-templates-row__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.create-habit-modal__sheet--templates .counter-templates-row__meta {
+  margin-top: 2px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  color: rgba(53, 61, 84, 0.55);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__tabs {
+  width: 100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: linear-gradient(
+    145deg,
+    rgba(214, 218, 228, 0.42),
+    rgba(198, 204, 216, 0.32)
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(120, 128, 150, 0.08);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-template-liquid-tabs-track {
+  isolation: isolate;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-template-liquid-tabs__indicator {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 1;
+  width: calc((100% - 4px) / var(--hts-tab-count, 3));
+  height: calc(100% - 4px);
+  border-radius: 8px;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(251, 251, 250, 0.82);
+  box-shadow:
+    0 0 6px rgba(0, 0, 0, 0.03),
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    inset 3px 3px 0.5px -3px rgba(0, 0, 0, 0.9),
+    inset -3px -3px 0.5px -3px rgba(0, 0, 0, 0.85),
+    inset 1px 1px 1px -0.5px rgba(0, 0, 0, 0.6),
+    inset -1px -1px 1px -0.5px rgba(0, 0, 0, 0.6),
+    inset 0 0 6px 6px rgba(0, 0, 0, 0.12),
+    inset 0 0 2px 2px rgba(0, 0, 0, 0.06),
+    0 0 12px rgba(255, 255, 255, 0.15);
+  transform: translate3d(calc(var(--hts-tab-index, 0) * 100%), 0, 0);
+  transform-origin: center center;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-template-liquid-tabs__indicator--morph {
+  transition: none;
+  animation: hts-tab-indicator-morph 380ms cubic-bezier(0.32, 0.94, 0.28, 1) forwards;
+}
+
+@keyframes hts-tab-indicator-morph {
+  0% {
+    transform: translate3d(calc(var(--hts-tab-from, 0) * 100%), 0, 0) scale3d(0.96, 1.04, 1);
+  }
+
+  38% {
+    transform: translate3d(
+      calc((var(--hts-tab-from, 0) + var(--hts-tab-index, 0)) * 50%),
+      0,
+      0
+    ) scale3d(1.14, 0.9, 1);
+  }
+
+  72% {
+    transform: translate3d(calc(var(--hts-tab-index, 0) * 100%), 0, 0) scale3d(0.98, 1.02, 1);
+  }
+
+  100% {
+    transform: translate3d(calc(var(--hts-tab-index, 0) * 100%), 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-template-liquid-tabs__glass {
+  z-index: 0;
+  opacity: 0.85;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__tabs label svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* Search */
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__search-wrap {
+  border-top: none;
+  background: none;
+  padding: 0 var(--hts-padding-x) var(--hts-content-gap);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-search,
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-search--prominent {
+  height: var(--hts-control-height);
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.68),
+    rgba(245, 247, 253, 0.44)
+  );
+  box-shadow:
+    0 12px 30px rgba(40, 49, 84, 0.06),
+    inset 0 1px 2px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(132, 142, 174, 0.1);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  transition: box-shadow 300ms ease;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-search__icon {
+  width: 20px;
+  height: 20px;
+  color: rgba(55, 63, 86, 0.65);
+  stroke-width: 2;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-search__input {
+  font-size: 17px;
+  color: #171a2c;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-search__input::placeholder {
+  color: rgba(65, 71, 92, 0.48);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-search:focus-within {
+  box-shadow:
+    0 12px 34px rgba(79, 70, 229, 0.1),
+    0 0 0 3px rgba(79, 70, 229, 0.08),
+    inset 0 1px 2px rgba(255, 255, 255, 1);
+}
+
+/* Scroll body */
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__body {
+  padding: 0 var(--hts-padding-x) calc(28px + env(safe-area-inset-bottom, 0px));
+  gap: var(--hts-content-gap);
+}
+
+/* Custom card */
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card {
+  min-height: 88px;
+  margin-bottom: 8px;
+  border-radius: var(--hts-large-card-radius);
+  border: 1.5px solid rgba(98, 106, 128, 0.24);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card > span:last-of-type {
+  min-height: 88px;
+  padding: 14px 16px;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card__icon {
+  width: var(--hts-round-btn);
+  height: var(--hts-round-btn);
+  border-radius: 999px;
+  border: 1px solid rgba(58, 66, 88, 0.28);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(218, 222, 234, 0.52)
+  );
+  color: var(--hts-accent-neon);
+  box-shadow:
+    0 8px 24px var(--hts-accent-glow-soft),
+    0 0 0 1px rgba(52, 58, 78, 0.18),
+    0 0 20px var(--hts-accent-glow),
+    0 0 32px var(--hts-accent-glow-bright),
+    inset 0 1px 2px rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card__icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.5;
+  filter:
+    drop-shadow(0 0 3px rgba(50, 58, 80, 0.8))
+    drop-shadow(0 0 12px rgba(100, 110, 138, 0.55));
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card__title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #121527;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card__hint {
+  font-size: 13px;
+  color: rgba(52, 59, 81, 0.52);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card__chevron {
+  width: 20px;
+  height: 20px;
+  color: rgba(53, 61, 84, 0.62);
+}
+
+/* Section label */
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-section {
+  margin-bottom: var(--hts-content-gap);
+  background: transparent;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-section__label {
+  margin-bottom: 10px;
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(48, 55, 77, 0.4);
+}
+
+/* List — cartes indépendantes iOS 26 */
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border: none !important;
+  background: transparent !important;
+  padding: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__glass {
+  width: 100%;
+  height: var(--hts-row-height);
+  border-radius: var(--hts-row-radius);
+  border: 1.5px solid rgba(98, 106, 128, 0.28);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__glass > span:last-of-type {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  padding-right: 10px;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__main {
+  position: relative;
+  z-index: 1;
+  gap: 12px;
+  padding: 0;
+  border-radius: 0;
+  min-height: 44px;
+  background: transparent !important;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__main:hover {
+  background: transparent !important;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__emoji,
+.create-habit-modal__sheet--templates .habit-templates-row__icon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(232, 236, 246, 0.42)
+  );
+  color: #3d4660;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  font-size: 17px;
+  line-height: 1;
+}
+
+.create-habit-modal__sheet--templates .habit-templates-row__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__name {
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  color: rgba(23, 26, 44, 0.92);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__add svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__chevron {
+  width: 20px;
+  height: 20px;
+  color: rgba(53, 61, 84, 0.62);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.48),
+    rgba(239, 240, 255, 0.22)
+  );
+  color: #4438db;
+  box-shadow:
+    0 4px 14px rgba(79, 70, 229, 0.08),
+    0 0 0 1px rgba(95, 83, 238, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-empty {
+  color: rgba(48, 55, 77, 0.55);
+  font-size: 15px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="light"] .create-habit-modal__sheet--templates {
+    animation: none;
+  }
+
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-template-liquid-tabs__indicator--morph {
+    animation: none;
+  }
+
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-template-liquid-tabs__indicator,
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-template-liquid-radio::after,
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-custom-card,
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row,
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-row__add,
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start button,
+  html[data-theme="light"] .create-habit-modal__sheet--templates .habit-templates-sheet__header-start a {
+    transition: none;
+  }
+}

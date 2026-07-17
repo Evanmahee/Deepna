@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { useRouter } from "next/navigation";
 import { Check, Plus, X } from "lucide-react";
 import { CreateHabitModal } from "@/components/today/CreateHabitModal";
@@ -13,7 +14,14 @@ import {
   type TimeBlockSuggestion,
 } from "@/lib/time-block-suggestions";
 import { confirmDestructiveAction } from "@/lib/confirm-destructive";
+import {
+  authedFetch,
+  formatApiError,
+  toActionErrorMessage,
+} from "@/lib/ensure-server-session";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import { useMounted } from "@/lib/use-mounted";
+import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
 
 export type EditGroupModalMode =
   | { kind: "edit"; block: TimeBlockRow; habitCount: number }
@@ -85,6 +93,8 @@ function EditGroupModalForm({
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [allSuggestionsOpen, setAllSuggestionsOpen] = useState(false);
 
+  useHideBottomNav();
+
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -121,15 +131,19 @@ function EditGroupModalForm({
   }
 
   async function assignHabitsToBlock(blockId: string, ids: string[]) {
-    await Promise.all(
-      ids.map((habitId) =>
-        fetch(`/api/habits/${habitId}`, {
+    const results = await Promise.all(
+      ids.map(async (habitId) => {
+        const res = await authedFetch(`/api/habits/${habitId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ time_block_id: blockId }),
-        }),
-      ),
+        });
+        return res.ok;
+      }),
     );
+    if (!results.every(Boolean)) {
+      throw new Error("Certaines habitudes n'ont pas pu être assignées au groupe");
+    }
   }
 
   async function assignExistingHabit(habitId: string) {
@@ -137,19 +151,19 @@ function EditGroupModalForm({
     setAssigningId(habitId);
     setErr(null);
     try {
-      const res = await fetch(`/api/habits/${habitId}`, {
+      const res = await authedFetch(`/api/habits/${habitId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ time_block_id: block.id }),
       });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) {
-        throw new Error(j.error ?? "Ajout impossible");
+        throw new Error(formatApiError(res, j.error, "Ajout impossible"));
       }
       setHabitPickerOpen(false);
       router.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     } finally {
       setAssigningId(null);
     }
@@ -165,7 +179,7 @@ function EditGroupModalForm({
     setErr(null);
     try {
       if (isConvert) {
-        const res = await fetch("/api/time-blocks", {
+        const res = await authedFetch("/api/time-blocks", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -177,11 +191,11 @@ function EditGroupModalForm({
         });
         const j = (await res.json()) as { id?: string; error?: string };
         if (!res.ok || !j.id) {
-          throw new Error(j.error ?? "Création impossible");
+          throw new Error(formatApiError(res, j.error, "Création impossible"));
         }
         await assignHabitsToBlock(j.id, habitIds);
       } else if (block) {
-        const res = await fetch(`/api/time-blocks/${block.id}`, {
+        const res = await authedFetch(`/api/time-blocks/${block.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -193,13 +207,13 @@ function EditGroupModalForm({
         });
         const j = (await res.json()) as { error?: string };
         if (!res.ok) {
-          throw new Error(j.error ?? "Modification impossible");
+          throw new Error(formatApiError(res, j.error, "Modification impossible"));
         }
       }
       onClose();
       router.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -213,15 +227,15 @@ function EditGroupModalForm({
     setDeleting(true);
     setErr(null);
     try {
-      const res = await fetch(`/api/time-blocks/${block.id}`, { method: "DELETE" });
+      const res = await authedFetch(`/api/time-blocks/${block.id}`, { method: "DELETE" });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) {
-        throw new Error(j.error ?? "Suppression impossible");
+        throw new Error(formatApiError(res, j.error, "Suppression impossible"));
       }
       onClose();
       router.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erreur");
+      setErr(toActionErrorMessage(e));
     } finally {
       setDeleting(false);
     }
@@ -229,14 +243,15 @@ function EditGroupModalForm({
 
   return (
     <>
-      <div className="fixed inset-0 z-[200] flex flex-col justify-end">
+      <div className="group-edit-modal motion-sheet-host fixed inset-0 z-[200] flex flex-col justify-end" data-motion-phase="enter">
         <button
           type="button"
-          className="absolute inset-0 glass-overlay"
+          className="group-edit-modal__overlay motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
           aria-label="Fermer"
           onClick={onClose}
         />
-        <div className="glass-sheet-dark group-edit-sheet relative max-h-[92vh] w-full overflow-y-auto rounded-t-[32px] px-4 pb-8 pt-4">
+        <AppSheetBody expanded className="group-edit-sheet w-full overflow-y-auto rounded-t-[32px] px-4 pb-8 pt-3">
+          <div className="group-edit-sheet__grabber" aria-hidden />
           <header className="group-edit-sheet__header">
             <div className="min-w-0 flex-1">
               <h2 className="group-edit-sheet__title">
@@ -305,7 +320,9 @@ function EditGroupModalForm({
                         className="group-edit-picker__item"
                         onClick={() => void assignExistingHabit(h.id)}
                       >
-                        <span aria-hidden>{h.icon_emoji ?? "•"}</span>
+                        <span aria-hidden>
+                          <HabitEmojiDisplay emoji={h.icon_emoji ?? "•"} size={18} />
+                        </span>
                         <span className="truncate">{h.name}</span>
                         {assigningId === h.id ? (
                           <span className="ml-auto text-xs text-neutral-500">…</span>
@@ -351,7 +368,9 @@ function EditGroupModalForm({
                           onClick={() => applySuggestion(suggestion)}
                           className="group-edit-chip"
                         >
-                          <span aria-hidden>{suggestion.icon_emoji}</span>
+                          <span aria-hidden>
+                            <HabitEmojiDisplay emoji={suggestion.icon_emoji} size={18} />
+                          </span>
                           {suggestion.title}
                         </button>
                       ))}
@@ -368,7 +387,9 @@ function EditGroupModalForm({
                     onClick={() => applySuggestion(suggestion)}
                     className="group-edit-chip"
                   >
-                    <span aria-hidden>{suggestion.icon_emoji}</span>
+                    <span aria-hidden>
+                      <HabitEmojiDisplay emoji={suggestion.icon_emoji} size={18} />
+                    </span>
                     {suggestion.title}
                   </button>
                 ))}
@@ -424,7 +445,7 @@ function EditGroupModalForm({
               </button>
             ) : null}
           </footer>
-        </div>
+        </AppSheetBody>
       </div>
 
       {block ? (

@@ -14,6 +14,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import { SheetHeader } from "@/components/today/HabitFormUi";
 import { HabitTargetFields } from "@/components/today/HabitTargetFields";
 import { PILLAR_LABELS, type HabitPillar } from "@/lib/habit-pillars";
@@ -153,8 +154,8 @@ function EditNameCard({
   return (
     <div className="glass-dark-subtle mb-5 overflow-hidden rounded-2xl p-4">
       <div className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-[1.65rem] leading-none">
-          {emoji || "⭐"}
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.08]">
+          <HabitEmojiDisplay emoji={emoji || "⭐"} size={28} />
         </span>
         <div className="min-w-0 flex-1 border-b border-white/[0.06] pb-3">
           <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">

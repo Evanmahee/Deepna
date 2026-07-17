@@ -8,24 +8,17 @@ type LoginTabSwitcherProps = {
 };
 
 export function LoginTabSwitcher({ mode, onModeChange }: LoginTabSwitcherProps) {
-  const tabClass = (active: boolean) =>
-    [
-      "flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
-      active
-        ? "bg-neutral-900 text-white shadow-sm"
-        : "text-slate-500 hover:text-slate-800",
-    ].join(" ");
-
   return (
-    <div
-      className="glass flex gap-1 rounded-xl p-1 shadow-sm"
-      role="tablist"
-    >
+    <div className="login-tabs" role="tablist" aria-label="Mode de connexion">
       <button
         type="button"
         role="tab"
         aria-selected={mode === "signin"}
-        className={tabClass(mode === "signin")}
+        className={
+          mode === "signin"
+            ? "login-tabs__btn login-tabs__btn--active"
+            : "login-tabs__btn"
+        }
         onClick={() => onModeChange("signin")}
       >
         Connexion
@@ -34,7 +27,11 @@ export function LoginTabSwitcher({ mode, onModeChange }: LoginTabSwitcherProps) 
         type="button"
         role="tab"
         aria-selected={mode === "signup"}
-        className={tabClass(mode === "signup")}
+        className={
+          mode === "signup"
+            ? "login-tabs__btn login-tabs__btn--active"
+            : "login-tabs__btn"
+        }
         onClick={() => onModeChange("signup")}
       >
         Inscription

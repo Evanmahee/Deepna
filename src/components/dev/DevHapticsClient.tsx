@@ -52,7 +52,7 @@ export function DevHapticsClient() {
   }
 
   return (
-    <main className="mx-auto min-h-dvh max-w-lg px-5 py-8 text-white">
+    <main className="mx-auto min-h-dvh max-w-lg px-5 pb-8 text-white page-safe-top">
       <h1 className="text-2xl font-bold">Test haptics</h1>
       <p className="mt-2 text-sm text-neutral-400">{status}</p>
       <p className="mt-1 text-xs text-neutral-500">

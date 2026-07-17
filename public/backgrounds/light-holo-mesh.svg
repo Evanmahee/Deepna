@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <filter id="ribbon-soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" />
+    </filter>
+    <filter id="ribbon-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="surface-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" result="noise" />
+      <feColorMatrix in="noise" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.28 0" result="grain" />
+      <feBlend in="SourceGraphic" in2="grain" mode="soft-light" />
+    </filter>
+    <linearGradient id="base-sweep" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#969ca8" />
+      <stop offset="8%" stop-color="#a3a9b4" />
+      <stop offset="20%" stop-color="#b0b6c0" />
+      <stop offset="36%" stop-color="#c2c7d0" />
+      <stop offset="54%" stop-color="#d8dce3" />
+      <stop offset="72%" stop-color="#eceef2" />
+      <stop offset="88%" stop-color="#f8f9fb" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+    <linearGradient id="ribbon-g1" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8a919e" />
+      <stop offset="55%" stop-color="#a3a9b4" />
+      <stop offset="100%" stop-color="#b0b6c0" />
+    </linearGradient>
+    <linearGradient id="ribbon-g2" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#969ca8" />
+      <stop offset="50%" stop-color="#c2c7d0" />
+      <stop offset="100%" stop-color="#eceef2" />
+    </linearGradient>
+    <linearGradient id="ribbon-g3" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#b0b6c0" />
+      <stop offset="45%" stop-color="#d8dce3" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+    <linearGradient id="ribbon-g4" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a3a9b4" />
+      <stop offset="60%" stop-color="#eceef2" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="900" fill="url(#base-sweep)" />
+
+  <!-- Rubans liquides — couches profondes -->
+  <g filter="url(#ribbon-soft)" opacity="0.92">
+    <path
+      d="M-120 980 C220 760 360 520 520 420 C700 300 920 260 1180 180 C1320 130 1420 80 1560 20"
+      fill="none"
+      stroke="url(#ribbon-g1)"
+      stroke-width="248"
+      stroke-linecap="round"
+    />
+    <path
+      d="M-80 820 C280 620 460 480 640 380 C860 260 1040 220 1320 140 C1450 95 1520 60 1580 10"
+      fill="none"
+      stroke="#969ca8"
+      stroke-width="196"
+      stroke-linecap="round"
+      opacity="0.78"
+    />
+    <path
+      d="M160 980 C420 700 580 560 760 460 C980 340 1140 300 1380 220 C1480 180 1540 140 1600 90"
+      fill="none"
+      stroke="url(#ribbon-g2)"
+      stroke-width="214"
+      stroke-linecap="round"
+    />
+    <path
+      d="M-60 640 C240 500 420 400 620 340 C860 270 1020 250 1260 200 C1380 170 1480 130 1560 80"
+      fill="none"
+      stroke="#b0b6c0"
+      stroke-width="168"
+      stroke-linecap="round"
+      opacity="0.82"
+    />
+    <path
+      d="M80 900 C360 640 520 500 700 400 C920 280 1080 250 1300 190 C1420 155 1500 120 1580 70"
+      fill="none"
+      stroke="url(#ribbon-g3)"
+      stroke-width="186"
+      stroke-linecap="round"
+    />
+    <path
+      d="M300 980 C520 760 700 600 880 500 C1060 400 1220 340 1400 280 C1480 250 1540 220 1600 170"
+      fill="none"
+      stroke="#d8dce3"
+      stroke-width="152"
+      stroke-linecap="round"
+      opacity="0.88"
+    />
+    <path
+      d="M-100 480 C200 360 380 300 560 260 C780 210 960 190 1180 150 C1320 120 1420 95 1540 55"
+      fill="none"
+      stroke="url(#ribbon-g4)"
+      stroke-width="178"
+      stroke-linecap="round"
+    />
+    <path
+      d="M120 720 C400 520 560 420 740 340 C940 250 1100 220 1320 170 C1440 140 1520 110 1580 60"
+      fill="none"
+      stroke="#eceef2"
+      stroke-width="132"
+      stroke-linecap="round"
+      opacity="0.9"
+    />
+    <path
+      d="M500 980 C700 760 860 600 1020 480 C1180 360 1280 310 1460 240 C1520 210 1560 180 1600 140"
+      fill="none"
+      stroke="#f8f9fb"
+      stroke-width="118"
+      stroke-linecap="round"
+      opacity="0.95"
+    />
+    <path
+      d="M-40 360 C220 280 400 240 600 210 C820 175 1000 160 1220 125 C1360 100 1460 80 1560 40"
+      fill="none"
+      stroke="#c2c7d0"
+      stroke-width="142"
+      stroke-linecap="round"
+      opacity="0.75"
+    />
+  </g>
+
+  <!-- Reflets blancs — crêtes des vagues -->
+  <g filter="url(#ribbon-glow)" opacity="0.92">
+    <path
+      d="M-120 980 C220 760 360 520 520 420 C700 300 920 260 1180 180 C1320 130 1420 80 1560 20"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="10"
+      stroke-linecap="round"
+      opacity="0.88"
+    />
+    <path
+      d="M160 980 C420 700 580 560 760 460 C980 340 1140 300 1380 220 C1480 180 1540 140 1600 90"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="9"
+      stroke-linecap="round"
+      opacity="0.82"
+    />
+    <path
+      d="M80 900 C360 640 520 500 700 400 C920 280 1080 250 1300 190 C1420 155 1500 120 1580 70"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="8"
+      stroke-linecap="round"
+      opacity="0.78"
+    />
+    <path
+      d="M-100 480 C200 360 380 300 560 260 C780 210 960 190 1180 150 C1320 120 1420 95 1540 55"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="7"
+      stroke-linecap="round"
+      opacity="0.72"
+    />
+    <path
+      d="M300 980 C520 760 700 600 880 500 C1060 400 1220 340 1400 280 C1480 250 1540 220 1600 170"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="8"
+      stroke-linecap="round"
+      opacity="0.8"
+    />
+    <path
+      d="M500 980 C700 760 860 600 1020 480 C1180 360 1280 310 1460 240 C1520 210 1560 180 1600 140"
+      fill="none"
+      stroke="#ffffff"
+      stroke-width="7"
+      stroke-linecap="round"
+      opacity="0.85"
+    />
+  </g>
+
+  <!-- Lueur diffuse haute -->
+  <radialGradient id="top-glow" cx="50%" cy="0%" r="70%">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+  </radialGradient>
+  <rect width="1440" height="900" fill="url(#top-glow)" />
+  <rect width="1440" height="900" filter="url(#surface-grain)" opacity="0.18" />
+</svg>

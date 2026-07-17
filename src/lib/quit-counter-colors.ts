@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import type { ResolvedColorScheme } from "@/lib/color-scheme-prefs";
 import {
   getQuitCounterTemplate,
   type QuitCounterCategory,
@@ -63,6 +64,11 @@ const COUNTER_TINTS: Record<string, string> = {
   discrete: "120 128 148",
 };
 
+function parseTintRgb(tint: string): { r: number; g: number; b: number } {
+  const [r, g, b] = tint.split(" ").map(Number);
+  return { r: r!, g: g!, b: b! };
+}
+
 export function counterColorVariant(counter: {
   category: string;
   template_id?: string | null;
@@ -72,6 +78,50 @@ export function counterColorVariant(counter: {
   if (counter.is_discrete) return "discrete";
   const category = resolveQuitCounterCategory(counter);
   return colorVariantKey(category, counter.template_id ?? counter.id ?? category);
+}
+
+function counterVariantTintRgb(counter: {
+  category: string;
+  template_id?: string | null;
+  id?: string;
+  is_discrete?: boolean;
+}): { r: number; g: number; b: number } {
+  const variant = counterColorVariant(counter);
+  const tint = COUNTER_TINTS[variant] ?? COUNTER_TINTS.autre;
+  return parseTintRgb(tint);
+}
+
+/** Anneau icône — dérivé des teintes compteur (COUNTER_TINTS), pas des couleurs Today. */
+function counterIconRingPastelStyle(
+  counter: {
+    category: string;
+    template_id?: string | null;
+    id?: string;
+    is_discrete?: boolean;
+  },
+  scheme: ResolvedColorScheme = "dark",
+): CSSProperties {
+  const { r, g, b } = counterVariantTintRgb(counter);
+  const light = scheme === "light";
+  const base = light
+    ? { r: 255, g: 255, b: 255 }
+    : { r: 11, g: 13, b: 18 };
+
+  return {
+    background: `radial-gradient(circle at 50% 36%, rgba(${r}, ${g}, ${b}, ${light ? 0.48 : 0.38}) 0%, rgba(${r}, ${g}, ${b}, ${light ? 0.22 : 0.18}) 44%, rgba(${base.r}, ${base.g}, ${base.b}, ${light ? 0.38 : 0.68}) 100%)`,
+    borderColor: `rgba(${r}, ${g}, ${b}, ${light ? 0.54 : 0.42})`,
+    boxShadow: light
+      ? `
+      0 0 22px rgba(${r}, ${g}, ${b}, 0.36),
+      0 0 10px rgba(${r}, ${g}, ${b}, 0.22),
+      0 3px 10px rgba(15, 20, 25, 0.05),
+      inset 0 1px 0 rgba(255, 255, 255, 0.68)
+    `
+      : `
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 0 14px rgba(${r}, ${g}, ${b}, 0.2)
+    `,
+  };
 }
 
 export function counterAccentRgb(counter: {
@@ -121,14 +171,42 @@ export function counterColorClasses(counter: {
 }): { card: string; emojiRing: string } {
   if (counter.is_discrete) {
     return {
-      card: "habit-card counter-card counter-card--discrete",
+      card: "counter-card counter-card--discrete",
       emojiRing: "counter-emoji-ring counter-emoji-ring--discrete",
     };
   }
 
   const variant = counterColorVariant(counter);
   return {
-    card: `habit-card counter-card counter-card--${variant}`,
+    card: `counter-card counter-card--${variant}`,
     emojiRing: `counter-emoji-ring counter-emoji-ring--${variant}`,
   };
+}
+
+/** Couleur symbole — légèrement teintée par la catégorie en thème clair. */
+export function counterIconSymbolColor(
+  counter: {
+    category: string;
+    template_id?: string | null;
+    id?: string;
+    is_discrete?: boolean;
+  },
+  scheme: ResolvedColorScheme = "dark",
+): string {
+  if (scheme === "dark") return "rgba(255, 255, 255, 0.92)";
+  const { r, g, b } = counterVariantTintRgb(counter);
+  return `color-mix(in srgb, rgb(${r} ${g} ${b}) 42%, #14151a)`;
+}
+
+/** Anneau icône — teinte alignée sur la catégorie du compteur. */
+export function counterIconRingStyle(
+  counter: {
+    category: string;
+    template_id?: string | null;
+    id?: string;
+    is_discrete?: boolean;
+  },
+  scheme: ResolvedColorScheme = "dark",
+): CSSProperties {
+  return counterIconRingPastelStyle(counter, scheme);
 }

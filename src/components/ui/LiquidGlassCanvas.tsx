@@ -7,6 +7,8 @@ type LiquidGlassCanvasProps = {
   tint?: [number, number, number];
   /** Intensité de la distorsion de bord (0-1). */
   distortion?: number;
+  /** Centre transparent — reflets uniquement sur le rim. */
+  rimOnly?: boolean;
   className?: string;
 };
 
@@ -23,6 +25,7 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform vec3 uTint;
 uniform float uDistortion;
+uniform float uRimOnly;
 
 float roundedBoxSDF(vec2 p, vec2 halfSize, float r) {
   vec2 q = abs(p) - halfSize + r;
@@ -49,13 +52,22 @@ void main() {
   float radius = min(halfSize.x, halfSize.y) * 0.42;
   float dist = roundedBoxSDF(p, halfSize - 2.0, radius);
 
-  float edge = smoothstep(0.0, -40.0, dist);
-  vec2 grad = normalize(vec2(
+  // Alpha : opaque à l'intérieur (dist < 0), transparent à l'extérieur.
+  // L'ancien smoothstep(0, -40, dist) rendait l'intérieur semi-transparent
+  // et créait une bande/couture visible au centre une fois le canvas étiré.
+  float alpha = smoothstep(0.5, -0.5, dist);
+
+  vec2 d = vec2(
     roundedBoxSDF(p + vec2(1.0, 0.0), halfSize - 2.0, radius) - dist,
     roundedBoxSDF(p + vec2(0.0, 1.0), halfSize - 2.0, radius) - dist
-  ));
+  );
+  float dLen = length(d);
+  vec2 grad = dLen > 1e-4 ? d / dLen : vec2(0.0);
 
-  float bend = smoothstep(0.0, -60.0, dist) * uDistortion;
+  // Distorsion uniquement sur le bord (dist proche de 0), pas dans le plat intérieur
+  // où length(d) ≈ 0 et normalize(0) produisait des artefacts.
+  float rimBand = smoothstep(-52.0, -3.0, dist) * (1.0 - smoothstep(-3.0, 0.0, dist));
+  float bend = rimBand * uDistortion;
   vec2 distortedUv = uv - grad * bend * 0.06;
 
   float ab = bend * 0.006;
@@ -64,19 +76,24 @@ void main() {
   col.g = backdrop(distortedUv, uTime).g;
   col.b = backdrop(distortedUv - vec2(ab, 0.0), uTime).b;
 
+  float rim = smoothstep(-10.0, 0.0, dist) * (1.0 - smoothstep(-1.5, 0.0, dist));
+
   col = mix(col, uTint, 0.1);
-  col = mix(col, vec3(1.0), 0.55);
+  float fillMix = mix(1.0, rim, uRimOnly);
+  col = mix(col, vec3(1.0), 0.55 * fillMix);
 
   vec2 lightDir = normalize(vec2(-0.6, 0.75));
   float fresnel = pow(clamp(dot(grad, lightDir) * 0.5 + 0.5, 0.0, 1.0), 2.2);
-  float rim = smoothstep(-10.0, 0.0, dist) * (1.0 - smoothstep(-1.5, 0.0, dist));
   col += fresnel * rim * 0.9;
   col += fresnel * 0.05;
 
   float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + uTime * 0.6) * 43758.5453);
   col += (grain - 0.5) * 0.015;
 
-  gl_FragColor = vec4(col, edge);
+  float interiorAlpha = smoothstep(0.5, -0.5, dist);
+  alpha = mix(interiorAlpha, rim * 0.82, uRimOnly);
+
+  gl_FragColor = vec4(col, alpha);
 }
 `;
 
@@ -102,6 +119,7 @@ function compileShader(gl: WebGLRenderingContext, type: number, src: string): We
 export function LiquidGlassCanvas({
   tint = [0.31, 0.27, 0.9],
   distortion = 1,
+  rimOnly = false,
   className,
 }: LiquidGlassCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -140,26 +158,34 @@ export function LiquidGlassCanvas({
     const uTime = gl.getUniformLocation(program, "uTime");
     const uTint = gl.getUniformLocation(program, "uTint");
     const uDistortion = gl.getUniformLocation(program, "uDistortion");
+    const uRimOnly = gl.getUniformLocation(program, "uRimOnly");
 
     let rafId = 0;
     const start = performance.now();
     let disposed = false;
 
-    function resize() {
-      if (!canvas || !gl) return;
+    function resize(): boolean {
+      if (!canvas || !gl) return false;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-      const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      if (cssW < 1 || cssH < 1) return false;
+      const w = Math.max(1, Math.round(cssW * dpr));
+      const h = Math.max(1, Math.round(cssH * dpr));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
         gl.viewport(0, 0, w, h);
       }
+      return true;
     }
 
     function frame(now: number) {
       if (disposed || !gl) return;
-      resize();
+      if (!resize()) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       gl.useProgram(program);
       gl.enableVertexAttribArray(aPos);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -168,6 +194,7 @@ export function LiquidGlassCanvas({
       gl.uniform1f(uTime, (now - start) / 1000);
       gl.uniform3f(uTint, tint[0], tint[1], tint[2]);
       gl.uniform1f(uDistortion, distortion);
+      gl.uniform1f(uRimOnly, rimOnly ? 1 : 0);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -176,17 +203,23 @@ export function LiquidGlassCanvas({
 
     rafId = requestAnimationFrame(frame);
 
+    const ro = new ResizeObserver(() => {
+      resize();
+    });
+    ro.observe(canvas);
+
     return () => {
       disposed = true;
+      ro.disconnect();
       cancelAnimationFrame(rafId);
     };
-  }, [tint, distortion]);
+  }, [tint, distortion, rimOnly]);
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className={className}
+      className={className ?? "lg-surface-canvas"}
       style={{
         position: "absolute",
         inset: 0,
@@ -194,6 +227,7 @@ export function LiquidGlassCanvas({
         height: "100%",
         borderRadius: "inherit",
         pointerEvents: "none",
+        zIndex: 1,
       }}
     />
   );

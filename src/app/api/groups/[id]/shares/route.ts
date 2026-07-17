@@ -176,7 +176,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
     const { data: block } = await supabase
       .from("time_blocks")
-      .select("id, title, icon_emoji, notes")
+      .select("id, title, icon_emoji, notes, starts_at, ends_at")
       .eq("id", body.time_block_id)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -205,7 +205,12 @@ export async function POST(request: Request, context: RouteContext) {
     description =
       (block.notes as string | null)?.trim() ||
       `${habitNames.length} habitude${habitNames.length > 1 ? "s" : ""} : ${preview}${suffix}`;
-    payload = { habit_count: habitNames.length, habit_names: habitNames };
+    payload = {
+      habit_count: habitNames.length,
+      habit_names: habitNames,
+      starts_at: block.starts_at as string | null,
+      ends_at: block.ends_at as string | null,
+    };
   } else if (title.length < 2 || title.length > 80) {
     return apiError("Le nom doit faire entre 2 et 80 caractères", 400);
   }

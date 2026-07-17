@@ -1,0 +1,123 @@
+/* Passe cohérence — Paramètres Deepna */
+
+.app-sheet--plain {
+  background: var(--sheet-dark);
+  backdrop-filter: blur(32px) saturate(140%);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.settings-ios-row {
+  min-height: 2.75rem;
+}
+
+.settings-search__result {
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
+.settings-ios-banner {
+  margin: 0 0.25rem;
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.settings-ios-banner--success {
+  border: 1px solid rgba(52, 199, 89, 0.28);
+  background: rgba(52, 199, 89, 0.1);
+  color: #86efac;
+}
+
+.settings-ios-banner--error {
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+}
+
+.settings-ios-banner--warning {
+  border: 1px solid rgba(255, 204, 0, 0.28);
+  background: rgba(255, 204, 0, 0.08);
+  color: #fde68a;
+}
+
+.settings-ios-banner code {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.6875rem;
+  opacity: 0.9;
+}
+
+.settings-guide-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 7rem;
+}
+
+.settings-guide-page__intro,
+.settings-guide-page__section p,
+.settings-guide-page__section li {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(235, 235, 245, 0.62);
+}
+
+.settings-guide-page__section h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: #fff;
+}
+
+.settings-guide-page__section ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.settings-guide-page__code {
+  margin-top: 0.5rem;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.22);
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  color: rgba(235, 235, 245, 0.82);
+}
+
+.settings-guide-page__footnote {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(235, 235, 245, 0.42);
+}
+
+.settings-guide-page a {
+  color: var(--primary-glow);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.support-settings__card-btn,
+.support-settings__card-link,
+.privacy-settings__block {
+  min-height: 2.75rem;
+}
+
+.support-settings__email-btn,
+.feedback-sheet__category,
+.feedback-sheet__btn {
+  min-height: 2.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-ios-row,
+  .settings-search__result {
+    transition: none;
+  }
+}

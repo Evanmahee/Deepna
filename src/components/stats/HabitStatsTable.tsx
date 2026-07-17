@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
 import { daysInRange } from "@/lib/dates";
 import {
   aggregateCompletionRateInRange,
@@ -206,7 +207,7 @@ function StatsRowName({
   const content = (
     <>
       <span className="stats-habit-sheet__emoji" aria-hidden>
-        {emoji}
+        <HabitEmojiDisplay emoji={emoji} size={20} />
       </span>
       <span className="stats-habit-sheet__label">{label}</span>
     </>
@@ -333,7 +334,7 @@ export function HabitStatsTable({
                     );
                   })}
                   <td className="stats-habit-sheet__meta-col stats-habit-sheet__meta">
-                    {streak} j
+                    {streak}j
                   </td>
                   <td className="stats-habit-sheet__meta-col stats-habit-sheet__meta">
                     {rate}%

@@ -4,7 +4,7 @@ type PageLoadingStateProps = {
 };
 
 function Shimmer({ className }: { className: string }) {
-  return <div className={`page-state-shimmer ${className}`} aria-hidden />;
+  return <div className={`motion-skeleton ${className}`} aria-hidden />;
 }
 
 function CountersSkeleton() {

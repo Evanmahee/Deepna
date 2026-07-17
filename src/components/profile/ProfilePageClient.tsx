@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Settings } from "lucide-react";
+import { ChevronRight, Settings, Star } from "lucide-react";
 import { NAV_TAB_ICONS } from "@/lib/nav-items";
 import { IdentityClient } from "@/components/identity/IdentityClient";
 import { GoalColumn } from "@/components/goals/GoalColumn";
 import { ProfileAccountSheet } from "@/components/profile/ProfileAccountSheet";
 import { ProfileSettingsSheet } from "@/components/profile/ProfileSettingsSheet";
 import { UserAvatar } from "@/components/profile/UserAvatar";
-import { PROFILE_OPEN_SETTINGS_PARAM } from "@/lib/profile-settings-nav";
+import { PROFILE_OPEN_SETTINGS_PARAM, PROFILE_OPEN_ACCOUNT_PARAM } from "@/lib/profile-settings-nav";
 import type { IdentityCheckinRow } from "@/types/identity";
 import type { GoalRow } from "@/types/goals";
 
@@ -51,8 +51,43 @@ export function ProfilePageClient({
   const [goalsOpen, setGoalsOpen] = useState(false);
 
   useEffect(() => {
+    function applyProfileHash() {
+      const hash = window.location.hash.slice(1);
+      if (hash === "goals") {
+        setGoalsOpen(true);
+        window.requestAnimationFrame(() => {
+          document.getElementById("profile-goals")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
+        return;
+      }
+      if (hash === "identity") {
+        window.requestAnimationFrame(() => {
+          document.getElementById("profile-identity")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
+      }
+    }
+
+    applyProfileHash();
+    window.addEventListener("hashchange", applyProfileHash);
+    return () => window.removeEventListener("hashchange", applyProfileHash);
+  }, []);
+
+  useEffect(() => {
     if (searchParams.get(PROFILE_OPEN_SETTINGS_PARAM) === "1") {
       setSettingsOpen(true);
+      router.replace("/profile", { scroll: false });
+    }
+  }, [router, searchParams]);
+
+  useEffect(() => {
+    if (searchParams.get(PROFILE_OPEN_ACCOUNT_PARAM) === "1") {
+      setAccountOpen(true);
       router.replace("/profile", { scroll: false });
     }
   }, [router, searchParams]);
@@ -65,10 +100,10 @@ export function ProfilePageClient({
     <div className="profile-page pb-28">
       <header className="app-page-header">
         <div className="app-page-header__inner mx-auto max-w-lg px-4">
-          <div className="flex items-center justify-between gap-3 py-4">
+          <div className="app-page-header__pill">
             <div className="flex min-w-0 items-center gap-3">
               <span className="app-page-header__icon" aria-hidden>
-                <ProfileIcon className="h-[19px] w-[19px]" strokeWidth={2.35} />
+                <ProfileIcon className="h-[22px] w-[22px]" strokeWidth={2.2} />
               </span>
               <div className="min-w-0">
                 <h1 className="app-page-header__title">Profil</h1>
@@ -85,10 +120,9 @@ export function ProfilePageClient({
             </button>
           </div>
         </div>
-        <div className="app-page-header__rule" aria-hidden />
       </header>
 
-      <div className="profile-page-body space-y-3 px-3 pb-4 pt-2">
+      <div className="profile-page-body mx-auto max-w-lg space-y-3 px-4 pb-4 pt-2">
         <button
           type="button"
           onClick={() => setAccountOpen(true)}
@@ -97,54 +131,95 @@ export function ProfilePageClient({
           <UserAvatar
             avatarUrl={avatarUrl}
             name={name}
-            size={56}
+            size={68}
             highlight
             className="profile-user-avatar"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-semibold text-white">{name}</p>
-            <p className="truncate text-sm text-neutral-500">{email}</p>
+            <p className="profile-user-card__name truncate">{name}</p>
+            <p className="profile-user-card__email truncate">{email}</p>
           </div>
         </button>
 
         <div className="profile-stats-row">
           <div className="profile-stat-card">
-            <p className="profile-stat-value">{streak}</p>
-            <p className="profile-stat-label">
-              Série <span aria-hidden>🔥</span>
-            </p>
+            <span className="profile-stat-icon profile-stat-icon--streak" aria-hidden>
+              <Star
+                className="profile-stat-icon__glyph"
+                strokeWidth={2}
+                fill="currentColor"
+              />
+            </span>
+            <div className="profile-stat-copy">
+              <p className="profile-stat-value">{streak}</p>
+              <p className="profile-stat-label">
+                Série <span aria-hidden>🔥</span>
+              </p>
+            </div>
           </div>
           <div className="profile-stat-card">
-            <p className="profile-stat-value">{habitsCount}</p>
-            <p className="profile-stat-label">Habitudes</p>
+            <span className="profile-stat-icon profile-stat-icon--habits" aria-hidden>
+              <Star
+                className="profile-stat-icon__glyph"
+                strokeWidth={2}
+                fill="currentColor"
+              />
+            </span>
+            <div className="profile-stat-copy">
+              <p className="profile-stat-value">{habitsCount}</p>
+              <p className="profile-stat-label">Habitudes</p>
+            </div>
           </div>
           <div className="profile-stat-card">
-            <p className="profile-stat-value">{countersCount}</p>
-            <p className="profile-stat-label">Compteurs</p>
+            <span className="profile-stat-icon profile-stat-icon--counters" aria-hidden>
+              <Star
+                className="profile-stat-icon__glyph"
+                strokeWidth={2}
+                fill="currentColor"
+              />
+            </span>
+            <div className="profile-stat-copy">
+              <p className="profile-stat-value">{countersCount}</p>
+              <p className="profile-stat-label">Compteurs</p>
+            </div>
           </div>
         </div>
 
-        <IdentityClient
-          embedded
-          variant="profile"
-          initialStatement={initialStatement}
-          checkins={checkins}
-        />
+        <div id="profile-identity">
+          <IdentityClient
+            embedded
+            variant="profile"
+            initialStatement={initialStatement}
+            checkins={checkins}
+          />
+        </div>
 
-        <section className="profile-goals-section">
+        <section id="profile-goals" className="profile-goals-section">
           <button
             type="button"
             onClick={() => setGoalsOpen((v) => !v)}
             className="profile-menu-row w-full"
             aria-expanded={goalsOpen}
           >
-            <span>Objectifs{goalsTotal > 0 ? ` (${goalsTotal})` : ""}</span>
+            <span className="profile-menu-row__lead">
+              <span className="profile-menu-row__icon-wrap" aria-hidden>
+                <img
+                  src="/backgrounds/profile-objectifs-icon-bubble.png"
+                  alt=""
+                  className="profile-menu-row__icon-img"
+                />
+              </span>
+              <span className="profile-menu-row__label">
+                Objectifs{goalsTotal > 0 ? ` (${goalsTotal})` : ""}
+              </span>
+            </span>
             <ChevronRight
               className={[
-                "h-5 w-5 shrink-0 text-neutral-500 transition-transform",
+                "profile-menu-row__chevron shrink-0 transition-transform",
                 goalsOpen ? "rotate-90" : "",
               ].join(" ")}
               strokeWidth={2}
+              aria-hidden
             />
           </button>
           {goalsOpen ? (

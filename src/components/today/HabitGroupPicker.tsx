@@ -6,6 +6,8 @@ import type { TimeBlockRow } from "@/types/today";
 import { NEW_TIME_BLOCK } from "@/components/today/habit-form-constants";
 import { CreateHabitNewSlotFields } from "@/components/today/CreateHabitNewSlotFields";
 import { FormIconBox, FormRow, FormSection, SheetHeader } from "@/components/today/HabitFormUi";
+import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
+import { authedFetch, formatApiError } from "@/lib/ensure-server-session";
 import {
   filterSuggestionsWithoutExistingBlocks,
   findBlockForSuggestion,
@@ -64,7 +66,9 @@ function SuggestionRow({
       }`}
     >
       <FormIconBox>
-        <span className="text-lg leading-none">{suggestion.icon_emoji}</span>
+        <span className="text-lg leading-none">
+          <HabitEmojiDisplay emoji={suggestion.icon_emoji} size={20} />
+        </span>
       </FormIconBox>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base text-white">{suggestion.title}</span>
@@ -147,7 +151,7 @@ export function HabitGroupPicker({
   }
 
   async function createCustomBlock(): Promise<string> {
-    const res = await fetch("/api/time-blocks", {
+    const res = await authedFetch("/api/time-blocks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -159,9 +163,9 @@ export function HabitGroupPicker({
     });
     const j = (await res.json()) as { id?: string; error?: string };
     if (!res.ok || !j.id) {
-      throw new Error(j.error ?? "Création impossible");
+      throw new Error(formatApiError(res, j.error, "Création impossible"));
     }
-    const tbRes = await fetch("/api/time-blocks");
+    const tbRes = await authedFetch("/api/time-blocks");
     const tbJson = (await tbRes.json()) as { time_blocks?: TimeBlockRow[] };
     onTimeBlocksChange?.(tbJson.time_blocks ?? timeBlocks);
     return j.id;
@@ -199,7 +203,7 @@ export function HabitGroupPicker({
 
     setCreatingId(suggestion.id);
     try {
-      const res = await fetch("/api/time-blocks", {
+      const res = await authedFetch("/api/time-blocks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -212,10 +216,10 @@ export function HabitGroupPicker({
       });
       const j = (await res.json()) as { id?: string; error?: string };
       if (!res.ok || !j.id) {
-        throw new Error(j.error ?? "Création impossible");
+        throw new Error(formatApiError(res, j.error, "Création impossible"));
       }
 
-      const tbRes = await fetch("/api/time-blocks");
+      const tbRes = await authedFetch("/api/time-blocks");
       const tbJson = (await tbRes.json()) as { time_blocks?: TimeBlockRow[] };
       onTimeBlocksChange?.(tbJson.time_blocks ?? timeBlocks);
       await commitBlock(j.id);
@@ -241,7 +245,9 @@ export function HabitGroupPicker({
             }`}
           >
             <FormIconBox>
-              <span className="text-lg leading-none">{b.icon_emoji || "📁"}</span>
+              <span className="text-lg leading-none">
+                <HabitEmojiDisplay emoji={b.icon_emoji || "📁"} size={20} />
+              </span>
             </FormIconBox>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-base text-white">{b.title}</span>

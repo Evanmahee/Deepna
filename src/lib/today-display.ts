@@ -19,7 +19,7 @@ export function formatTodaySubtitle(
     return `${cap} ${dayMonth}`;
   }
   const habitLabel = total === 1 ? "habitude" : "habitudes";
-  return `${cap} ${dayMonth} · ${completed} sur ${total} ${habitLabel}`;
+  return `${cap} ${dayMonth} • ${completed} sur ${total} ${habitLabel}`;
 }
 
 export function dayCompletionStats(
