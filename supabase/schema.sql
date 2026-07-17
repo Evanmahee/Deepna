@@ -95,6 +95,7 @@ create table if not exists public.hourly_checkins (
   slot_hour smallint not null check (slot_hour >= 0 and slot_hour <= 23),
   note text,
   mood smallint not null check (mood in (1, 2, 3)),
+  productive boolean not null default true,
   created_at timestamptz not null default now()
 );
 
