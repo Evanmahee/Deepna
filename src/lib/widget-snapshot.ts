@@ -453,7 +453,7 @@ export async function buildWidgetSnapshot(
   admin: SupabaseClient,
   userId: string,
   day = todayUtcString(),
-  options?: { includeMeta?: boolean },
+  options?: { includeMeta?: boolean; includeSlots?: boolean },
 ): Promise<WidgetSnapshot> {
   const [habitsRes, logsRes, profileRes, countersRes, prefsRes, groupsRes] =
     await Promise.all([
@@ -563,6 +563,10 @@ export async function buildWidgetSnapshot(
 
   if (options?.includeMeta) {
     snapshot.meta = buildSnapshotMeta(habits, counters, groups, teamShares);
+  }
+
+  // Slots = config Paramètres (petit/moyen/grand) pour l’extension WidgetKit.
+  if (options?.includeSlots !== false || options?.includeMeta) {
     snapshot.slots = buildAllSlotPreviews(
       prefsPayload,
       habits,

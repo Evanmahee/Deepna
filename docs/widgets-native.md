@@ -89,7 +89,9 @@ npx cap add ios
 
 1. Xcode → **File → New → Target → Widget Extension**
 2. Activer **App Groups** sur l'app et l'extension (même identifiant).
-3. Dans le `TimelineProvider`, lire le token depuis `UserDefaults(suiteName:)` puis appeler l'API snapshot.
+3. Dans le `TimelineProvider`, lire `widget_api_token` + `widget_api_base_url` depuis `UserDefaults(suiteName: "group.com.deepna.app")` puis appeler `GET {base}/api/widget/snapshot`.
+   - Le plugin Capacitor `WidgetToken` écrit ces clés (et recharge les timelines).
+   - **Ne pas** compter sur `@capacitor/preferences` : l’option `group` est un préfixe de clé dans `UserDefaults.standard`, pas un vrai App Group.
 4. Mapper les familles :
    - `systemSmall` → Aujourd'hui petit, Focus, Mantra
    - `systemMedium` → Aujourd'hui moyen, Compteur

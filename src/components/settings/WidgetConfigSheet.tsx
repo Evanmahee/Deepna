@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { WidgetSlotPreviewContent } from "@/components/settings/WidgetSlotPreviewContent";
-import { allowedSourceKinds } from "@/lib/widget-config";
-import { WIDGET_SLOT_LABELS } from "@/lib/widget-config";
+import { allowedSourceKinds, WIDGET_SLOT_LABELS } from "@/lib/widget-config";
 import { glassInputClass } from "@/lib/glass";
 import { useHideBottomNav } from "@/lib/use-hide-bottom-nav";
+import { useMounted } from "@/lib/use-mounted";
 import type {
   WidgetChoiceItem,
   WidgetSlotKey,
@@ -14,7 +15,7 @@ import type {
   WidgetSourceKind,
 } from "@/types/widgets";
 
-const selectClass = `${glassInputClass} w-full rounded-xl px-3 py-2 text-sm`;
+const selectClass = `${glassInputClass} w-full rounded-xl px-3 py-2 text-base`;
 
 const SOURCE_LABELS: Record<WidgetSourceKind, string> = {
   auto: "Automatique",
@@ -70,6 +71,7 @@ export function WidgetConfigSheet({
   onClose,
   onSave,
 }: WidgetConfigSheetProps) {
+  const mounted = useMounted();
   const [sourceKind, setSourceKind] = useState<WidgetSourceKind>("auto");
   const [sourceId, setSourceId] = useState<string>("");
 
@@ -81,6 +83,15 @@ export function WidgetConfigSheet({
     setSourceId(preview.config.source_id ?? "");
   }, [preview, slot]);
 
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   const allowedKinds = useMemo(
     () => (slot ? allowedSourceKinds(slot) : ["auto" as const]),
     [slot],
@@ -89,14 +100,32 @@ export function WidgetConfigSheet({
   const sourceOptions = optionsForKind(sourceKind, meta);
   const needsSource = sourceKind !== "auto";
 
-  if (!open || !slot || !preview) return null;
+  if (!mounted || !open || !slot || !preview) return null;
 
-  return (
-    <div className="glass-overlay motion-sheet-host fixed inset-0 z-[300] flex flex-col justify-end" data-motion-phase="enter">
-      <button type="button" className="flex-1" aria-label="Fermer" onClick={onClose} />
-      <AppSheetBody shader={false} expanded className="overflow-y-auto rounded-t-2xl px-4 pb-8 pt-4">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
-        <h2 className="text-lg font-semibold text-white">{WIDGET_SLOT_LABELS[slot]}</h2>
+  return createPortal(
+    <div
+      className="habit-detail-sheet-portal motion-sheet-host fixed inset-0 z-[300] flex flex-col justify-end"
+      data-motion-phase="enter"
+    >
+      <button
+        type="button"
+        className="motion-sheet-backdrop absolute inset-0 glass-overlay glass-overlay--sheet"
+        aria-label="Fermer"
+        onClick={onClose}
+      />
+      <AppSheetBody
+        scrollable
+        expanded
+        shader={false}
+        className="habit-detail-sheet relative z-10 mx-auto w-full max-w-lg shrink-0 overflow-y-auto rounded-t-2xl px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 [-webkit-overflow-scrolling:touch]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="widget-config-title"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" aria-hidden />
+        <h2 id="widget-config-title" className="text-lg font-semibold text-white">
+          {WIDGET_SLOT_LABELS[slot]}
+        </h2>
         <p className="mt-1 text-sm text-white/45">
           Choisis ce que ce widget affiche. L&apos;aperçu ci-dessous correspond à la taille
           réelle sur l&apos;écran d&apos;accueil.
@@ -172,6 +201,7 @@ export function WidgetConfigSheet({
           </button>
         </div>
       </AppSheetBody>
-    </div>
+    </div>,
+    document.body,
   );
 }

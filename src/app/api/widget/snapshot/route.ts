@@ -22,6 +22,7 @@ export async function GET(request: Request) {
   const includeMeta = new URL(request.url).searchParams.get("meta") === "1";
   const snapshot = await buildWidgetSnapshot(admin, userId, undefined, {
     includeMeta,
+    includeSlots: true,
   });
 
   return NextResponse.json(snapshot, {

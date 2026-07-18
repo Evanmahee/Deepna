@@ -2,7 +2,12 @@
 
 import { AppLink } from "@/components/ui/AppLink";
 import { useState } from "react";
-import { copyText, isNativeApp, saveWidgetTokenNative } from "@/lib/widget-native-token";
+import {
+  copyText,
+  isNativeApp,
+  isWidgetTokenPluginAvailable,
+  saveWidgetTokenNative,
+} from "@/lib/widget-native-token";
 
 type WidgetNativeSetupProps = {
   hasToken: boolean;
@@ -18,7 +23,7 @@ export function WidgetNativeSetup({
   onErr,
 }: WidgetNativeSetupProps) {
   const native = isNativeApp();
-  const [copied, setCopied] = useState(false);
+  const [actionState, setActionState] = useState<"idle" | "saved" | "copied">("idle");
 
   async function persistToken() {
     if (!tokenDraft) {
@@ -28,23 +33,43 @@ export function WidgetNativeSetup({
       return;
     }
 
-    setCopied(false);
-    const saved = await saveWidgetTokenNative(tokenDraft);
-    if (saved) {
-      onMsg("Token enregistré dans l'app native.");
-      setCopied(true);
-      return;
-    }
+    setActionState("idle");
+    try {
+      const saved = await saveWidgetTokenNative(tokenDraft);
+      if (saved) {
+        onMsg(
+          native
+            ? "Token + URL API enregistrés pour les widgets. Retire puis rajoute le widget si besoin."
+            : "Token enregistré.",
+        );
+        setActionState("saved");
+        window.setTimeout(() => setActionState("idle"), 2500);
+        return;
+      }
 
-    const copiedOk = await copyText(tokenDraft);
-    if (copiedOk) {
-      onMsg("Token copié dans le presse-papiers.");
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
-      return;
-    }
+      if (native) {
+        onErr(
+          isWidgetTokenPluginAvailable()
+            ? "Échec d’écriture App Group. Vérifie App Groups (group.com.deepna.app) puis rebuild dans Xcode."
+            : "Plugin WidgetToken non chargé. Stoppe l’app, rebuild dans Xcode (scheme App), puis réessaie.",
+        );
+        return;
+      }
 
-    onErr("Copie bloquée par le navigateur. Sélectionne le token manuellement dans la zone ci-dessus.");
+      const copiedOk = await copyText(tokenDraft);
+      if (copiedOk) {
+        onMsg("Token copié dans le presse-papiers.");
+        setActionState("copied");
+        window.setTimeout(() => setActionState("idle"), 2500);
+        return;
+      }
+
+      onErr(
+        "Copie bloquée par le navigateur. Sélectionne le token manuellement dans la zone ci-dessus.",
+      );
+    } catch {
+      onErr("Impossible d'enregistrer le token. Réessaie ou copie-le manuellement.");
+    }
   }
 
   return (
@@ -85,13 +110,15 @@ export function WidgetNativeSetup({
         disabled={!tokenDraft}
         onClick={() => void persistToken()}
       >
-        {copied
-          ? "✓ Copié !"
-          : native
-            ? "Enregistrer le token dans l'app"
-            : tokenDraft
-              ? "Copier le token pour Xcode"
-              : "Token indisponible — regénère-en un"}
+        {actionState === "saved"
+          ? "✓ Enregistré !"
+          : actionState === "copied"
+            ? "✓ Copié !"
+            : native
+              ? "Enregistrer le token dans l'app"
+              : tokenDraft
+                ? "Copier le token pour Xcode"
+                : "Token indisponible — regénère-en un"}
       </button>
 
       {!tokenDraft && hasToken ? (

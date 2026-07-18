@@ -7,7 +7,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Force le linkage du plugin local (sinon Swift peut le stripper →
+        // "WidgetToken plugin is not implemented on ios" côté JS).
+        _ = WidgetTokenPlugin.self
         return true
     }
 

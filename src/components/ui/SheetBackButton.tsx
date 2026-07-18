@@ -69,7 +69,7 @@ export function SettingsBackLink({
   return (
     <button
       type="button"
-      className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-blue-600"
+      className="inline-flex items-center gap-2 text-sm font-medium text-blue-600"
       onClick={() => hardNavigate(href)}
     >
       <ArrowLeft className="h-4 w-4" aria-hidden />

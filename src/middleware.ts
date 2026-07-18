@@ -16,6 +16,14 @@ function isApiRoute(pathname: string) {
   return pathname.startsWith("/api/");
 }
 
+/** Routes widgets natives : auth Bearer dans le handler, pas de cookie session. */
+function isWidgetBearerRoute(pathname: string) {
+  return (
+    pathname === "/api/widget/snapshot" ||
+    pathname.startsWith("/api/widget/actions/")
+  );
+}
+
 function isOnboardingExempt(pathname: string) {
   return (
     isApiRoute(pathname) ||
@@ -71,7 +79,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && !isGuestPublic(pathname)) {
+  if (!user && !isGuestPublic(pathname) && !isWidgetBearerRoute(pathname)) {
     if (isApiRoute(pathname)) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }

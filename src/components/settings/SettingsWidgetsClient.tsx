@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AppLink } from "@/components/ui/AppLink";
 import {
   SettingsCard,
   SettingsFootnote,
@@ -17,7 +16,10 @@ import { glassInputClass } from "@/lib/glass";
 import { WIDGET_MIGRATION_HINT } from "@/lib/widget-migration";
 import {
   copyText,
+  isNativeApp,
   readWidgetTokenDraft,
+  saveWidgetTokenNative,
+  syncNativeWidgets,
   writeWidgetTokenDraft,
 } from "@/lib/widget-native-token";
 import type {
@@ -118,9 +120,24 @@ export function SettingsWidgetsClient() {
       setNewToken(json.token);
       writeWidgetTokenDraft(json.token);
       setTokens((prev) => [json.token_meta, ...prev]);
-      setMsg(json.message);
       setCopyState("idle");
       setMigrationRequired(false);
+
+      if (isNativeApp()) {
+        const saved = await saveWidgetTokenNative(json.token);
+        setMsg(
+          saved
+            ? "Token généré et enregistré pour les widgets (App Group)."
+            : json.message,
+        );
+        if (!saved) {
+          setErr(
+            "Token créé, mais pas encore dans l’App Group. Rebuild Xcode puis appuie sur « Enregistrer le token dans l'app ».",
+          );
+        }
+      } else {
+        setMsg(json.message);
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Erreur");
     } finally {
@@ -167,6 +184,7 @@ export function SettingsWidgetsClient() {
       setConfigSlot(null);
       setMsg("Widget configuré.");
       setMigrationRequired(false);
+      void syncNativeWidgets(0);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Erreur");
     } finally {
@@ -331,12 +349,6 @@ export function SettingsWidgetsClient() {
           />
         </SettingsCard>
       </SettingsSection>
-
-      <p className="px-4 pt-3">
-        <AppLink href="/settings" className="text-sm font-medium text-primary">
-          ← Retour aux réglages
-        </AppLink>
-      </p>
 
       <WidgetConfigSheet
         open={Boolean(configSlot)}

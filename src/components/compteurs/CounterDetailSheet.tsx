@@ -34,6 +34,7 @@ import { useFeedback } from "@/lib/use-feedback";
 import { AppSheetBody } from "@/components/ui/AppSheetBody";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { authedFetch, formatApiError, toActionErrorMessage } from "@/lib/ensure-server-session";
+import { syncNativeWidgets } from "@/lib/widget-native-token";
 
 type CounterDetailSheetProps = {
   counter: QuitCounterWithPeriods | null;
@@ -88,6 +89,7 @@ function CounterDetailContent({
       const j = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(formatApiError(res, j.error, "Erreur"));
       showToast("Compteur remis à zéro — ton historique reste", { type: "warning" });
+      syncNativeWidgets();
       if (onRelapseComplete) {
         onRelapseComplete(counter.id);
       } else {

@@ -27,6 +27,7 @@ import { CreateHabitModal } from "@/components/today/CreateHabitModal";
 import { EditGroupModal, type EditGroupModalMode } from "@/components/today/EditGroupModal";
 import { CheckinHourlySheet } from "@/components/checkin/CheckinHourlySheet";
 import { useToast } from "@/components/ui/ToastProvider";
+import { syncNativeWidgets } from "@/lib/widget-native-token";
 import type { EditGroupContext } from "@/components/today/TimeBlockSection";
 import { formatTodaySubtitle } from "@/lib/today-display";
 import { VacationModeBanner } from "@/components/today/VacationModeBanner";
@@ -37,6 +38,7 @@ import {
 import type { DayCompletionStatus } from "@/lib/day-completion";
 import { buildHabitDisplayColorMap } from "@/lib/habit-color-placement";
 import { normalizeHourlyCheckinRows } from "@/lib/hourly-checkins";
+import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import {
   readTodayTeamsPrefs,
   TEAMS_PREF_EVENT,
@@ -296,6 +298,7 @@ export function TodayPageClient({
         };
       });
       void loadMotivationGroups();
+      syncNativeWidgets(700);
     },
     [logDate, loadMotivationGroups],
   );
@@ -318,6 +321,7 @@ export function TodayPageClient({
         };
       });
       void loadMotivationGroups();
+      syncNativeWidgets(700);
     },
     [logDate, loadMotivationGroups],
   );
@@ -396,17 +400,23 @@ export function TodayPageClient({
     filteredHabits.length,
   );
 
-  const openCheckin = useCallback(async () => {
-    try {
-      const res = await fetch("/api/checkin/hourly");
-      const json = (await res.json()) as { rows?: Parameters<typeof normalizeHourlyCheckinRows>[0] };
-      if (res.ok) {
-        setCheckinRows(normalizeHourlyCheckinRows(json.rows));
-      }
-    } catch {
-      // garde les lignes déjà chargées
-    }
+  const openCheckin = useCallback(() => {
+    // Ouvre tout de suite — le fetch ne doit pas bloquer l’UI.
     setCheckinOpen(true);
+    triggerMotionHaptic("light");
+    void (async () => {
+      try {
+        const res = await fetch("/api/checkin/hourly");
+        const json = (await res.json()) as {
+          rows?: Parameters<typeof normalizeHourlyCheckinRows>[0];
+        };
+        if (res.ok) {
+          setCheckinRows(normalizeHourlyCheckinRows(json.rows));
+        }
+      } catch {
+        // garde les lignes déjà chargées
+      }
+    })();
   }, []);
   const closeCheckin = useCallback(() => setCheckinOpen(false), []);
 
@@ -442,7 +452,7 @@ export function TodayPageClient({
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
             onSearchOpenChange={setHeaderSearchOpen}
-            onOpenCheckin={() => void openCheckin()}
+            onOpenCheckin={openCheckin}
             subtitle={
               !headerSearchOpen && !noResults && filteredHabits.length > 0
                 ? subtitle

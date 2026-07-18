@@ -1,11 +1,41 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 
 const WIDGET_TOKEN_KEY = "widget_api_token";
 const WIDGET_TOKEN_SESSION_KEY = "deepna_widget_token_draft";
 
+type WidgetTokenPlugin = {
+  set(options: { token: string; baseUrl?: string }): Promise<void>;
+  clear(): Promise<void>;
+  reload(): Promise<void>;
+  setSnapshot(options: { json: string }): Promise<void>;
+};
+
+/** Singleton — n’appeler registerPlugin qu’une fois. */
+let widgetTokenPlugin: WidgetTokenPlugin | null | undefined;
+
+function getWidgetTokenPlugin(): WidgetTokenPlugin | null {
+  if (widgetTokenPlugin !== undefined) return widgetTokenPlugin;
+  if (!Capacitor.isNativePlatform()) {
+    widgetTokenPlugin = null;
+    return null;
+  }
+  try {
+    widgetTokenPlugin = registerPlugin<WidgetTokenPlugin>("WidgetToken");
+  } catch {
+    widgetTokenPlugin = null;
+  }
+  return widgetTokenPlugin;
+}
+
 export function isNativeApp(): boolean {
   return Capacitor.isNativePlatform();
+}
+
+export function isWidgetTokenPluginAvailable(): boolean {
+  if (!isNativeApp()) return false;
+  if (Capacitor.isPluginAvailable("WidgetToken")) return true;
+  return getWidgetTokenPlugin() !== null;
 }
 
 export function readWidgetTokenDraft(): string | null {
@@ -22,7 +52,7 @@ export function writeWidgetTokenDraft(token: string): void {
   try {
     sessionStorage.setItem(WIDGET_TOKEN_SESSION_KEY, token);
   } catch {
-    // ignore quota / private mode
+    // ignore
   }
 }
 
@@ -35,16 +65,108 @@ export function clearWidgetTokenDraft(): void {
   }
 }
 
+function currentAppOrigin(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    return window.location.origin;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function saveWidgetTokenNative(token: string): Promise<boolean> {
   if (!isNativeApp()) return false;
-  await Preferences.set({ key: WIDGET_TOKEN_KEY, value: token });
+
+  const plugin = getWidgetTokenPlugin();
+  if (!plugin) return false;
+
+  try {
+    await plugin.set({
+      token,
+      baseUrl: currentAppOrigin(),
+    });
+  } catch {
+    return false;
+  }
+
+  try {
+    await Preferences.set({ key: WIDGET_TOKEN_KEY, value: token });
+  } catch {
+    // ignore
+  }
+
   return true;
+}
+
+export async function reloadNativeWidgets(): Promise<void> {
+  if (!isNativeApp()) return;
+  const plugin = getWidgetTokenPlugin();
+  if (!plugin) return;
+  try {
+    await plugin.reload();
+  } catch {
+    // ignore
+  }
+}
+
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+let syncInFlight: Promise<void> | null = null;
+
+/**
+ * Pousse le snapshot frais (session WebView) vers l’App Group puis recharge
+ * WidgetKit — à appeler après validation / dévalidation d’habitude, etc.
+ */
+export function syncNativeWidgets(delayMs = 350): void {
+  if (!isNativeApp()) return;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    void runSyncNativeWidgets();
+  }, delayMs);
+}
+
+async function runSyncNativeWidgets(): Promise<void> {
+  if (syncInFlight) return syncInFlight;
+  syncInFlight = (async () => {
+    const plugin = getWidgetTokenPlugin();
+    if (!plugin) return;
+
+    try {
+      const res = await fetch("/api/widget/snapshot", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.text();
+        if (json) {
+          await plugin.setSnapshot({ json });
+          return;
+        }
+      }
+    } catch {
+      // fallback reload seul
+    }
+
+    try {
+      await plugin.reload();
+    } catch {
+      // ignore
+    }
+  })().finally(() => {
+    syncInFlight = null;
+  });
+
+  return syncInFlight;
 }
 
 export async function readWidgetTokenNative(): Promise<string | null> {
   if (!isNativeApp()) return null;
-  const { value } = await Preferences.get({ key: WIDGET_TOKEN_KEY });
-  return value ?? null;
+
+  try {
+    const { value } = await Preferences.get({ key: WIDGET_TOKEN_KEY });
+    if (value) return value;
+  } catch {
+    // ignore
+  }
+
+  return null;
 }
 
 function fallbackCopyText(text: string): boolean {

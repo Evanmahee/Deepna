@@ -15,6 +15,9 @@ const config: CapacitorConfig = {
     CapacitorHttp: {
       enabled: false,
     },
+    Preferences: {
+      group: "group.com.deepna.app",
+    },
   },
   server: {
     url: serverUrl,

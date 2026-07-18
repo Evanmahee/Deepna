@@ -1,5 +1,20 @@
 /* Passe cohérence — Paramètres Deepna */
 
+/* Empêche le contenu (bannières) de transparaître sous le lien « Retour ». */
+.settings-subpage-sticky .glass-bar {
+  background: rgba(12, 14, 20, 0.88);
+}
+
+html[data-theme="light"] .settings-subpage-sticky .glass-bar {
+  background: rgba(245, 247, 250, 0.94);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .settings-subpage-sticky .title-safe-center {
+  color: #0f172a;
+}
+
 .app-sheet--plain {
   background: var(--sheet-dark);
   backdrop-filter: blur(32px) saturate(140%);
@@ -17,6 +32,8 @@
 }
 
 .settings-ios-banner {
+  position: relative;
+  z-index: 1;
   margin: 0 0.25rem;
   border-radius: 0.75rem;
   padding: 0.75rem 0.875rem;
@@ -24,21 +41,40 @@
   line-height: 1.45;
 }
 
+/* Clair (défaut page widgets / réglages light) */
 .settings-ios-banner--success {
-  border: 1px solid rgba(52, 199, 89, 0.28);
-  background: rgba(52, 199, 89, 0.1);
-  color: #86efac;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  background: rgba(220, 252, 231, 0.98);
+  color: #14532d;
 }
 
 .settings-ios-banner--error {
-  border: 1px solid rgba(248, 113, 113, 0.28);
-  background: rgba(248, 113, 113, 0.08);
-  color: #fca5a5;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  background: rgba(254, 226, 226, 0.98);
+  color: #991b1b;
 }
 
 .settings-ios-banner--warning {
+  border: 1px solid rgba(202, 138, 4, 0.35);
+  background: rgba(254, 243, 199, 0.98);
+  color: #713f12;
+}
+
+html[data-theme="dark"] .settings-ios-banner--success {
+  border: 1px solid rgba(52, 199, 89, 0.28);
+  background: rgba(52, 199, 89, 0.12);
+  color: #86efac;
+}
+
+html[data-theme="dark"] .settings-ios-banner--error {
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .settings-ios-banner--warning {
   border: 1px solid rgba(255, 204, 0, 0.28);
-  background: rgba(255, 204, 0, 0.08);
+  background: rgba(255, 204, 0, 0.1);
   color: #fde68a;
 }
 
