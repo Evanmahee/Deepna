@@ -37,7 +37,7 @@ type NewTokenResponse = {
   migration_required?: boolean;
 };
 
-const selectClass = `${glassInputClass} w-full rounded-xl px-3 py-2 text-sm`;
+const selectClass = `${glassInputClass} w-full rounded-xl px-3 py-2.5`;
 
 export function SettingsWidgetsClient() {
   const [snapshot, setSnapshot] = useState<WidgetSnapshot | null>(null);

@@ -26,6 +26,7 @@ import {
 import { EditMotivationTeamSheet } from "@/components/today/EditMotivationTeamSheet";
 import { PageHeader } from "@/components/nav/PageHeader";
 import { HabitEmojiDisplay } from "@/components/ui/HabitEmojiDisplay";
+import { resetIosInputZoom } from "@/lib/ios-viewport";
 
 function GroupCard({
   group,
@@ -127,16 +128,6 @@ export function PartagePageClient() {
   const [editTeamGroup, setEditTeamGroup] = useState<MotivationGroupWithMembers | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-
-  /** Annule le zoom résiduel iOS après focus d’un champ < 16px / fermeture de formulaire. */
-  function resetIosInputZoom() {
-    if (typeof document === "undefined") return;
-    const active = document.activeElement;
-    if (active instanceof HTMLElement) active.blur();
-    const y = window.scrollY;
-    window.scrollTo(0, y + 1);
-    window.scrollTo(0, y);
-  }
 
   useEffect(() => {
     if (!createOpen) resetIosInputZoom();

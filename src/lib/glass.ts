@@ -1,9 +1,10 @@
-/** Classes glass Apple réutilisables (voir globals.css). */
+/** Classes glass Apple réutilisables (voir globals.css).
+ * text-base (16px) obligatoire : sinon iOS zoome au focus et reste zoomé. */
 export const glassInputClass =
-  "glass-input w-full rounded-xl px-3 py-2 text-sm text-white placeholder:text-neutral-500";
+  "glass-input w-full rounded-xl px-3 py-2.5 text-base text-white placeholder:text-neutral-500";
 
 export const glassInputDarkClass =
-  "glass-dark w-full rounded-xl px-3 py-2 text-sm text-white placeholder:text-neutral-500";
+  "glass-dark w-full rounded-xl px-3 py-2.5 text-base text-white placeholder:text-neutral-500";
 
 export const glassCardClass = "glass rounded-xl shadow-sm";
 

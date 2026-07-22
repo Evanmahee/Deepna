@@ -232,7 +232,7 @@ export function FeedbackSheet({
               maxLength={FEEDBACK_MAX_LEN}
               rows={6}
               disabled={submitting}
-              className={`${glassInputClass} mt-2 w-full resize-none rounded-xl px-3 py-3 text-sm leading-relaxed placeholder:text-white/30`}
+              className={`${glassInputClass} mt-2 w-full resize-none rounded-xl px-3 py-3 leading-relaxed placeholder:text-white/30`}
             />
 
             <div

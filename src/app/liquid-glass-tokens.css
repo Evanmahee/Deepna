@@ -10,8 +10,8 @@
   --lg-radius-2xl: 2rem;
   --lg-radius-pill: 9999px;
 
-  /* Bottom sheets dépliées — réf. fiche habitude (~72 % viewport, max 640px) */
-  --app-sheet-expanded-max: min(72dvh, 640px);
+  /* Bottom sheets dépliées — assez hautes pour rester lisibles sans zoom iOS */
+  --app-sheet-expanded-max: min(92dvh, 780px);
 
   /* Specular interactif (position de la source lumineuse) */
   --lg-specular-x: 18%;

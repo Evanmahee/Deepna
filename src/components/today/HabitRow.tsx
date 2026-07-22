@@ -27,6 +27,12 @@ import { resolveVividHabitColor } from "@/lib/habit-colors";
 import { celebrateHabitCompletion } from "@/lib/habit-confetti";
 import { syncNativeWidgets } from "@/lib/widget-native-token";
 import { confirmDestructiveAction } from "@/lib/confirm-destructive";
+
+function bumpNativeWidgets() {
+  syncNativeWidgets(80);
+  // Second pass : WidgetKit rate-limite parfois le 1er reload.
+  window.setTimeout(() => syncNativeWidgets(0), 600);
+}
 import { triggerMotionHaptic } from "@/lib/motion-haptics";
 import {
   authedFetch,
@@ -249,7 +255,7 @@ export function HabitRow({
               : 0;
       applyLogResult(confirmedValue, confirmed);
       showToast(confirmed ? "Habitude cochée ✓" : "Habitude décochée");
-      syncNativeWidgets(0);
+      bumpNativeWidgets();
     } catch (e) {
       applyLogResult(prevV, prevC);
       setSweep(null);
@@ -303,7 +309,7 @@ export function HabitRow({
       } else {
         showToast(formatIncrementToast(step, unit));
       }
-      syncNativeWidgets(0);
+      bumpNativeWidgets();
     } catch (e) {
       applyLogResult(prevV, prevC);
       setSweep(null);
@@ -350,7 +356,7 @@ export function HabitRow({
         } else if (!confirmed && prevC) {
           triggerSweep("out");
         }
-        syncNativeWidgets(0);
+        bumpNativeWidgets();
       } catch (e) {
         applyLogResult(prevV, prevC);
         showActionError(e);
@@ -382,7 +388,7 @@ export function HabitRow({
         }
         showToast("Habitude terminée ✓", { type: "success" });
         setDetailOpen(false);
-        syncNativeWidgets(0);
+        bumpNativeWidgets();
       } catch (e) {
         applyLogResult(prevV, prevC);
         showActionError(e);
@@ -407,7 +413,7 @@ export function HabitRow({
       setHabitDayMarker(habit.id, logDate, "skipped");
       showToast("Journée sautée", { type: "warning" });
       setActionSheetOpen(false);
-      syncNativeWidgets(0);
+      bumpNativeWidgets();
     } catch (e) {
       applyLogResult(prevV, prevC);
       showActionError(e);
@@ -438,7 +444,7 @@ export function HabitRow({
       setHabitDayMarker(habit.id, logDate, "failed");
       showToast("Progression annulée", { type: "warning" });
       setActionSheetOpen(false);
-      syncNativeWidgets(0);
+      bumpNativeWidgets();
     } catch (e) {
       applyLogResult(prevV, prevC);
       showActionError(e);

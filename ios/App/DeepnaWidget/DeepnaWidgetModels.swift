@@ -142,12 +142,19 @@ enum DeepnaWidgetAPI {
   static let baseUrlKey = "widget_api_base_url"
   static let cacheKey = "widget_snapshot_cache_json"
   static let cacheAtKey = "widget_snapshot_cache_at"
+  static let snapshotFileName = "widget-snapshot.json"
   static let preferencesPrefixedKey = "group.com.deepna.app.widget_api_token"
-  /// Cache poussé par l’app après une validation → priorité sur le réseau.
-  static let freshCacheMaxAge: TimeInterval = 90
+  /// Cache poussé par l’app après une validation → priorité courte sur le réseau.
+  static let freshCacheMaxAge: TimeInterval = 45
 
   static func sharedDefaults() -> UserDefaults? {
     UserDefaults(suiteName: appGroup)
+  }
+
+  static func snapshotFileURL() -> URL? {
+    FileManager.default
+      .containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+      .appendingPathComponent(snapshotFileName)
   }
 
   static func readToken() -> String? {
@@ -189,6 +196,12 @@ enum DeepnaWidgetAPI {
   }
 
   static func cacheAge() -> TimeInterval? {
+    // mtime du fichier si dispo, sinon UserDefaults
+    if let url = snapshotFileURL(),
+       let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+       let modified = attrs[.modificationDate] as? Date {
+      return Date().timeIntervalSince(modified)
+    }
     guard let at = sharedDefaults()?.object(forKey: cacheAtKey) as? Double else {
       return nil
     }
@@ -196,6 +209,11 @@ enum DeepnaWidgetAPI {
   }
 
   static func readCachedSnapshot() -> WidgetSnapshotData? {
+    if let url = snapshotFileURL(),
+       let data = try? Data(contentsOf: url),
+       let snapshot = try? JSONDecoder().decode(WidgetSnapshotData.self, from: data) {
+      return snapshot
+    }
     guard
       let json = sharedDefaults()?.string(forKey: cacheKey),
       let data = json.data(using: .utf8),
@@ -206,6 +224,9 @@ enum DeepnaWidgetAPI {
 
   static func writeCachedSnapshot(_ data: Data) {
     guard let json = String(data: data, encoding: .utf8) else { return }
+    if let url = snapshotFileURL() {
+      try? json.write(to: url, atomically: true, encoding: .utf8)
+    }
     let defaults = sharedDefaults()
     defaults?.set(json, forKey: cacheKey)
     defaults?.set(Date().timeIntervalSince1970, forKey: cacheAtKey)

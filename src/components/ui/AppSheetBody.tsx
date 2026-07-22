@@ -1,7 +1,8 @@
 "use client";
 
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { useEffect, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { resetIosInputZoom } from "@/lib/ios-viewport";
 import { AppSheetShaderBackground } from "@/components/ui/AppSheetShaderBackground";
 
 type AppSheetBodyProps = ComponentPropsWithoutRef<"div"> & {
@@ -25,6 +26,12 @@ export function AppSheetBody({
   shader = true,
   ...props
 }: AppSheetBodyProps) {
+  useEffect(() => {
+    return () => {
+      resetIosInputZoom();
+    };
+  }, []);
+
   return (
     <div
       className={cn(

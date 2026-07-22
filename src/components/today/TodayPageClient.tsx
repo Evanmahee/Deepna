@@ -27,7 +27,6 @@ import { CreateHabitModal } from "@/components/today/CreateHabitModal";
 import { EditGroupModal, type EditGroupModalMode } from "@/components/today/EditGroupModal";
 import { CheckinHourlySheet } from "@/components/checkin/CheckinHourlySheet";
 import { useToast } from "@/components/ui/ToastProvider";
-import { syncNativeWidgets } from "@/lib/widget-native-token";
 import type { EditGroupContext } from "@/components/today/TimeBlockSection";
 import { formatTodaySubtitle } from "@/lib/today-display";
 import { VacationModeBanner } from "@/components/today/VacationModeBanner";
@@ -298,7 +297,6 @@ export function TodayPageClient({
         };
       });
       void loadMotivationGroups();
-      syncNativeWidgets(700);
     },
     [logDate, loadMotivationGroups],
   );
@@ -321,7 +319,6 @@ export function TodayPageClient({
         };
       });
       void loadMotivationGroups();
-      syncNativeWidgets(700);
     },
     [logDate, loadMotivationGroups],
   );

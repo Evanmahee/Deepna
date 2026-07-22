@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { isNativeApp } from "@/lib/capacitor";
 import { refreshAndSyncServerSession, syncServerSession } from "@/lib/auth-session";
+import { syncNativeWidgets } from "@/lib/widget-native-token";
 
 /** Rafraîchir / resync avant l’expiration typique du JWT (souvent 5–60 min). */
 const KEEPALIVE_MS = 3 * 60 * 1000;
@@ -65,6 +66,7 @@ export function SupabaseAuthSync() {
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
         keepAlive();
+        if (native) syncNativeWidgets(250);
       }
     };
     document.addEventListener("visibilitychange", onVisibility);

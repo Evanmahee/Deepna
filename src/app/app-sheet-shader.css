@@ -45,6 +45,36 @@
   min-height: 0;
 }
 
+/*
+ * Anti-zoom iOS / Capacitor WKWebView :
+ * tout champ < 16px dans une bottom sheet déclenche un zoom sticky.
+ */
+.app-sheet input,
+.app-sheet select,
+.app-sheet textarea,
+.create-habit-modal input,
+.create-habit-modal select,
+.create-habit-modal textarea,
+.habit-detail-sheet-portal input,
+.habit-detail-sheet-portal select,
+.habit-detail-sheet-portal textarea,
+.glass-overlay--sheet input,
+.glass-overlay--sheet select,
+.glass-overlay--sheet textarea {
+  font-size: 16px !important;
+  line-height: 1.35;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.app-sheet,
+.create-habit-modal,
+.habit-detail-sheet-portal {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html[data-theme="light"] .app-sheet--shader {
   border: 1px solid rgba(255, 255, 255, 0.88) !important;
   box-shadow:

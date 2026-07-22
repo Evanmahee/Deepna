@@ -111,12 +111,14 @@ export async function reloadNativeWidgets(): Promise<void> {
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let syncInFlight: Promise<void> | null = null;
+/** Si une sync arrive pendant un fetch, on en relance une après. */
+let syncDirty = false;
 
 /**
  * Pousse le snapshot frais (session WebView) vers l’App Group puis recharge
- * WidgetKit — à appeler après validation / dévalidation d’habitude, etc.
+ * WidgetKit — à appeler après confirmation API (pas avant).
  */
-export function syncNativeWidgets(delayMs = 350): void {
+export function syncNativeWidgets(delayMs = 0): void {
   if (!isNativeApp()) return;
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
@@ -126,29 +128,47 @@ export function syncNativeWidgets(delayMs = 350): void {
 }
 
 async function runSyncNativeWidgets(): Promise<void> {
-  if (syncInFlight) return syncInFlight;
+  if (syncInFlight) {
+    syncDirty = true;
+    return syncInFlight;
+  }
+
   syncInFlight = (async () => {
     const plugin = getWidgetTokenPlugin();
     if (!plugin) return;
 
-    try {
-      const res = await fetch("/api/widget/snapshot", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.text();
-        if (json) {
-          await plugin.setSnapshot({ json });
-          return;
+    do {
+      syncDirty = false;
+      let pushed = false;
+
+      try {
+        const res = await fetch("/api/widget/snapshot", { cache: "no-store" });
+        if (res.ok) {
+          const raw = (await res.json()) as Record<string, unknown>;
+          // Payload allégé pour le bridge Capacitor + WidgetKit.
+          const slim = {
+            generated_at: raw.generated_at,
+            today: raw.today,
+            counter: raw.counter,
+            focus: raw.focus,
+            mantra: raw.mantra,
+            slots: raw.slots,
+          };
+          await plugin.setSnapshot({ json: JSON.stringify(slim) });
+          pushed = true;
+        }
+      } catch {
+        // fallback reload
+      }
+
+      if (!pushed) {
+        try {
+          await plugin.reload();
+        } catch {
+          // ignore
         }
       }
-    } catch {
-      // fallback reload seul
-    }
-
-    try {
-      await plugin.reload();
-    } catch {
-      // ignore
-    }
+    } while (syncDirty);
   })().finally(() => {
     syncInFlight = null;
   });
